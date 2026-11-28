@@ -2,10 +2,10 @@
 # the Flutter rewrite of Jellyfin Desktop on Linux, and to build it for
 # Android, emulator included (it needs the host's /dev/kvm: see README.md).
 #
-# Four stages. "flutter", "android" and "emulator" download the SDKs on their
-# own, with only the few packages they need, so they never depend on the apt
-# list below: adding a system package later reuses the cached SDKs (local
-# copies) instead of downloading ~3 GB and ~4 GB again.
+# Five stages. "flutter", "android", "emulator" and "chrome" download the SDKs
+# on their own, with only the few packages they need, so they never depend on
+# the apt list below: adding a system package later reuses the cached SDKs
+# (local copies) instead of downloading ~3 GB and ~4 GB again.
 
 # --- Stage 1: Flutter SDK ---------------------------------------------------
 FROM ubuntu:24.04 AS flutter
@@ -79,12 +79,43 @@ RUN /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/android
         "emulator" \
         "system-images;android-36;google_apis;x86_64"
 
-# --- Stage 4: the dev image -------------------------------------------------
+# --- Stage 4: Chrome for the web build's tests ------------------------------
+# Chrome for Testing (Google's builds for automation; Ubuntu's chromium is a
+# snap, which does not run in a container) and its chromedriver, the same
+# version, pinned and checked: `flutter test --platform chrome` and the
+# integration tests of the web build (`flutter drive -d web-server`). Flutter
+# starts it headless with --no-sandbox (flutter_tools chrome.dart), as a
+# container has no user namespaces for Chrome's sandbox; it only ever opens
+# the app under test. The hashes are of the zips at
+# storage.googleapis.com/chrome-for-testing-public/<version>/linux64/.
+FROM ubuntu:24.04 AS chrome
+
+ARG CHROME_VERSION=158.0.8127.88
+ARG CHROME_SHA256=59e3b43f8b3aaa292238fbdcfb36a93127debd53e212510dcdc2cc8812b4b57e
+ARG CHROMEDRIVER_SHA256=afabc2d0f866af4d9e209389f930ce34b5f2d365fb1b6c83874845cc123b0e2e
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN base="https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/linux64" \
+    && curl -fsSL -o /tmp/chrome.zip "${base}/chrome-linux64.zip" \
+    && curl -fsSL -o /tmp/chromedriver.zip "${base}/chromedriver-linux64.zip" \
+    && echo "${CHROME_SHA256}  /tmp/chrome.zip" | sha256sum --check --quiet \
+    && echo "${CHROMEDRIVER_SHA256}  /tmp/chromedriver.zip" | sha256sum --check --quiet \
+    && mkdir -p /opt/chrome \
+    && unzip -q /tmp/chrome.zip -d /opt/chrome \
+    && unzip -q /tmp/chromedriver.zip -d /opt/chrome \
+    && rm /tmp/chrome.zip /tmp/chromedriver.zip
+
+# --- Stage 5: the dev image -------------------------------------------------
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV ANDROID_HOME=/opt/android-sdk
-ENV PATH=/opt/flutter/bin:${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/emulator:${PATH}
+ENV PATH=/opt/flutter/bin:${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/emulator:/opt/chrome/chromedriver-linux64:${PATH}
+# The browser Flutter's web tooling starts (stage 4).
+ENV CHROME_EXECUTABLE=/opt/chrome/chrome-linux64/chrome
 
 # --- System packages --------------------------------------------------------
 # Layers are ordered from "changes least" to "changes most":
@@ -128,6 +159,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         gdb \
         # Headless testing: run integration tests without a real screen
         xvfb xauth x11-utils \
+        # Chrome (stage 4) for the web build's tests: what its deb.deps lists
+        # that nothing above brings (the rest comes with GTK and mpv)
+        libnss3 libgbm1 libasound2t64 fonts-liberation \
         # Generates the test media in lighthouse/fixtures (tool/gen_fixtures.sh)
         ffmpeg \
         # AppImage packing (lighthouse/tool/build_appimage.sh):
@@ -183,6 +217,9 @@ COPY --from=android --chown=dev:dev /opt/android-sdk /opt/android-sdk
 # Two layers of their own, so changing them does not copy the SDK again.
 COPY --from=emulator --chown=dev:dev /opt/android-sdk/emulator /opt/android-sdk/emulator
 COPY --from=emulator --chown=dev:dev /opt/android-sdk/system-images /opt/android-sdk/system-images
+
+# --- Chrome -----------------------------------------------------------------
+COPY --from=chrome /opt/chrome /opt/chrome
 
 USER dev
 WORKDIR /workspace

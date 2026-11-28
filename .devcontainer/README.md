@@ -56,7 +56,7 @@ Everything else (Flutter, libmpv, a Jellyfin server) lives in containers.
 | `initialize.sh` | on the host, before build | Writes `.env` with your user/group ids, the GPU group id and whether there is KVM. |
 | `.env` | read by Compose | Generated, git-ignored. Fills the `${...}` values in the compose file. |
 | `docker-compose.yml` | on `up` | Defines the two containers, their mounts and the network between them. |
-| `Dockerfile` | on image build | Builds the app image: system packages, Flutter SDK, Android SDK and emulator, user `dev`. |
+| `Dockerfile` | on image build | Builds the app image: system packages, Flutter SDK, Android SDK and emulator, Chrome for the web tests, user `dev`. |
 | `postCreate.sh` | in the container, once | `flutter doctor`, `flutter pub get` in `lighthouse/`, first-run hints. |
 | `keyring.sh` | in the container, every start | D-Bus session and keyring for the app's secure storage. |
 | `related_repos.sh` | in the container, every start | Clones `related-repos/jellyfin` and `related-repos/jellyfin-desktop` over HTTPS, or fetches and fast-forwards them (a clean branch with an upstream only; local work is left alone). Offline, it warns and goes on. |
@@ -196,6 +196,19 @@ with it, Linux included (`flutter run -d linux`, the integration tests).
   emulator cannot reach it.
 - **To use adb on its own** (a phone over Wi-Fi, say), don't set the
   variable: adb starts its own server in the container.
+
+## Web
+
+The web build (`flutter build web`) runs in the host's browser: Run and Debug
+"Lighthouse Web (dev server)" serves it at <http://localhost:8090> (port
+forwarded by VS Code, see `forwardPorts` in `devcontainer.json`), with the
+dev server filled in as `http://localhost:8096`, the address the host sees.
+
+For the tests, the image has Chrome for Testing in `/opt/chrome`
+(`CHROME_EXECUTABLE`) and its chromedriver on the `PATH`, the same pinned
+version (stage 4 of the `Dockerfile`; bump both together, with the zips'
+SHA-256). Flutter starts it headless with `--no-sandbox`: a container has no
+user namespaces for Chrome's own sandbox. It only opens the app under test.
 
 ## Limits and common problems
 
