@@ -68,13 +68,14 @@ Run commands from `lighthouse/`.
 | API client against the test server | `flutter test --tags server test/server` |
 | Integration tests | `xvfb-run -a flutter test integration_test -d linux` |
 | Integration tests on an AOT (profile) build | `tool/profile_test.sh` |
-| Web integration tests (Chrome, `integration_test/web_*_test.dart`) | `tool/web_test.sh` |
+| Web integration tests (Chrome, `integration_test/web_*_test.dart`) | `tool/web_test.sh [--profile]` |
 | Behaviour scenarios (`.feature`) | `tool/scenarios.sh [file] ["scenario name"]` |
 | Code generation | `dart run build_runner build --delete-conflicting-outputs` |
 | Run the app | `tool/dev_server.sh && flutter run -d linux --dart-define=JELLYFIN_SERVER=$JELLYFIN_URL` |
 | Android emulator (needs the host's KVM) | `tool/emulator.sh [--headless]`, then `flutter run -d emulator-5554` |
 | Web build / run (W1: see "W — Web" in `docs/PLAN.md`) | `flutter build web`, or `flutter run -d web-server --web-port 8090` |
 | Release AppImage | `tool/build_appimage.sh` |
+| Release web zip | `tool/build_web.sh [--base-href /path/]` |
 
 A piece of work is done only when `tool/check.sh` is green. It runs the integration tests in one
 app run (an entry file it makes and removes), which takes a third less time than one app per file;

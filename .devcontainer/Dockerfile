@@ -88,6 +88,7 @@ RUN /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/android
 # container has no user namespaces for Chrome's sandbox; it only ever opens
 # the app under test. The hashes are of the zips at
 # storage.googleapis.com/chrome-for-testing-public/<version>/linux64/.
+# CI installs the same (.github/workflows/flutter.yml): bump both.
 FROM ubuntu:24.04 AS chrome
 
 ARG CHROME_VERSION=158.0.8127.88

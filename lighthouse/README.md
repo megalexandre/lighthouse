@@ -78,6 +78,44 @@ build signed with the release key won't install over it: uninstall first.
 The first build takes ~20 min (Gradle and the libmpv download). The
 emulator is `tool/emulator.sh`: see `.devcontainer/README.md`, "Android".
 
+### Web
+
+```sh
+tool/web_test.sh --profile           # the web tests on a build compiled as the release one
+tool/build_web.sh                    # → build/Lighthouse-<version>-web.zip, for the site's root
+tool/build_web.sh --base-href /lh/   # the same, to be served under /lh/
+```
+
+Static files: unzip them where any web server serves them (at the site's
+root, or under the `--base-href` path), and open that address. The app
+talks to the Jellyfin server the user types in, which answers CORS from
+any origin, so the two need not share a host. Everything the page loads
+is in the zip (CanvasKit too, not Google's CDN): it works on a network
+with no internet.
+
+- **HTTPS**: a page served over HTTPS can only reach a Jellyfin server
+  on HTTPS (browsers block `http://` calls from a secure page). And the
+  microphone (voice notes) works only on HTTPS or `localhost`: on plain
+  `http://` to a network address, all but recording a voice note works.
+- **Types**: `.wasm` files as `application/wasm` (PDFium, CanvasKit);
+  most servers already do.
+- **Caching**: file names stay the same from one version to the next, so
+  have the server revalidate them (`Cache-Control: no-cache`), or a new
+  version shows only after the browser's cache lets the old one go.
+- **Beside Jellyfin**, under its own address, behind a reverse proxy
+  (nginx; build with `--base-href /lighthouse/`):
+
+  ```nginx
+  location /lighthouse/ {
+      alias /srv/lighthouse/;   # the zip, unzipped
+      add_header Cache-Control no-cache;
+  }
+  ```
+
+What a browser does not have, the web app leaves out: a floating window,
+themes in a folder, a log file (it logs to the browser's console). See
+"W — Web" in `docs/PLAN.md`.
+
 ## Code generation
 
 Models (`lib/api/models`, sessions) use freezed + json_serializable. After

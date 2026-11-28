@@ -36,6 +36,27 @@ jobs:
             clang cmake ninja-build make pkg-config libgtk-3-dev liblzma-dev \
             libmpv-dev libsecret-1-dev xvfb xauth
 
+      # The web tests' browser: the dev container's Chrome for Testing and
+      # its chromedriver, same version and checksums (keep in sync with
+      # .devcontainer/Dockerfile, stage "chrome").
+      - name: Chrome for Testing
+        working-directory: .
+        env:
+          CHROME_VERSION: 158.0.8127.88
+          CHROME_SHA256: 59e3b43f8b3aaa292238fbdcfb36a93127debd53e212510dcdc2cc8812b4b57e
+          CHROMEDRIVER_SHA256: afabc2d0f866af4d9e209389f930ce34b5f2d365fb1b6c83874845cc123b0e2e
+        run: |
+          base="https://storage.googleapis.com/chrome-for-testing-public/$CHROME_VERSION/linux64"
+          curl -fsSL -o /tmp/chrome.zip "$base/chrome-linux64.zip"
+          curl -fsSL -o /tmp/chromedriver.zip "$base/chromedriver-linux64.zip"
+          echo "$CHROME_SHA256  /tmp/chrome.zip" | sha256sum --check --quiet
+          echo "$CHROMEDRIVER_SHA256  /tmp/chromedriver.zip" | sha256sum --check --quiet
+          sudo mkdir -p /opt/chrome
+          sudo unzip -q /tmp/chrome.zip -d /opt/chrome
+          sudo unzip -q /tmp/chromedriver.zip -d /opt/chrome
+          echo "CHROME_EXECUTABLE=/opt/chrome/chrome-linux64/chrome" >> "$GITHUB_ENV"
+          echo "/opt/chrome/chromedriver-linux64" >> "$GITHUB_PATH"
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.0   # keep in sync with .devcontainer/Dockerfile
@@ -47,13 +68,21 @@ jobs:
       - run: tool/check.sh
 
       # The release checks: integration tests on an AOT build, then the
-      # AppImage (release build, packed, smoke-tested).
+      # AppImage (release build, packed, smoke-tested); the web tests on a
+      # build compiled as the release one, then the web zip.
       - run: tool/profile_test.sh
       - run: tool/build_appimage.sh
       - uses: actions/upload-artifact@v4
         with:
           name: appimage
           path: lighthouse/build/Lighthouse-*-x86_64.AppImage
+          if-no-files-found: error
+      - run: tool/web_test.sh --profile
+      - run: tool/build_web.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: lighthouse/build/Lighthouse-*-web.zip
           if-no-files-found: error
 
       - name: Server log on failure

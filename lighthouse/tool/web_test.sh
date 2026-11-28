@@ -4,7 +4,11 @@
 # device, steered by chromedriver. Chrome for Testing and its chromedriver
 # come with the dev container (.devcontainer/README.md, "Web").
 #
-#   tool/web_test.sh [integration_test/web_x_test.dart ...]
+#   tool/web_test.sh [--profile] [integration_test/web_x_test.dart ...]
+#
+# --profile: on a build compiled as the release one is (dart2js, minified,
+# no asserts), where JavaScript interop can break in ways a debug build
+# (DDC) hides; a release build itself cannot be driven by a test.
 #
 # Chrome runs inside the container, so it reaches the test server by its
 # container name; the server answers CORS from any origin. It plays video
@@ -16,6 +20,11 @@ cd "$(dirname "$0")/.."
 
 : "${JELLYFIN_TEST_URL:?is not set; it comes from the dev container}"
 port=4444
+mode=()
+if [[ ${1:-} == --profile ]]; then
+  mode=(--profile)
+  shift
+fi
 
 chromedriver --port="$port" --silent >/dev/null 2>&1 &
 driver=$!
@@ -28,8 +37,8 @@ done
 if (($#)); then tests=("$@"); else mapfile -t tests < <(find integration_test -maxdepth 1 -name 'web_*_test.dart' | sort); fi
 failed=()
 for test in "${tests[@]}"; do
-  printf '\n\033[1;35m== %s (web)\033[0m\n' "$test"
-  if ! flutter drive -d web-server --browser-name=chrome --headless \
+  printf '\n\033[1;35m== %s (web%s)\033[0m\n' "$test" "${mode:+, profile}"
+  if ! flutter drive "${mode[@]}" -d web-server --browser-name=chrome --headless \
       --driver-port="$port" --chrome-binary="${CHROME_EXECUTABLE:?is not set; it comes from the dev container}" \
       --web-browser-flag=--autoplay-policy=no-user-gesture-required \
       --web-browser-flag=--use-fake-ui-for-media-stream \

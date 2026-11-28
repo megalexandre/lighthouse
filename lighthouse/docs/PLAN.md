@@ -717,7 +717,7 @@ Achados no código, que no Android quebram sem erro visível:
   - O `tool/check.sh` continua só Linux: o build Android vai para a CI e para um `tool/check_android.sh`.
   - Release: APKs e AppImage na mesma tag.
 
-**W — Web (W1, W2 e W3 feitas no Chrome, na branch `feat/web`; falta a W4)**
+**W — Web (W1 a W4 feitas no Chrome, na branch `feat/web`; faltam Firefox e Safari)**
 
 O mesmo app, compilado para o navegador (`flutter build web`): arquivos estáticos que falam com o servidor pela
 API REST, como no desktop. O servidor 12.4 responde CORS aberto (`Access-Control-Allow-Origin: *`, e o preflight
@@ -808,8 +808,23 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     guardado no IndexedDB) e `web_voice_notes_test.dart` (gravar com o microfone falso do Chrome, guardar,
     tocar até o fim, apagar, cancelar). Os menus em volta são os mesmos do desktop
     (`test/scenarios/reader/highlights.feature`).
-- **W4, entrega:** o build vai junto do AppImage e do APK no release. Hospedagem: qualquer servidor de arquivos
-  estáticos, ou ao lado do servidor Jellyfin. Conferir Firefox, Chrome e Safari.
+- **W4, entrega (feita):**
+  - `tool/build_web.sh [--base-href /caminho/]`: o build de release num zip
+    (`build/Lighthouse-<versão>-web.zip`, ~21 MB). Confere que estão no build o que só carrega em execução
+    (hls.js, o WebAssembly do PDFium, o CanvasKit) e a base href pedida. `--no-web-resources-cdn`: o CanvasKit
+    vem do próprio servidor, não do CDN do Google. Funciona numa rede sem internet e não conta a terceiros quem
+    abre o app.
+  - `tool/web_test.sh --profile`: os testes no Chrome num build compilado como o de release (dart2js), onde o JS
+    interop pode quebrar de um jeito que o debug (DDC) esconde, como o `tool/profile_test.sh` faz no desktop.
+  - CI (`.github/workflows/flutter.yml`): instala o mesmo Chrome for Testing do dev container (versão e SHA-256
+    iguais aos do `Dockerfile`), roda o `tool/check.sh` (que já roda os testes web), os testes web em profile e
+    o `build_web.sh`, e publica o zip como artefato, ao lado do AppImage.
+  - Hospedagem (README, "Web"): qualquer servidor de arquivos estáticos, na raiz ou sob a base href (por
+    exemplo, ao lado do Jellyfin atrás de um proxy reverso). Página em HTTPS só alcança um Jellyfin em HTTPS
+    (conteúdo misto), e o microfone só funciona em HTTPS ou localhost: em `http://` num IP da rede, só a
+    gravação de notas de voz não funciona (o app diz "Não foi possível gravar"). Os nomes dos arquivos não
+    mudam entre versões: o servidor deve revalidar (`Cache-Control: no-cache`).
+  - Falta: Firefox e Safari (os testes só rodam no Chrome).
 - **Plataforma:** o que o web não faz, por limite real: janela flutuante, temas numa pasta, log em arquivo.
 
 **F5+ — Pós-MVP (planejar em detalhe ao chegar)**
