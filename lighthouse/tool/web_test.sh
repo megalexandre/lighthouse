@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Runs the web build's integration tests (integration_test/web_*_test.dart)
+# in Chrome, headless, against the test server: `flutter drive` on the web-server
+# device, steered by chromedriver. Chrome for Testing and its chromedriver
+# come with the dev container (.devcontainer/README.md, "Web").
+#
+#   tool/web_test.sh [integration_test/web_x_test.dart ...]
+#
+# Chrome runs inside the container, so it reaches the test server by its
+# container name; the server answers CORS from any origin. It plays video
+# with sound without a click (--autoplay-policy): a user's first click in
+# the app does that in a real browser.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+: "${JELLYFIN_TEST_URL:?is not set; it comes from the dev container}"
+port=4444
+
+chromedriver --port="$port" --silent >/dev/null 2>&1 &
+driver=$!
+trap 'kill "$driver" 2>/dev/null || true' EXIT
+for _ in $(seq 50); do
+  curl -sf "http://localhost:$port/status" >/dev/null && break
+  sleep 0.1
+done
+
+if (($#)); then tests=("$@"); else mapfile -t tests < <(find integration_test -maxdepth 1 -name 'web_*_test.dart' | sort); fi
+failed=()
+for test in "${tests[@]}"; do
+  printf '\n\033[1;35m== %s (web)\033[0m\n' "$test"
+  if ! flutter drive -d web-server --browser-name=chrome --headless \
+      --driver-port="$port" --chrome-binary="${CHROME_EXECUTABLE:?is not set; it comes from the dev container}" \
+      --web-browser-flag=--autoplay-policy=no-user-gesture-required \
+      --dart-define=JELLYFIN_TEST_URL="$JELLYFIN_TEST_URL" \
+      --driver test_driver/integration_test.dart --target "$test"; then
+    failed+=("$test")
+  fi
+done
+
+if ((${#failed[@]})); then
+  printf '\nFailed on the web:\n' >&2
+  printf '  %s\n' "${failed[@]}" >&2
+  exit 1
+fi
+printf '\n\033[1;35m== OK (web)\033[0m\n'

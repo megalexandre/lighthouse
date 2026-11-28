@@ -17,6 +17,10 @@ abstract class PlaybackInfoDto with _$PlaybackInfoDto {
     int? subtitleStreamIndex,
     String? mediaSourceId,
     int? maxStreamingBitrate,
+    // Off: the server must transcode (a browser cannot pick a track inside
+    // the file, so another track means a stream made with it).
+    bool? enableDirectPlay,
+    bool? enableDirectStream,
     @Default(true) bool autoOpenLiveStream,
   }) = _PlaybackInfoDto;
 

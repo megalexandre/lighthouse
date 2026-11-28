@@ -14,7 +14,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PlaybackInfoDto {
 
- String get userId; DeviceProfile get deviceProfile; int? get startTimeTicks; int? get audioStreamIndex; int? get subtitleStreamIndex; String? get mediaSourceId; int? get maxStreamingBitrate; bool get autoOpenLiveStream;
+ String get userId; DeviceProfile get deviceProfile; int? get startTimeTicks; int? get audioStreamIndex; int? get subtitleStreamIndex; String? get mediaSourceId; int? get maxStreamingBitrate;// Off: the server must transcode (a browser cannot pick a track inside
+// the file, so another track means a stream made with it).
+ bool? get enableDirectPlay; bool? get enableDirectStream; bool get autoOpenLiveStream;
 /// Create a copy of PlaybackInfoDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,16 +29,16 @@ $PlaybackInfoDtoCopyWith<PlaybackInfoDto> get copyWith => _$PlaybackInfoDtoCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaybackInfoDto&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.deviceProfile, deviceProfile) || other.deviceProfile == deviceProfile)&&(identical(other.startTimeTicks, startTimeTicks) || other.startTimeTicks == startTimeTicks)&&(identical(other.audioStreamIndex, audioStreamIndex) || other.audioStreamIndex == audioStreamIndex)&&(identical(other.subtitleStreamIndex, subtitleStreamIndex) || other.subtitleStreamIndex == subtitleStreamIndex)&&(identical(other.mediaSourceId, mediaSourceId) || other.mediaSourceId == mediaSourceId)&&(identical(other.maxStreamingBitrate, maxStreamingBitrate) || other.maxStreamingBitrate == maxStreamingBitrate)&&(identical(other.autoOpenLiveStream, autoOpenLiveStream) || other.autoOpenLiveStream == autoOpenLiveStream));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaybackInfoDto&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.deviceProfile, deviceProfile) || other.deviceProfile == deviceProfile)&&(identical(other.startTimeTicks, startTimeTicks) || other.startTimeTicks == startTimeTicks)&&(identical(other.audioStreamIndex, audioStreamIndex) || other.audioStreamIndex == audioStreamIndex)&&(identical(other.subtitleStreamIndex, subtitleStreamIndex) || other.subtitleStreamIndex == subtitleStreamIndex)&&(identical(other.mediaSourceId, mediaSourceId) || other.mediaSourceId == mediaSourceId)&&(identical(other.maxStreamingBitrate, maxStreamingBitrate) || other.maxStreamingBitrate == maxStreamingBitrate)&&(identical(other.enableDirectPlay, enableDirectPlay) || other.enableDirectPlay == enableDirectPlay)&&(identical(other.enableDirectStream, enableDirectStream) || other.enableDirectStream == enableDirectStream)&&(identical(other.autoOpenLiveStream, autoOpenLiveStream) || other.autoOpenLiveStream == autoOpenLiveStream));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,userId,deviceProfile,startTimeTicks,audioStreamIndex,subtitleStreamIndex,mediaSourceId,maxStreamingBitrate,autoOpenLiveStream);
+int get hashCode => Object.hash(runtimeType,userId,deviceProfile,startTimeTicks,audioStreamIndex,subtitleStreamIndex,mediaSourceId,maxStreamingBitrate,enableDirectPlay,enableDirectStream,autoOpenLiveStream);
 
 @override
 String toString() {
-  return 'PlaybackInfoDto(userId: $userId, deviceProfile: $deviceProfile, startTimeTicks: $startTimeTicks, audioStreamIndex: $audioStreamIndex, subtitleStreamIndex: $subtitleStreamIndex, mediaSourceId: $mediaSourceId, maxStreamingBitrate: $maxStreamingBitrate, autoOpenLiveStream: $autoOpenLiveStream)';
+  return 'PlaybackInfoDto(userId: $userId, deviceProfile: $deviceProfile, startTimeTicks: $startTimeTicks, audioStreamIndex: $audioStreamIndex, subtitleStreamIndex: $subtitleStreamIndex, mediaSourceId: $mediaSourceId, maxStreamingBitrate: $maxStreamingBitrate, enableDirectPlay: $enableDirectPlay, enableDirectStream: $enableDirectStream, autoOpenLiveStream: $autoOpenLiveStream)';
 }
 
 
@@ -47,7 +49,7 @@ abstract mixin class $PlaybackInfoDtoCopyWith<$Res>  {
   factory $PlaybackInfoDtoCopyWith(PlaybackInfoDto value, $Res Function(PlaybackInfoDto) _then) = _$PlaybackInfoDtoCopyWithImpl;
 @useResult
 $Res call({
- String userId, DeviceProfile deviceProfile, int? startTimeTicks, int? audioStreamIndex, int? subtitleStreamIndex, String? mediaSourceId, int? maxStreamingBitrate, bool autoOpenLiveStream
+ String userId, DeviceProfile deviceProfile, int? startTimeTicks, int? audioStreamIndex, int? subtitleStreamIndex, String? mediaSourceId, int? maxStreamingBitrate, bool? enableDirectPlay, bool? enableDirectStream, bool autoOpenLiveStream
 });
 
 
@@ -64,7 +66,7 @@ class _$PlaybackInfoDtoCopyWithImpl<$Res>
 
 /// Create a copy of PlaybackInfoDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? userId = null,Object? deviceProfile = null,Object? startTimeTicks = freezed,Object? audioStreamIndex = freezed,Object? subtitleStreamIndex = freezed,Object? mediaSourceId = freezed,Object? maxStreamingBitrate = freezed,Object? autoOpenLiveStream = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? userId = null,Object? deviceProfile = null,Object? startTimeTicks = freezed,Object? audioStreamIndex = freezed,Object? subtitleStreamIndex = freezed,Object? mediaSourceId = freezed,Object? maxStreamingBitrate = freezed,Object? enableDirectPlay = freezed,Object? enableDirectStream = freezed,Object? autoOpenLiveStream = null,}) {
   return _then(_self.copyWith(
 userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
 as String,deviceProfile: null == deviceProfile ? _self.deviceProfile : deviceProfile // ignore: cast_nullable_to_non_nullable
@@ -73,7 +75,9 @@ as int?,audioStreamIndex: freezed == audioStreamIndex ? _self.audioStreamIndex :
 as int?,subtitleStreamIndex: freezed == subtitleStreamIndex ? _self.subtitleStreamIndex : subtitleStreamIndex // ignore: cast_nullable_to_non_nullable
 as int?,mediaSourceId: freezed == mediaSourceId ? _self.mediaSourceId : mediaSourceId // ignore: cast_nullable_to_non_nullable
 as String?,maxStreamingBitrate: freezed == maxStreamingBitrate ? _self.maxStreamingBitrate : maxStreamingBitrate // ignore: cast_nullable_to_non_nullable
-as int?,autoOpenLiveStream: null == autoOpenLiveStream ? _self.autoOpenLiveStream : autoOpenLiveStream // ignore: cast_nullable_to_non_nullable
+as int?,enableDirectPlay: freezed == enableDirectPlay ? _self.enableDirectPlay : enableDirectPlay // ignore: cast_nullable_to_non_nullable
+as bool?,enableDirectStream: freezed == enableDirectStream ? _self.enableDirectStream : enableDirectStream // ignore: cast_nullable_to_non_nullable
+as bool?,autoOpenLiveStream: null == autoOpenLiveStream ? _self.autoOpenLiveStream : autoOpenLiveStream // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -168,10 +172,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String userId,  DeviceProfile deviceProfile,  int? startTimeTicks,  int? audioStreamIndex,  int? subtitleStreamIndex,  String? mediaSourceId,  int? maxStreamingBitrate,  bool autoOpenLiveStream)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String userId,  DeviceProfile deviceProfile,  int? startTimeTicks,  int? audioStreamIndex,  int? subtitleStreamIndex,  String? mediaSourceId,  int? maxStreamingBitrate,  bool? enableDirectPlay,  bool? enableDirectStream,  bool autoOpenLiveStream)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PlaybackInfoDto() when $default != null:
-return $default(_that.userId,_that.deviceProfile,_that.startTimeTicks,_that.audioStreamIndex,_that.subtitleStreamIndex,_that.mediaSourceId,_that.maxStreamingBitrate,_that.autoOpenLiveStream);case _:
+return $default(_that.userId,_that.deviceProfile,_that.startTimeTicks,_that.audioStreamIndex,_that.subtitleStreamIndex,_that.mediaSourceId,_that.maxStreamingBitrate,_that.enableDirectPlay,_that.enableDirectStream,_that.autoOpenLiveStream);case _:
   return orElse();
 
 }
@@ -189,10 +193,10 @@ return $default(_that.userId,_that.deviceProfile,_that.startTimeTicks,_that.audi
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String userId,  DeviceProfile deviceProfile,  int? startTimeTicks,  int? audioStreamIndex,  int? subtitleStreamIndex,  String? mediaSourceId,  int? maxStreamingBitrate,  bool autoOpenLiveStream)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String userId,  DeviceProfile deviceProfile,  int? startTimeTicks,  int? audioStreamIndex,  int? subtitleStreamIndex,  String? mediaSourceId,  int? maxStreamingBitrate,  bool? enableDirectPlay,  bool? enableDirectStream,  bool autoOpenLiveStream)  $default,) {final _that = this;
 switch (_that) {
 case _PlaybackInfoDto():
-return $default(_that.userId,_that.deviceProfile,_that.startTimeTicks,_that.audioStreamIndex,_that.subtitleStreamIndex,_that.mediaSourceId,_that.maxStreamingBitrate,_that.autoOpenLiveStream);case _:
+return $default(_that.userId,_that.deviceProfile,_that.startTimeTicks,_that.audioStreamIndex,_that.subtitleStreamIndex,_that.mediaSourceId,_that.maxStreamingBitrate,_that.enableDirectPlay,_that.enableDirectStream,_that.autoOpenLiveStream);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -209,10 +213,10 @@ return $default(_that.userId,_that.deviceProfile,_that.startTimeTicks,_that.audi
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String userId,  DeviceProfile deviceProfile,  int? startTimeTicks,  int? audioStreamIndex,  int? subtitleStreamIndex,  String? mediaSourceId,  int? maxStreamingBitrate,  bool autoOpenLiveStream)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String userId,  DeviceProfile deviceProfile,  int? startTimeTicks,  int? audioStreamIndex,  int? subtitleStreamIndex,  String? mediaSourceId,  int? maxStreamingBitrate,  bool? enableDirectPlay,  bool? enableDirectStream,  bool autoOpenLiveStream)?  $default,) {final _that = this;
 switch (_that) {
 case _PlaybackInfoDto() when $default != null:
-return $default(_that.userId,_that.deviceProfile,_that.startTimeTicks,_that.audioStreamIndex,_that.subtitleStreamIndex,_that.mediaSourceId,_that.maxStreamingBitrate,_that.autoOpenLiveStream);case _:
+return $default(_that.userId,_that.deviceProfile,_that.startTimeTicks,_that.audioStreamIndex,_that.subtitleStreamIndex,_that.mediaSourceId,_that.maxStreamingBitrate,_that.enableDirectPlay,_that.enableDirectStream,_that.autoOpenLiveStream);case _:
   return null;
 
 }
@@ -224,7 +228,7 @@ return $default(_that.userId,_that.deviceProfile,_that.startTimeTicks,_that.audi
 @JsonSerializable(createFactory: false)
 
 class _PlaybackInfoDto implements PlaybackInfoDto {
-  const _PlaybackInfoDto({required this.userId, required this.deviceProfile, this.startTimeTicks, this.audioStreamIndex, this.subtitleStreamIndex, this.mediaSourceId, this.maxStreamingBitrate, this.autoOpenLiveStream = true});
+  const _PlaybackInfoDto({required this.userId, required this.deviceProfile, this.startTimeTicks, this.audioStreamIndex, this.subtitleStreamIndex, this.mediaSourceId, this.maxStreamingBitrate, this.enableDirectPlay, this.enableDirectStream, this.autoOpenLiveStream = true});
   
 
 @override final  String userId;
@@ -234,6 +238,10 @@ class _PlaybackInfoDto implements PlaybackInfoDto {
 @override final  int? subtitleStreamIndex;
 @override final  String? mediaSourceId;
 @override final  int? maxStreamingBitrate;
+// Off: the server must transcode (a browser cannot pick a track inside
+// the file, so another track means a stream made with it).
+@override final  bool? enableDirectPlay;
+@override final  bool? enableDirectStream;
 @override@JsonKey() final  bool autoOpenLiveStream;
 
 /// Create a copy of PlaybackInfoDto
@@ -249,16 +257,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaybackInfoDto&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.deviceProfile, deviceProfile) || other.deviceProfile == deviceProfile)&&(identical(other.startTimeTicks, startTimeTicks) || other.startTimeTicks == startTimeTicks)&&(identical(other.audioStreamIndex, audioStreamIndex) || other.audioStreamIndex == audioStreamIndex)&&(identical(other.subtitleStreamIndex, subtitleStreamIndex) || other.subtitleStreamIndex == subtitleStreamIndex)&&(identical(other.mediaSourceId, mediaSourceId) || other.mediaSourceId == mediaSourceId)&&(identical(other.maxStreamingBitrate, maxStreamingBitrate) || other.maxStreamingBitrate == maxStreamingBitrate)&&(identical(other.autoOpenLiveStream, autoOpenLiveStream) || other.autoOpenLiveStream == autoOpenLiveStream));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaybackInfoDto&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.deviceProfile, deviceProfile) || other.deviceProfile == deviceProfile)&&(identical(other.startTimeTicks, startTimeTicks) || other.startTimeTicks == startTimeTicks)&&(identical(other.audioStreamIndex, audioStreamIndex) || other.audioStreamIndex == audioStreamIndex)&&(identical(other.subtitleStreamIndex, subtitleStreamIndex) || other.subtitleStreamIndex == subtitleStreamIndex)&&(identical(other.mediaSourceId, mediaSourceId) || other.mediaSourceId == mediaSourceId)&&(identical(other.maxStreamingBitrate, maxStreamingBitrate) || other.maxStreamingBitrate == maxStreamingBitrate)&&(identical(other.enableDirectPlay, enableDirectPlay) || other.enableDirectPlay == enableDirectPlay)&&(identical(other.enableDirectStream, enableDirectStream) || other.enableDirectStream == enableDirectStream)&&(identical(other.autoOpenLiveStream, autoOpenLiveStream) || other.autoOpenLiveStream == autoOpenLiveStream));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,userId,deviceProfile,startTimeTicks,audioStreamIndex,subtitleStreamIndex,mediaSourceId,maxStreamingBitrate,autoOpenLiveStream);
+int get hashCode => Object.hash(runtimeType,userId,deviceProfile,startTimeTicks,audioStreamIndex,subtitleStreamIndex,mediaSourceId,maxStreamingBitrate,enableDirectPlay,enableDirectStream,autoOpenLiveStream);
 
 @override
 String toString() {
-  return 'PlaybackInfoDto(userId: $userId, deviceProfile: $deviceProfile, startTimeTicks: $startTimeTicks, audioStreamIndex: $audioStreamIndex, subtitleStreamIndex: $subtitleStreamIndex, mediaSourceId: $mediaSourceId, maxStreamingBitrate: $maxStreamingBitrate, autoOpenLiveStream: $autoOpenLiveStream)';
+  return 'PlaybackInfoDto(userId: $userId, deviceProfile: $deviceProfile, startTimeTicks: $startTimeTicks, audioStreamIndex: $audioStreamIndex, subtitleStreamIndex: $subtitleStreamIndex, mediaSourceId: $mediaSourceId, maxStreamingBitrate: $maxStreamingBitrate, enableDirectPlay: $enableDirectPlay, enableDirectStream: $enableDirectStream, autoOpenLiveStream: $autoOpenLiveStream)';
 }
 
 
@@ -269,7 +277,7 @@ abstract mixin class _$PlaybackInfoDtoCopyWith<$Res> implements $PlaybackInfoDto
   factory _$PlaybackInfoDtoCopyWith(_PlaybackInfoDto value, $Res Function(_PlaybackInfoDto) _then) = __$PlaybackInfoDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String userId, DeviceProfile deviceProfile, int? startTimeTicks, int? audioStreamIndex, int? subtitleStreamIndex, String? mediaSourceId, int? maxStreamingBitrate, bool autoOpenLiveStream
+ String userId, DeviceProfile deviceProfile, int? startTimeTicks, int? audioStreamIndex, int? subtitleStreamIndex, String? mediaSourceId, int? maxStreamingBitrate, bool? enableDirectPlay, bool? enableDirectStream, bool autoOpenLiveStream
 });
 
 
@@ -286,7 +294,7 @@ class __$PlaybackInfoDtoCopyWithImpl<$Res>
 
 /// Create a copy of PlaybackInfoDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? userId = null,Object? deviceProfile = null,Object? startTimeTicks = freezed,Object? audioStreamIndex = freezed,Object? subtitleStreamIndex = freezed,Object? mediaSourceId = freezed,Object? maxStreamingBitrate = freezed,Object? autoOpenLiveStream = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? userId = null,Object? deviceProfile = null,Object? startTimeTicks = freezed,Object? audioStreamIndex = freezed,Object? subtitleStreamIndex = freezed,Object? mediaSourceId = freezed,Object? maxStreamingBitrate = freezed,Object? enableDirectPlay = freezed,Object? enableDirectStream = freezed,Object? autoOpenLiveStream = null,}) {
   return _then(_PlaybackInfoDto(
 userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
 as String,deviceProfile: null == deviceProfile ? _self.deviceProfile : deviceProfile // ignore: cast_nullable_to_non_nullable
@@ -295,7 +303,9 @@ as int?,audioStreamIndex: freezed == audioStreamIndex ? _self.audioStreamIndex :
 as int?,subtitleStreamIndex: freezed == subtitleStreamIndex ? _self.subtitleStreamIndex : subtitleStreamIndex // ignore: cast_nullable_to_non_nullable
 as int?,mediaSourceId: freezed == mediaSourceId ? _self.mediaSourceId : mediaSourceId // ignore: cast_nullable_to_non_nullable
 as String?,maxStreamingBitrate: freezed == maxStreamingBitrate ? _self.maxStreamingBitrate : maxStreamingBitrate // ignore: cast_nullable_to_non_nullable
-as int?,autoOpenLiveStream: null == autoOpenLiveStream ? _self.autoOpenLiveStream : autoOpenLiveStream // ignore: cast_nullable_to_non_nullable
+as int?,enableDirectPlay: freezed == enableDirectPlay ? _self.enableDirectPlay : enableDirectPlay // ignore: cast_nullable_to_non_nullable
+as bool?,enableDirectStream: freezed == enableDirectStream ? _self.enableDirectStream : enableDirectStream // ignore: cast_nullable_to_non_nullable
+as bool?,autoOpenLiveStream: null == autoOpenLiveStream ? _self.autoOpenLiveStream : autoOpenLiveStream // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

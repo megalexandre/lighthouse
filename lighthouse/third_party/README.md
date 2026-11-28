@@ -1,5 +1,39 @@
 # Third-party code
 
+## media_kit 1.2.6 (patched)
+
+[media_kit](https://github.com/media-kit/media-kit) 1.2.6 from pub.dev (MIT,
+see `media_kit/LICENSE`), without its `example/`, `screenshots/` and `test/`,
+with one patch: `media_kit-web.patch` (`lib/src/player/web/player/real.dart`,
+`lib/src/player/web/utils/hls.dart`). `pubspec.yaml` points at this copy
+through `dependency_overrides`.
+
+**Why.** In a browser (the web build) a subtitle file is a `<track>` on the
+`<video>`, and its lines reach `Player.stream.subtitle` (which the video's
+subtitle view draws) through the track's `oncuechange`. 1.2.6 set that to a
+bare Dart closure: a `TypeError` ("not a subtype of type
+'JavaScriptFunction?'"), and the player could not start a video with a
+subtitle on. Upstream marks that code "UNTESTED!". It also always read the
+element's first track and never removed a `<track>`, so switching or
+turning subtitles off kept the first one on screen.
+
+And it never destroyed an hls.js instance: each `open` (a new stream for
+another audio track) added one more loading into the same `<video>`, which
+then stood still, and the last kept loading after the player was gone.
+
+**What the patch does.** Removes the last subtitle's `<track>` before
+setting another (or none); listens on the new `<track>`'s own `TextTrack`
+with a handler made a JS function (`.toJS`); reads the active cues' text as
+`VTTCue`s. Keeps the one hls.js instance and destroys it before another
+source, on `stop` and on `dispose` (`Hls.destroy`, added to the bindings).
+Native players (mpv) are unchanged.
+
+**Updating media_kit.** Copy the new version here (no `example/`,
+`screenshots/`, `test/`), reapply the patch
+(`patch -p1 -d media_kit < media_kit-web.patch`), and run
+`tool/web_test.sh` (subtitles, another audio track, leaving the player). Drop the copy once
+upstream handles it.
+
 ## media_kit_video 2.0.1 (patched)
 
 [media_kit_video](https://github.com/media-kit/media-kit) 2.0.1 from pub.dev

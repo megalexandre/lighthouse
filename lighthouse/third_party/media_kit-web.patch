@@ -1,0 +1,205 @@
+diff -ru a/lib/src/player/web/player/real.dart b/lib/src/player/web/player/real.dart
+--- a/lib/src/player/web/player/real.dart	2026-11-20 13:12:30.303835703 +0000
++++ b/lib/src/player/web/player/real.dart	2026-11-28 16:56:23.181757189 +0000
+@@ -55,6 +55,9 @@
+         // Do not add autoplay=false attribute: https://stackoverflow.com/a/19664804/12825435
+         /* ..autoplay = false */
+         ..controls = false
++        // Lighthouse patch: a subtitle <track> from another origin (the
++        // server, while the app comes from its own) loads only with CORS.
++        ..crossOrigin = 'anonymous'
+         ..muted = test
+         ..style.width = '100%'
+         ..style.height = '100%'
+@@ -304,6 +307,7 @@
+       // To match NativePlayer behavior.
+ 
+       await pause(synchronized: false);
++      _destroyHls();
+ 
+       state = state.copyWith(
+         track: state.track.copyWith(
+@@ -450,6 +454,7 @@
+       await waitForPlayerInitialization;
+       await waitForVideoControllerInitializationIfAttached;
+ 
++      _destroyHls();
+       element.innerHTML = ''.toJS;
+       state = state.copyWith(track: Track());
+       if (!trackController.isClosed) {
+@@ -1322,6 +1327,14 @@
+       await waitForPlayerInitialization;
+       await waitForVideoControllerInitializationIfAttached;
+ 
++      // Lighthouse patch: the last subtitle's <track> goes first.
++      final previous = _subtitleElement;
++      if (previous != null) {
++        previous.track.oncuechange = null;
++        previous.remove();
++        _subtitleElement = null;
++      }
++
+       // Reset existing Player.state.subtitle & Player.stream.subtitle.
+       state = state.copyWith(
+         subtitle: const PlayerState().subtitle,
+@@ -1373,47 +1386,34 @@
+           subtitleController.add(['', '']);
+         }
+ 
+-        final tracks = element.textTracks;
+-        if (tracks.length > 0) {
+-          final firstTrack = tracks[0];
+-          firstTrack.mode = 'hidden';
+-
+-          // Use modern event listener for cue changes.
+-          firstTrack.oncuechange = (event) {
+-            try {
+-              // UNTESTED! I have no idea if this works. ~Eric Apostal
+-              // it's pretty sketchy, so it has a very good chance of not working.
+-              final activeCues = firstTrack.activeCues;
+-              if (activeCues != null) {
+-                final data = List<String>.from(
+-                  (activeCues.dartify as dynamic).map((cue) {
+-                    final text = (cue as dynamic).text as String;
+-                    return text
+-                        .replaceAll(RegExp('<[^>]*>'), ' ')
+-                        .replaceAll(RegExp('\\s+'), ' ')
+-                        .trim();
+-                  }),
+-                );
+-
+-                final subtitle = ['', ''];
+-                if (data.length == 1) {
+-                  subtitle[0] = data[0];
+-                } else if (data.length >= 2) {
+-                  subtitle[0] = data[0];
+-                  subtitle[1] = data.skip(1).join('\n');
+-                }
+-
+-                state = state.copyWith(subtitle: subtitle);
+-                if (!subtitleController.isClosed) {
+-                  subtitleController.add(subtitle);
+-                }
+-              }
+-            } catch (exception, stacktrace) {
+-              print(exception);
+-              print(stacktrace);
+-            }
+-          } as dynamic;
+-        }
++        // Lighthouse patch: this <track>'s own TextTrack (not always the
++        // element's first), and a handler made a JS function (a bare Dart
++        // closure is a TypeError there); its cues' text read as VTTCues.
++        _subtitleElement = child;
++        final textTrack = child.track;
++        textTrack.mode = 'hidden';
++        textTrack.oncuechange = ((web.Event _) {
++          final cues = textTrack.activeCues;
++          final data = <String>[
++            for (var i = 0; i < (cues?.length ?? 0); i++)
++              (cues![i] as web.VTTCue)
++                    .text
++                    .replaceAll(RegExp('<[^>]*>'), ' ')
++                    .replaceAll(RegExp(r'[ \t]+'), ' ')
++                    .trim(),
++          ];
++          final subtitle = ['', ''];
++          if (data.length == 1) {
++            subtitle[0] = data[0];
++          } else if (data.length >= 2) {
++            subtitle[0] = data[0];
++            subtitle[1] = data.skip(1).join('\n');
++          }
++          state = state.copyWith(subtitle: subtitle);
++          if (!subtitleController.isClosed) {
++            subtitleController.add(subtitle);
++          }
++        }).toJS;
+       } else {
+         throw UnsupportedError(
+           '[Player.setSubtitleTrack] is only supported with [SubtitleTrack.uri] & [SubtitleTrack.data] on web',
+@@ -1489,6 +1489,7 @@
+   }
+ 
+   void _loadSource(Media media) {
++    _destroyHls();
+     try {
+       if (_isHLS(media.uri)) {
+         void setHlsHTTPHeaders(web.XMLHttpRequest xhr, String url) {
+@@ -1497,14 +1498,22 @@
+           }
+         }
+ 
++        final xhrSetup = media.httpHeaders != null
++            ? setHlsHTTPHeaders.toJS as XHRSetupCallback
++            : null;
++        // Lighthouse patch: start where [Media.start] says (the "#t=" of a
++        // plain file below), not at 0.
++        final start = media.start;
+         final hls = Hls(
+-          HlsOptions(
+-            xhrSetup: media.httpHeaders != null
+-                ? setHlsHTTPHeaders.toJS as XHRSetupCallback
+-                : null,
+-          ),
++          start == null
++              ? HlsOptions(xhrSetup: xhrSetup)
++              : HlsOptions.from(
++                  xhrSetup: xhrSetup,
++                  startPosition: start.inMilliseconds / 1000,
++                ),
+         );
+ 
++        _hls = hls;
+         hls.loadSource(media.uri);
+         hls.attachMedia(element);
+       } else {
+@@ -1643,6 +1652,20 @@
+   /// [html.VideoElement] instance reference.
+   late web.HTMLVideoElement element;
+ 
++  /// Lighthouse patch: the <track> of the subtitle shown, removed when
++  /// another (or none) is set, else its cues kept showing.
++  web.HTMLTrackElement? _subtitleElement;
++
++  /// Lighthouse patch: the hls.js playing into [element], destroyed before
++  /// another source, on stop and on dispose. Left alone, every open added
++  /// one more, all loading into the same <video> (and on after dispose).
++  Hls? _hls;
++
++  void _destroyHls() {
++    _hls?.destroy();
++    _hls = null;
++  }
++
+   /// Whether the [Player] has been disposed.
+   bool disposed = false;
+ 
+diff -ru a/lib/src/player/web/utils/hls.dart b/lib/src/player/web/utils/hls.dart
+--- a/lib/src/player/web/utils/hls.dart	2026-11-20 13:12:30.309133850 +0000
++++ b/lib/src/player/web/utils/hls.dart	2026-11-28 16:56:23.181554086 +0000
+@@ -95,6 +95,14 @@
+   external factory HlsOptions({
+     XHRSetupCallback? xhrSetup,
+   });
++
++  /// Lighthouse patch: [startPosition] (seconds), where hls.js starts
++  /// loading: a seek after it began at 0 asks the server for segments out
++  /// of order, and its transcode restarts.
++  external factory HlsOptions.from({
++    XHRSetupCallback? xhrSetup,
++    double startPosition,
++  });
+ }
+ 
+ @JS()
+@@ -106,6 +114,9 @@
+ extension ExtensionHls on Hls {
+   external void loadSource(String src);
+   external void attachMedia(web.HTMLVideoElement video);
++
++  /// Lighthouse patch: stops loading and lets the <video> go.
++  external void destroy();
+ }
+ 
+ // --------------------------------------------------

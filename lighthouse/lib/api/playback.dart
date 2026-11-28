@@ -46,12 +46,15 @@ extension PlaybackApi on JellyfinApi {
 
 /// URL of the file itself, for direct play. [audio] picks the audio
 /// endpoint (music); both serve the file untouched with `static=true`.
+/// [apiKey]: the access token in the URL, only for a player that cannot
+/// send it as a header (a browser's `<video>`); the URL is then a secret.
 Uri staticStreamUrl(
   String baseUrl,
   String itemId, {
   required String mediaSourceId,
   String? playSessionId,
   bool audio = false,
+  String? apiKey,
 }) {
   final base = Uri.parse(baseUrl);
   return base.replace(
@@ -60,6 +63,7 @@ Uri staticStreamUrl(
       'static': 'true',
       'mediaSourceId': mediaSourceId,
       'playSessionId': ?playSessionId,
+      'api_key': ?apiKey,
     },
   );
 }

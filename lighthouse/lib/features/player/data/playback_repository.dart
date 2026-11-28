@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/client_info.dart';
 import '../../../api/models/base_item_dto.dart';
+import '../../../api/models/media_stream.dart';
 import '../../../api/models/playback_info_dto.dart';
 import '../../../api/models/playback_report.dart';
 import '../../../api/models/user_item_data_dto.dart';
 import '../../../api/playback.dart';
 import '../../../core/failure.dart';
+import '../../../core/platform.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/data/session.dart';
 import '../../auth/data/session_client.dart';
@@ -23,11 +25,15 @@ import 'playback_plan.dart';
 abstract interface class PlaybackRepository {
   /// Asks the server how to play [item] and picks the stream, with the
   /// given tracks (server indexes; subtitle -1 = none) or the defaults.
+  /// The server takes the tracks only along with the [mediaSourceId] they
+  /// belong to (12.4, MediaInfoHelper): a stream asked for again passes
+  /// its source's.
   Future<PlaybackPlan> prepare(
     BaseItemDto item, {
     Duration start,
     int? audioStreamIndex,
     int? subtitleStreamIndex,
+    String? mediaSourceId,
   });
 
   Future<void> reportStart(PlaybackProgressInfo info);
@@ -77,6 +83,7 @@ class JellyfinPlaybackRepository implements PlaybackRepository {
     ReachabilityListener? onReachability,
     HttpClientAdapter? adapter,
     this.maxStreamingBitrate,
+    this.browser = onWeb,
   }) : _client = SessionClient(
          session,
          client,
@@ -90,35 +97,97 @@ class JellyfinPlaybackRepository implements PlaybackRepository {
   /// The quality setting (bits/s, null = none), read at each playback.
   final Future<int?> Function()? maxStreamingBitrate;
 
+  /// Plays in a browser's `<video>`: [browserDeviceProfile], the token in
+  /// the stream's URL, and no picking of the file's own tracks.
+  final bool browser;
+
   @override
   Future<PlaybackPlan> prepare(
     BaseItemDto item, {
     Duration start = Duration.zero,
     int? audioStreamIndex,
     int? subtitleStreamIndex,
+    String? mediaSourceId,
   }) => _client.call((api) async {
     final maxBitrate = await maxStreamingBitrate?.call();
-    final response = await api.playbackInfo(
-      item.id,
-      PlaybackInfoDto(
-        userId: _client.userId,
-        deviceProfile: appDeviceProfile(maxStreamingBitrate: maxBitrate),
-        maxStreamingBitrate: maxBitrate,
-        startTimeTicks: start.inMicroseconds * 10,
-        audioStreamIndex: audioStreamIndex,
-        subtitleStreamIndex: subtitleStreamIndex,
-      ),
+    Future<PlaybackPlan> ask({
+      int? audio,
+      int? subtitle,
+      String? source,
+      bool transcode = false,
+    }) async {
+      final response = await api.playbackInfo(
+        item.id,
+        PlaybackInfoDto(
+          userId: _client.userId,
+          deviceProfile: browser
+              ? browserDeviceProfile(maxStreamingBitrate: maxBitrate)
+              : appDeviceProfile(maxStreamingBitrate: maxBitrate),
+          maxStreamingBitrate: maxBitrate,
+          startTimeTicks: start.inMicroseconds * 10,
+          audioStreamIndex: audio,
+          subtitleStreamIndex: subtitle,
+          mediaSourceId: source,
+          enableDirectPlay: transcode ? false : null,
+          enableDirectStream: transcode ? false : null,
+        ),
+      );
+      return planPlayback(
+        item,
+        response,
+        baseUrl: _client.baseUrl,
+        authorization: api.client.authorizationHeader(token: api.token),
+        start: start,
+        audioStreamIndex: audio,
+        subtitleStreamIndex: subtitle,
+        embeddedTracks: !browser,
+        urlToken: browser ? api.token : null,
+      );
+    }
+
+    var plan = await ask(
+      audio: audioStreamIndex,
+      subtitle: subtitleStreamIndex,
+      source: mediaSourceId,
     );
-    return planPlayback(
-      item,
-      response,
-      baseUrl: _client.baseUrl,
-      authorization: api.client.authorizationHeader(token: api.token),
-      start: start,
-      audioStreamIndex: audioStreamIndex,
-      subtitleStreamIndex: subtitleStreamIndex,
+    // Tracks asked for without their source are ignored: the server says
+    // which it used (its defaults). Again, now that the source is known.
+    final source = plan.source;
+    if (mediaSourceId == null &&
+        ((audioStreamIndex != null &&
+                source.defaultAudioStreamIndex != audioStreamIndex) ||
+            (subtitleStreamIndex != null &&
+                source.defaultSubtitleStreamIndex != subtitleStreamIndex))) {
+      plan = await ask(
+        audio: audioStreamIndex,
+        subtitle: subtitleStreamIndex,
+        source: source.id,
+      );
+    }
+    if (!browser || !_browserCannotPlay(plan)) return plan;
+    // A stream made with those tracks in it: the audio mixed in, the
+    // subtitle burned into the picture.
+    return ask(
+      audio: plan.audioStreamIndex,
+      subtitle: plan.subtitleStreamIndex ?? -1,
+      source: plan.source.id,
+      transcode: true,
     );
   });
+
+  /// Whether a browser would play [plan] with other tracks than its own:
+  /// the file's audio is not the one chosen (the user's language, or
+  /// asked for), or the subtitle is inside the file, not a file beside it.
+  static bool _browserCannotPlay(PlaybackPlan plan) {
+    if (plan.method == PlayMethod.transcode) return false;
+    final audio = plan.audioStreamIndex;
+    if (audio != null && audio != plan.playedAudioStreamIndex) return true;
+    final subtitle = plan.subtitleStreamIndex;
+    if (subtitle == null) return false;
+    final stream = plan.subtitleStreams.where((s) => s.index == subtitle);
+    return stream.isEmpty ||
+        stream.first.deliveryMethod != SubtitleDeliveryMethod.external;
+  }
 
   @override
   Future<void> reportStart(PlaybackProgressInfo info) =>
@@ -168,6 +237,7 @@ class SignedOutPlaybackRepository implements PlaybackRepository {
     Duration start = .zero,
     int? audioStreamIndex,
     int? subtitleStreamIndex,
+    String? mediaSourceId,
   }) => _fail();
 
   @override

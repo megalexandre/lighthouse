@@ -42,25 +42,19 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(
-      String title,
-      bool success, [
-      List<String>? tags,
-    ]) async {
+    Future<void> afterEach(String title, bool success,
+        [List<String>? tags]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
-    testWidgets('''A stored server opens on its login screen''', (
-      tester,
-    ) async {
+    testWidgets('''A stored server opens on its login screen''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''A stored server opens on its login screen''');
         await bddSetUp(tester);
         await iSeeTheLoginScreenOf(
-          tester,
-          'Test Server · http://jellyfin.test:8096',
-        );
+            tester, 'Test Server · http://jellyfin.test:8096');
       } catch (_) {
         success = false;
         rethrow;
@@ -71,14 +65,12 @@ void main() {
         );
       }
     });
-    testWidgets('''The right username and password open the home screen''', (
-      tester,
-    ) async {
+    testWidgets('''The right username and password open the home screen''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''The right username and password open the home screen''',
-        );
+            '''The right username and password open the home screen''');
         await bddSetUp(tester);
         await iSignInAsWithPassword(tester, 'alice', 'secret');
         await iSeeTheHomeScreenSignedInAs(tester, 'alice');
@@ -104,7 +96,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A wrong password shows an error''', success);
+        await afterEach(
+          '''A wrong password shows an error''',
+          success,
+        );
       }
     });
     testWidgets('''A blank username is not sent''', (tester) async {
@@ -119,7 +114,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A blank username is not sent''', success);
+        await afterEach(
+          '''A blank username is not sent''',
+          success,
+        );
       }
     });
     testWidgets('''The keyboard alone signs in''', (tester) async {
@@ -135,7 +133,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''The keyboard alone signs in''', success);
+        await afterEach(
+          '''The keyboard alone signs in''',
+          success,
+        );
       }
     });
     testWidgets('''The password is hidden''', (tester) async {
@@ -149,7 +150,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''The password is hidden''', success);
+        await afterEach(
+          '''The password is hidden''',
+          success,
+        );
       }
     });
     testWidgets('''Once signed in, a restart opens home''', (tester) async {
@@ -164,12 +168,14 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''Once signed in, a restart opens home''', success);
+        await afterEach(
+          '''Once signed in, a restart opens home''',
+          success,
+        );
       }
     });
-    testWidgets('''Signing out comes back to the same server''', (
-      tester,
-    ) async {
+    testWidgets('''Signing out comes back to the same server''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''Signing out comes back to the same server''');
@@ -209,9 +215,8 @@ void main() {
         );
       }
     });
-    testWidgets('''The sign-out notice gives way to an error''', (
-      tester,
-    ) async {
+    testWidgets('''The sign-out notice gives way to an error''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''The sign-out notice gives way to an error''');
@@ -244,7 +249,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''Changing server forgets this one''', success);
+        await afterEach(
+          '''Changing server forgets this one''',
+          success,
+        );
       }
     });
   });

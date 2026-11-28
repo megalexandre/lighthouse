@@ -72,6 +72,7 @@ String? mpvTrackId(PlaybackPlan plan, MediaStream stream) {
 /// How to switch to the audio track [streamIndex].
 TrackAction audioAction(PlaybackPlan plan, int streamIndex) {
   if (plan.method == PlayMethod.transcode) return const RestartStream();
+  if (!plan.embeddedTracks) return const RestartStream();
   final stream = _stream(plan, streamIndex, MediaStreamType.audio);
   final id = mpvTrackId(plan, stream);
   return id == null ? const RestartStream() : SelectTrack(id);
@@ -93,7 +94,9 @@ TrackAction subtitleAction(
       language: stream.language,
     );
   }
-  if (plan.method == PlayMethod.transcode) return const RestartStream();
+  if (plan.method == PlayMethod.transcode || !plan.embeddedTracks) {
+    return const RestartStream();
+  }
   final id = mpvTrackId(plan, stream);
   return id == null ? const RestartStream() : SelectTrack(id);
 }

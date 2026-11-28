@@ -202,6 +202,9 @@ Pronto: integração de busca e preferência de idioma aplicada no playback; bui
 Ajuste feito no F4c: um build release não pode ser conduzido por teste (não tem VM service), então os testes de
 integração rodam em **profile** (`tool/profile_test.sh`: AOT, compilado como o release), e o AppImage release
 (`tool/build_appimage.sh`) passa por um teste de fumaça (abre sob Xvfb e grava o log).
+Ícone próprio, um farol à noite (torre listrada, dois fachos de luz, mar), no lugar do logo do Jellyfin que
+vinha antes: desenhado em SVG por `tool/gen_icons.py` (Python puro; o librsvg do ffmpeg rasteriza) e gerado de uma
+vez para Linux, Android e web (no web também a versão maskable, de fundo inteiro, com o farol no círculo seguro).
 
 **Livros (pedido depois do MVP, em fases L)**
 Estilo Google Play Livros: biblioteca de capas, "Continue reading", leitor página a página (deslizar, tocar nas
@@ -740,11 +743,48 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
   igual (`tool/check.sh --fast` verde). Conferido à mão num navegador fora do dev container (launch.json
   "Lighthouse Web (dev server)", servidor `http://localhost:8096`): entra no servidor. Falta: um
   teste que rode no navegador (precisa de um Chrome no dev container); `tool/check.sh` compilar o web.
-- **W2, reprodução:** um `DeviceProfile` de navegador, como o do jellyfin-web: direct play só do que o `<video>`
-  toca (MP4/WebM, H.264/VP9/AV1, AAC/Opus/MP3/FLAC); o resto transcodificado. HLS só toca nativo no Safari e nos
-  Chromes recentes: decidir entre hls.js e progressivo. Legendas: as externas em WebVTT, as embutidas queimadas
-  quando o navegador não as lê. Faixas de áudio: o `<video>` não troca de faixa, então trocar é pedir outro
-  stream ao servidor.
+- **W2, reprodução (feita no Chrome; falta a Media Session e outros navegadores):**
+  - Perfil de navegador (`browserDeviceProfile`, de `browserDeviceProfile.js` do jellyfin-web, só com o que todo
+    navegador atual tem): direct play de MP4/WebM (H.264, VP9, AV1; AAC, MP3, Opus, FLAC) e de MP3, AAC, FLAC,
+    Ogg e WAV. O resto vira HLS com H.264 e AAC estéreo em segmentos TS. O media_kit web já traz o hls.js
+    (1.4.10, um asset do pacote), que converte o TS para o Media Source Extensions do navegador.
+  - O `<video src>` não manda cabeçalhos: no web o token vai na URL do arquivo (`api_key`). O hls.js manda o
+    cabeçalho, e o servidor já põe o `ApiKey` nas URLs da transcodificação.
+  - Legendas: as de texto vão como WebVTT ao lado do vídeo (o servidor converte SRT, ASS...), e as de imagem
+    (PGS, VobSub) são queimadas na imagem (`Encode`).
+  - Faixas: o navegador não escolhe faixa dentro do arquivo (`PlaybackPlan.embeddedTracks` falso). Trocar o
+    áudio ou pôr uma legenda de dentro do arquivo pede um stream novo ao servidor (`RestartStream`). Quando a
+    faixa que o servidor escolheu (o idioma do usuário) não é a que o navegador tocaria do arquivo, o
+    repositório pede de novo sem direct play.
+  - O servidor 12.4 só respeita `AudioStreamIndex` e `SubtitleStreamIndex` com o `MediaSourceId` junto
+    (`MediaInfoHelper`): sem ele, o stream vinha com o áudio padrão. Isso valia também para o desktop na troca
+    de áudio de uma transcodificação. Agora o controller passa a fonte ao reiniciar o stream, e o repositório
+    pergunta de novo com ela quando o servidor devolve outras faixas.
+  - Fim: a playlist HLS do servidor pode listar um último segmento menor que um quadro (os episódios de 6,023 s
+    viram 3 + 3 + 0,023 s), que o ffmpeg juntou ao anterior. Pedido, o servidor trata como seek, reinicia a
+    transcodificação e manda vídeo de antes, e o hls.js fica esperando antes do fim, sem nunca dizer que acabou.
+    No web, ficar esperando dados a menos de 1 s do fim por 1,5 s conta como fim (`endedOrStalled`).
+  - Início: o media_kit abre o arquivo com `#t=` e o hls.js com `startPosition` (o hls.js ignora o `#t=`). Não
+    é um seek depois: o hls.js pediria ao servidor segmentos fora de ordem, e a transcodificação recomeçaria. Ao
+    abrir, o engine espera a posição andar e chama `play()` de novo se preciso: quando um stream substitui
+    outro (troca de áudio), o navegador descarta o `play()` que veio com a fonte nova.
+  - media_kit 1.2.6 com patch (`third_party/media_kit`, `media_kit-web.patch`; ver `third_party/README.md`).
+    O `oncuechange` da legenda era uma closure Dart sem `.toJS` (TypeError: o player nem abria com legenda
+    ligada), e o `<track>` antigo nunca saía. O hls.js nunca era destruído (cada stream novo somava um, todos no
+    mesmo `<video>`). Faltava o `crossorigin` no `<video>` (a legenda vem de outra origem, o servidor) e o
+    `startPosition` do hls.js.
+  - No web o `setSize` do vídeo não existe (o navegador escala o `<video>`): o `VideoSize` não o chama.
+  - Testes: `test/features/player/browser_playback_test.dart` (contra um servidor falso) e o grupo
+    "in a browser" de `test/server/playback_test.dart`. Este pega o HLS do Test Movie até o primeiro segmento
+    TS, a legenda em WebVTT, o áudio português no stream e o MP3 com o token na URL.
+  - Testes no navegador: `integration_test/web_playback_test.dart`, o app de verdade no Chrome do dev container
+    (Chrome for Testing, `.devcontainer/README.md`, "Web"), contra o servidor de teste, por `tool/web_test.sh`
+    (`flutter drive` + chromedriver). O `tool/check.sh` roda esses testes depois dos do desktop, que deixam os
+    `web_*_test.dart` de fora. Cobrem o filme transcodificado tocando pelo hls.js, o MP3, a legenda na tela, a
+    troca de áudio continuando do ponto e a retomada. O `jellyfin_test_server` lê a URL de um `--dart-define`
+    no navegador (que não tem ambiente nem `pid`).
+  - Falta: Media Session API (os controles de mídia do navegador e do sistema). Firefox e Safari (o Safari
+    toca HLS sozinho, sem o hls.js).
 - **W3, leitor:** os livros baixados ficam em memória ou no IndexedDB, não num arquivo. O PDF pelo pdfrx (PDFium
   em WebAssembly). O shader da página funciona no CanvasKit. Notas de voz: o `record` grava no navegador (Opus em
   WebM); o arquivo vai para o IndexedDB.

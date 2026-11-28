@@ -28,6 +28,9 @@ void main() {
   late TestUser user;
   late JellyfinLibraryRepository library;
   late JellyfinPlaybackRepository playback;
+
+  /// The same, as the web build plays (a browser's <video> and hls.js).
+  late JellyfinPlaybackRepository browser;
   const client = ClientInfo(
     deviceId: 'flutter-playback-tests',
     device: 'tests',
@@ -50,6 +53,12 @@ void main() {
       session,
       () async => client,
       onUnauthorized: () {},
+    );
+    browser = JellyfinPlaybackRepository(
+      session,
+      () async => client,
+      onUnauthorized: () {},
+      browser: true,
     );
   });
 
@@ -208,5 +217,102 @@ void main() {
       (frame.width, frame.height),
       (info.width * info.tileWidth, info.height * info.tileHeight),
     );
+  });
+
+  group('in a browser', () {
+    /// [url] as hls.js asks for it: the session's header (a playlist's
+    /// own URLs carry the token too).
+    Future<Response<List<int>>> get(Uri url, PlaybackPlan plan) =>
+        dio.getUri<List<int>>(
+          url,
+          options: Options(
+            responseType: ResponseType.bytes,
+            headers: plan.headers,
+          ),
+        );
+
+    test('an MKV is transcoded to HLS: H.264 and AAC in TS segments, which '
+        'hls.js plays', () async {
+      final plan = await browser.prepare(await movie(Fixtures.testMovie));
+      expect(plan.method, PlayMethod.transcode);
+      expect(plan.url.path, endsWith('/master.m3u8'));
+      final query = {
+        for (final e in plan.url.queryParameters.entries)
+          e.key.toLowerCase(): e.value,
+      };
+      expect(query['videocodec'], 'h264');
+      expect(query['audiocodec'], startsWith('aac'));
+      expect(query['segmentcontainer'], 'ts');
+
+      // master.m3u8 → the variant's playlist → its first segment.
+      final master = utf8.decode((await get(plan.url, plan)).data!);
+      final variant = plan.url.resolve(
+        master.split('\n').firstWhere((l) => l.contains('.m3u8')).trim(),
+      );
+      final playlist = utf8.decode((await get(variant, plan)).data!);
+      final segment = variant.resolve(
+        playlist
+            .split('\n')
+            .firstWhere((l) => l.isNotEmpty && !l.startsWith('#'))
+            .trim(),
+      );
+      final res = await get(segment, plan);
+      expect(res.statusCode, 200);
+      // An MPEG-TS packet starts with the sync byte 0x47.
+      expect(res.data!.first, 0x47);
+    }, timeout: const Timeout(Duration(minutes: 1)));
+
+    test('the subtitle beside the MKV comes as WebVTT, which <track> '
+        'reads', () async {
+      final plan = await browser.prepare(await movie(Fixtures.testMovie));
+      final external = plan.subtitleStreams.firstWhere((s) => s.isExternal);
+      expect(external.deliveryMethod, SubtitleDeliveryMethod.external);
+      final res = await dio.getUri<List<int>>(
+        serverUrl(server.url, external.deliveryUrl!),
+        options: Options(responseType: ResponseType.bytes),
+      );
+      expect(res.statusCode, 200);
+      final text = utf8.decode(res.data!);
+      expect(text, startsWith('WEBVTT'));
+      expect(text, contains('Português subtitle one'));
+    });
+
+    test('another audio track: a stream made with it', () async {
+      final item = await movie(Fixtures.testMovie);
+      final portuguese = (await playback.prepare(item)).audioStreams
+          .firstWhere((s) => s.language == 'por')
+          .index;
+      final plan = await browser.prepare(item, audioStreamIndex: portuguese);
+      expect(plan.method, PlayMethod.transcode);
+      expect(plan.audioStreamIndex, portuguese);
+      final query = {
+        for (final e in plan.url.queryParameters.entries)
+          e.key.toLowerCase(): e.value,
+      };
+      expect(query['audiostreamindex'], '$portuguese');
+    });
+
+    test('an MP3 plays as it is, the token in its URL (<audio> sends no '
+        'header)', () async {
+      final music = (await library.views()).firstWhere(
+        (v) => v.collectionType == 'music',
+      );
+      final albums = await library.children(music, startIndex: 0, limit: 10);
+      final album = albums.items.firstWhere(
+        (a) => a.name == Fixtures.testAlbum,
+      );
+      final track = (await library.tracks(album.id)).first;
+      final plan = await browser.prepare(track);
+      expect(plan.method, PlayMethod.directPlay);
+      expect(plan.url.queryParameters, contains('api_key'));
+      final res = await dio.getUri<List<int>>(
+        plan.url,
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: {'Range': 'bytes=0-1023'},
+        ),
+      );
+      expect(res.statusCode, anyOf(200, 206));
+    });
   });
 }

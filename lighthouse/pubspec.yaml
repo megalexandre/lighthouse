@@ -157,7 +157,10 @@ flutter:
           weight: 700
           style: italic
 
-# media_kit_video with a patch for video on Wayland: see third_party/README.md.
+# media_kit_video with a patch for video on Wayland, media_kit with one for
+# subtitles in a browser: see third_party/README.md.
 dependency_overrides:
+  media_kit:
+    path: third_party/media_kit
   media_kit_video:
     path: third_party/media_kit_video

@@ -88,7 +88,12 @@ class TestServer {
   /// same user signs in again from the same device, and `flutter test` runs
   /// test files in parallel processes that all sign in as admin: with a
   /// shared id they would keep logging each other out (401s).
-  static final _deviceId = 'lighthouse-tests-$pid';
+  static final _deviceId =
+      'lighthouse-tests-${_inBrowser ? DateTime.now().microsecondsSinceEpoch : pid}';
+
+  /// The web build's integration tests run in Chrome, which has no
+  /// processes or environment (dart:io's [pid] and [Platform] throw there).
+  static const _inBrowser = bool.fromEnvironment('dart.library.js_interop');
 
   /// Base URL, e.g. http://jellyfin-test:8096
   final String url;
@@ -96,9 +101,13 @@ class TestServer {
   final String _adminToken;
   static Future<TestServer>? _started;
 
-  /// URL of the test server, from `JELLYFIN_TEST_URL`.
+  /// URL of the test server, from `JELLYFIN_TEST_URL`: the environment's,
+  /// or in a browser (which has none) a `--dart-define` of that name.
   static String get defaultUrl {
-    final url = Platform.environment['JELLYFIN_TEST_URL'];
+    const defined = String.fromEnvironment('JELLYFIN_TEST_URL');
+    final url = defined.isNotEmpty || _inBrowser
+        ? defined
+        : Platform.environment['JELLYFIN_TEST_URL'];
     if (url == null || url.isEmpty) {
       throw TestServerException(
         'JELLYFIN_TEST_URL is not set. Inside the dev container it is '

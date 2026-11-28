@@ -498,6 +498,7 @@ class FakePlaybackRepository implements PlaybackRepository {
     Duration start = Duration.zero,
     int? audioStreamIndex,
     int? subtitleStreamIndex,
+    String? mediaSourceId,
   }) async {
     if (failures['prepare'] case final Failure f) throw f;
     prepareCalls.add((start, audioStreamIndex, subtitleStreamIndex));

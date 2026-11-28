@@ -22,6 +22,7 @@ class PlaybackPlan {
     required this.start,
     this.audioStreamIndex,
     this.subtitleStreamIndex,
+    this.embeddedTracks = true,
   });
 
   final BaseItemDto item;
@@ -41,6 +42,28 @@ class PlaybackPlan {
   final int? audioStreamIndex;
   final int? subtitleStreamIndex;
 
+  /// Whether the player can pick one of the file's own tracks (mpv). A
+  /// browser plays the file's default audio and no subtitle in it: another
+  /// track needs a new stream from the server ([RestartStream]).
+  final bool embeddedTracks;
+
+  /// The audio a browser plays from this stream by itself: in a transcode,
+  /// the one asked for; else the file's default track, or its first.
+  int? get playedAudioStreamIndex {
+    if (method == PlayMethod.transcode) return audioStreamIndex;
+    final audio = audioStreamIndexes;
+    final defaults = [
+      for (final s in audioStreams)
+        if (s.isDefault && !s.isExternal) s.index,
+    ];
+    return defaults.isNotEmpty ? defaults.first : audio.firstOrNull;
+  }
+
+  List<int> get audioStreamIndexes => [
+    for (final s in audioStreams)
+      if (!s.isExternal) s.index,
+  ];
+
   List<MediaStream> get audioStreams => [
     for (final s in source.mediaStreams)
       if (s.type == MediaStreamType.audio) s,
@@ -55,7 +78,9 @@ class PlaybackPlan {
 /// Picks how to play [item] from the server's [response]: direct play
 /// when the server allows it (the usual case, mpv plays nearly anything),
 /// else the server's transcode. Throws [NotPlayable] when neither works.
-/// [subtitleStreamIndex] -1 asks for no subtitle.
+/// [subtitleStreamIndex] -1 asks for no subtitle. [urlToken]: the access
+/// token goes in the stream's URL too, for a player that cannot send
+/// headers (a browser's `<video>`); see [PlaybackPlan.embeddedTracks].
 PlaybackPlan planPlayback(
   BaseItemDto item,
   PlaybackInfoResponse response, {
@@ -64,6 +89,8 @@ PlaybackPlan planPlayback(
   Duration start = Duration.zero,
   int? audioStreamIndex,
   int? subtitleStreamIndex,
+  bool embeddedTracks = true,
+  String? urlToken,
 }) {
   if (response.errorCode case final String code) throw NotPlayable(code);
   if (response.mediaSources.isEmpty) throw const NotPlayable('no source');
@@ -72,11 +99,11 @@ PlaybackPlan planPlayback(
   final (PlayMethod method, Uri url) = switch (source) {
     MediaSourceInfo(supportsDirectPlay: true) => (
       PlayMethod.directPlay,
-      _static(item, source, response, baseUrl),
+      _static(item, source, response, baseUrl, urlToken),
     ),
     MediaSourceInfo(supportsDirectStream: true) => (
       PlayMethod.directStream,
-      _static(item, source, response, baseUrl),
+      _static(item, source, response, baseUrl, urlToken),
     ),
     MediaSourceInfo(transcodingUrl: final String transcode) => (
       PlayMethod.transcode,
@@ -99,6 +126,7 @@ PlaybackPlan planPlayback(
     audioStreamIndex: audioStreamIndex ?? source.defaultAudioStreamIndex,
     // -1 is the server's "none".
     subtitleStreamIndex: subtitle == null || subtitle < 0 ? null : subtitle,
+    embeddedTracks: embeddedTracks,
   );
 }
 
@@ -107,10 +135,12 @@ Uri _static(
   MediaSourceInfo source,
   PlaybackInfoResponse response,
   String baseUrl,
+  String? token,
 ) => staticStreamUrl(
   baseUrl,
   item.id,
   mediaSourceId: source.id,
   playSessionId: response.playSessionId,
   audio: item.type == BaseItemKind.audio,
+  apiKey: token,
 );

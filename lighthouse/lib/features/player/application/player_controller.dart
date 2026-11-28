@@ -449,6 +449,7 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
       start: position,
       audioStreamIndex: audio,
       subtitleStreamIndex: subtitle ?? -1,
+      mediaSourceId: session.plan.source.id,
     );
     if (!ref.mounted) return;
     await _reporter?.stop();

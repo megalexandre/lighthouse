@@ -70,17 +70,21 @@ source tool/with_build_lock.sh
 # All in one app run: `flutter test integration_test` builds and starts the
 # app once per file, a third of the time. Made here, so a new test is in
 # it, and gone after (by hand, `flutter test integration_test` would run
-# every test twice).
+# every test twice). The web build's own (web_*_test.dart) run in Chrome:
+# tool/web_test.sh.
 all=integration_test/all_in_one_test.dart
 trap 'rm -f "$all"' EXIT
 {
   echo '// Made by tool/check.sh: every integration test in one app run.'
-  mapfile -t tests < <(cd integration_test && find . -name '*_test.dart' ! -name all_in_one_test.dart | sed 's|^\./||' | sort)
+  mapfile -t tests < <(cd integration_test && find . -name '*_test.dart' ! -name all_in_one_test.dart ! -name 'web_*_test.dart' | sed 's|^\./||' | sort)
   for i in "${!tests[@]}"; do echo "import '${tests[$i]}' as t$i;"; done
   echo 'void main() {'
   for i in "${!tests[@]}"; do echo "  t$i.main();"; done
   echo '}'
 } > "$all"
 xvfb-run -a flutter test "$all" -d linux
+
+step "Integration tests (web, Chrome)"
+tool/web_test.sh
 
 step "OK"

@@ -9,6 +9,7 @@ import '../../../core/log.dart';
 import '../../../core/platform.dart';
 import '../../../core/system_certificates.dart';
 import 'mpv.dart';
+import 'stalled_end.dart';
 
 /// The video player itself, behind an interface so screens and the
 /// player controller can be tested with a fake. The real one is
@@ -118,7 +119,18 @@ class MediaKitEngine implements PlayerEngine {
     : _player = Player(
         configuration: const PlayerConfiguration(title: 'Lighthouse'),
       ) {
-    _completed = _player.stream.completed.where((done) => done);
+    final completed = _player.stream.completed.where((done) => done);
+    _completed = onWeb
+        ? endedOrStalled(
+            completed,
+            _player.stream.buffering,
+            () => (
+              position: _player.state.position,
+              duration: _player.state.duration,
+              buffering: _player.state.buffering,
+            ),
+          ).map((_) => true)
+        : completed;
     // mpv's own warnings and errors, for the log (hardware decoders it
     // probes and drops are expected noise at "error" level too).
     _mpvLog = _player.stream.log.listen((line) {
@@ -190,6 +202,25 @@ class MediaKitEngine implements PlayerEngine {
           .timeout(const Duration(seconds: 15));
     } on TimeoutException {
       // Slow server or a live stream: carry on, the screen shows buffering.
+    }
+    // In a browser media_kit starts there itself: a "#t=" on a file's
+    // URL, hls.js's startPosition for a transcode (third_party/README.md).
+    // Not a seek after: hls.js would ask the server for segments out of
+    // order, and its transcode would restart.
+    if (onWeb) await _browserPlaying();
+  }
+
+  /// Until the browser really plays (the position moves on), for a few
+  /// seconds at most. When this stream replaces another, the browser drops
+  /// the play() sent with the new source (hls.js reattaching cuts it
+  /// short), sometimes only after it seemed to start: it would sit paused.
+  /// Opening plays, as mpv does.
+  Future<void> _browserPlaying() async {
+    for (var i = 0; i < 20; i++) {
+      if (!_player.state.playing) await _player.play();
+      final before = _player.state.position;
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      if (_player.state.playing && _player.state.position > before) return;
     }
   }
 
@@ -446,7 +477,8 @@ class _ScreenSizedVideoState extends State<_ScreenSizedVideo> {
 
   @override
   Widget build(BuildContext context) {
-    if (onAndroid) return widget.child;
+    // A browser scales its <video> by itself (no setSize there).
+    if (onAndroid || onWeb) return widget.child;
     final ratio = MediaQuery.devicePixelRatioOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {

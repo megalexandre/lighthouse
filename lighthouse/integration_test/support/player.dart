@@ -12,17 +12,32 @@ Duration shownPosition(WidgetTester tester) {
   return Duration(minutes: m, seconds: s);
 }
 
-/// The mpv engine behind the player on screen, to read its properties.
-MediaKitEngine mpvEngine(WidgetTester tester) {
+/// What the player on screen plays: its plan (how, from where) and engine.
+PlayerSession playerSession(WidgetTester tester) {
   final request = tester
       .widget<PlayerScreen>(find.byType(PlayerScreen))
       .request;
   final container = ProviderScope.containerOf(
     tester.element(find.byType(PlayerScreen)),
   );
-  return container.read(playerControllerProvider(request)).value!.engine
-      as MediaKitEngine;
+  return container.read(playerControllerProvider(request)).value!;
 }
+
+/// Why the player on screen could not start, if it could not: for a test's
+/// failure message (on the web, the browser's console, where the log goes,
+/// does not reach the test's output).
+Object? playerError(WidgetTester tester) {
+  final screen = find.byType(PlayerScreen);
+  if (screen.evaluate().isEmpty) return null;
+  final request = tester.widget<PlayerScreen>(screen).request;
+  return ProviderScope.containerOf(tester.element(screen))
+      .read(playerControllerProvider(request))
+      .error;
+}
+
+/// The mpv engine behind the player on screen, to read its properties.
+MediaKitEngine mpvEngine(WidgetTester tester) =>
+    playerSession(tester).engine as MediaKitEngine;
 
 /// Waits until mpv's [property] is [expected].
 Future<void> mpvShows(

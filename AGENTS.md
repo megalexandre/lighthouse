@@ -40,7 +40,7 @@ integration_test/ the real app on Linux under Xvfb, against the test server;
                   features/ holds its .feature scenarios
 packages/jellyfin_test_server/   sets up the throwaway test server; used by tests only
 fixtures/media/   generated test library (committed)
-third_party/      vendored, patched media_kit_video (see its README); keep as upstream wrote it
+third_party/      vendored, patched media_kit and media_kit_video (see its README); keep as upstream wrote it
 shaders/          page_curl.frag (book page turn)
 assets/themes/    built-in themes (tokens.json files); assets/fonts/ bundled fonts
 tool/             check.sh, scenarios.sh, gen_fixtures.sh, gen_books.py, gen_language_names.py,
@@ -68,6 +68,7 @@ Run commands from `lighthouse/`.
 | API client against the test server | `flutter test --tags server test/server` |
 | Integration tests | `xvfb-run -a flutter test integration_test -d linux` |
 | Integration tests on an AOT (profile) build | `tool/profile_test.sh` |
+| Web integration tests (Chrome, `integration_test/web_*_test.dart`) | `tool/web_test.sh` |
 | Behaviour scenarios (`.feature`) | `tool/scenarios.sh [file] ["scenario name"]` |
 | Code generation | `dart run build_runner build --delete-conflicting-outputs` |
 | Run the app | `tool/dev_server.sh && flutter run -d linux --dart-define=JELLYFIN_SERVER=$JELLYFIN_URL` |

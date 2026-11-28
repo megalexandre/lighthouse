@@ -14,6 +14,8 @@ const _$PlaybackInfoDtoFieldMap = <String, String>{
   'subtitleStreamIndex': 'SubtitleStreamIndex',
   'mediaSourceId': 'MediaSourceId',
   'maxStreamingBitrate': 'MaxStreamingBitrate',
+  'enableDirectPlay': 'EnableDirectPlay',
+  'enableDirectStream': 'EnableDirectStream',
   'autoOpenLiveStream': 'AutoOpenLiveStream',
 };
 
@@ -26,5 +28,7 @@ Map<String, dynamic> _$PlaybackInfoDtoToJson(_PlaybackInfoDto instance) =>
       'SubtitleStreamIndex': ?instance.subtitleStreamIndex,
       'MediaSourceId': ?instance.mediaSourceId,
       'MaxStreamingBitrate': ?instance.maxStreamingBitrate,
+      'EnableDirectPlay': ?instance.enableDirectPlay,
+      'EnableDirectStream': ?instance.enableDirectStream,
       'AutoOpenLiveStream': instance.autoOpenLiveStream,
     };
