@@ -72,6 +72,7 @@ Run commands from `lighthouse/`.
 | Code generation | `dart run build_runner build --delete-conflicting-outputs` |
 | Run the app | `tool/dev_server.sh && flutter run -d linux --dart-define=JELLYFIN_SERVER=$JELLYFIN_URL` |
 | Android emulator (needs the host's KVM) | `tool/emulator.sh [--headless]`, then `flutter run -d emulator-5554` |
+| Web build / run (W1: see "W — Web" in `docs/PLAN.md`) | `flutter build web`, or `flutter run -d web-server --web-port 8090` |
 | Release AppImage | `tool/build_appimage.sh` |
 
 A piece of work is done only when `tool/check.sh` is green. It runs the integration tests in one

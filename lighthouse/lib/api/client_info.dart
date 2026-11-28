@@ -3,9 +3,11 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/browser.dart';
 import '../core/config.dart';
 import '../core/device_id.dart';
 import '../core/log.dart';
+import '../core/platform.dart';
 import '../core/storage.dart';
 
 /// Who is calling, as the server sees it in its Authorization header.
@@ -46,7 +48,8 @@ final clientInfoProvider = FutureProvider<ClientInfo>((ref) async {
 /// always "localhost": the activity gives the phone's name instead
 /// (MainActivity.kt).
 Future<String> _deviceName() async {
-  if (!Platform.isAndroid) return Platform.localHostname;
+  if (onWeb) return browserName();
+  if (!onAndroid) return Platform.localHostname;
   try {
     final name = await const MethodChannel('lighthouse/device')
         .invokeMethod<String>('name');

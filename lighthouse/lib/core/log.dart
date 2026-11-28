@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'platform.dart';
+
 /// How bad a log line is.
 enum LogLevel { debug, info, warning, error }
 
@@ -104,7 +106,9 @@ final log = AppLog();
 /// Where main writes the log: [defaultLogDirectory] on Linux; elsewhere
 /// (Android, which has no XDG_DATA_HOME or HOME) `logs` in the app's own
 /// support folder.
-Future<Directory> appLogDirectory() async => Platform.isLinux
+/// Not in a browser, which has no files: there the browser's console
+/// holds the log.
+Future<Directory> appLogDirectory() async => onLinux
     ? defaultLogDirectory()
     : Directory('${(await getApplicationSupportDirectory()).path}/logs');
 

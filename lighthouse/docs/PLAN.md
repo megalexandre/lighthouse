@@ -714,6 +714,45 @@ Achados no código, que no Android quebram sem erro visível:
   - O `tool/check.sh` continua só Linux: o build Android vai para a CI e para um `tool/check_android.sh`.
   - Release: APKs e AppImage na mesma tag.
 
+**W — Web (W1 em andamento, na branch `feat/web`)**
+
+O mesmo app, compilado para o navegador (`flutter build web`): arquivos estáticos que falam com o servidor pela
+API REST, como no desktop. O servidor 12.4 responde CORS aberto (`Access-Control-Allow-Origin: *`, e o preflight
+aceita `authorization`), então o app pode ser servido de qualquer origem, sem proxy.
+
+- **Decisões:**
+  - `dart:io` compila no web, mas `Platform.isX`, arquivos e processos lançam erro no navegador. O app pergunta
+    em `core/platform.dart` (`onWeb`, `onAndroid`, `onLinux`), que olha `kIsWeb` antes de tocar no `dart:io`.
+    Não é `defaultTargetPlatform`: no `flutter test` ele diz Android numa máquina Linux.
+  - O que só existe no navegador fica em `core/browser_web.dart`, atrás de um import condicional
+    (`core/browser.dart`, com `browser_stub.dart` fora do navegador). As APIs do navegador vêm do pacote `web`.
+  - Guardar: `localStorage`, uma área por store (`lighthouse/`, `lighthouse/settings/`, `lighthouse/reader/`).
+    A sessão também fica lá, como no jellyfin-web: no navegador a fronteira é a origem da página, como no desktop
+    é a conta do usuário. `flutter_secure_storage` no web precisa de WebCrypto, que só existe em HTTPS ou
+    localhost, e um servidor de casa costuma ser `http://` num IP da rede.
+  - O dispositivo aparece no servidor com o nome do navegador ("Firefox", "Chrome"...), como no jellyfin-web.
+  - Log: só o console do navegador (não há arquivo).
+  - Janela: tela cheia pela Fullscreen API. Janela flutuante: não há (`NoFloatingWindow`); uma página não sai da
+    aba. Temas do usuário: não há pasta (`NoUserThemes`).
+  - Player: o media_kit no web toca num `<video>` do navegador. As propriedades do mpv ficam atrás de
+    `player/data/mpv.dart` (sem efeito no web). O mute no web baixa o volume a 0 e volta depois.
+- **W1, o app abre no navegador (em andamento):** compila (`flutter build web`), e o resto do app continua
+  igual (`tool/check.sh --fast` verde). Conferido à mão num navegador fora do dev container (launch.json
+  "Lighthouse Web (dev server)", servidor `http://localhost:8096`): entra no servidor. Falta: um
+  teste que rode no navegador (precisa de um Chrome no dev container); `tool/check.sh` compilar o web.
+- **W2, reprodução:** um `DeviceProfile` de navegador, como o do jellyfin-web: direct play só do que o `<video>`
+  toca (MP4/WebM, H.264/VP9/AV1, AAC/Opus/MP3/FLAC); o resto transcodificado. HLS só toca nativo no Safari e nos
+  Chromes recentes: decidir entre hls.js e progressivo. Legendas: as externas em WebVTT, as embutidas queimadas
+  quando o navegador não as lê. Faixas de áudio: o `<video>` não troca de faixa, então trocar é pedir outro
+  stream ao servidor.
+- **W3, leitor:** os livros baixados ficam em memória ou no IndexedDB, não num arquivo. O PDF pelo pdfrx (PDFium
+  em WebAssembly). O shader da página funciona no CanvasKit. Notas de voz: o `record` grava no navegador (Opus em
+  WebM); o arquivo vai para o IndexedDB.
+- **W4, entrega:** o build vai junto do AppImage e do APK no release. Hospedagem: qualquer servidor de arquivos
+  estáticos, ou ao lado do servidor Jellyfin. Conferir Firefox, Chrome e Safari.
+- **Plataforma:** o que o web não faz, por limite real: janela flutuante, temas numa pasta, log em arquivo,
+  controles de mídia do sistema (até a Media Session API, na W2).
+
 **F5+ — Pós-MVP (planejar em detalhe ao chegar)**
 MPRIS (D-Bus), gamepads/remotes (demais inputmaps), WebSocket de sessão (controle remoto a partir de outro cliente),
 múltiplos servidores/perfis, troca de refresh rate e passthrough de áudio, Windows e macOS.

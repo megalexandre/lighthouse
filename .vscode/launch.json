@@ -45,6 +45,39 @@
       "flutterMode": "release"
     },
     {
+      // The web version, for a browser on the host: open
+      // http://localhost:8090 there (VS Code forwards the port; see
+      // devcontainer.json). Prepares the dev server and fills in its address
+      // as the host sees it, localhost:8096 (docker-compose.yml): the page
+      // runs in the host's browser, where "jellyfin" does not resolve.
+      // Hot reload needs the Dart Debug extension in that browser; without
+      // it, the app runs and Restart (Ctrl+Shift+F5) reloads it.
+      "name": "Lighthouse Web (dev server)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "lighthouse",
+      "program": "lib/main.dart",
+      "deviceId": "web-server",
+      "flutterMode": "debug",
+      "preLaunchTask": "lighthouse: prepare dev server",
+      "toolArgs": [
+        "--web-port=8090",
+        "--web-hostname=localhost",
+        "--dart-define=JELLYFIN_SERVER=http://localhost:8096"
+      ]
+    },
+    {
+      // The same with no server prepared or filled in.
+      "name": "Lighthouse Web",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "lighthouse",
+      "program": "lib/main.dart",
+      "deviceId": "web-server",
+      "flutterMode": "debug",
+      "toolArgs": ["--web-port=8090", "--web-hostname=localhost"]
+    },
+    {
       // Android, on the dev container's emulator (emulator-5554): starts it
       // first when it is not up (tool/emulator.sh waits for the boot).
       // Needs KVM and X11 access; see .devcontainer/README.md, "Android".

@@ -188,7 +188,7 @@ USER dev
 WORKDIR /workspace
 
 # Per-user settings (in ~/.config/flutter), so they are made as dev.
-RUN flutter config --no-analytics --enable-linux-desktop --no-enable-web \
+RUN flutter config --no-analytics --enable-linux-desktop --enable-web \
         --android-sdk /opt/android-sdk
 
 CMD ["sleep", "infinity"]

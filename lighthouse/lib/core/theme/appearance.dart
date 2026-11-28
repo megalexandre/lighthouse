@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../l10n/l10n.dart';
+import '../browser.dart';
 import '../failure.dart';
 import '../log.dart';
+import '../platform.dart';
 import '../storage.dart';
 import 'theme_builder.dart';
 import 'theme_catalog.dart';
@@ -72,10 +74,13 @@ class Appearance {
 /// The app's own small files (the appearance), in its data folder: not
 /// secret, so not in the keyring.
 final appFilesStoreProvider = Provider<KeyValueStore>(
-  (_) => FileKeyValueStore(
-    () async =>
-        Directory('${(await getApplicationSupportDirectory()).path}/settings'),
-  ),
+  (_) => onWeb
+      ? browserStore('settings/')
+      : FileKeyValueStore(
+          () async => Directory(
+            '${(await getApplicationSupportDirectory()).path}/settings',
+          ),
+        ),
 );
 
 final appearanceProvider = NotifierProvider<AppearanceController, Appearance>(

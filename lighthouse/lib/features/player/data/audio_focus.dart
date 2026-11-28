@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/log.dart';
+import '../../../core/platform.dart';
 
 /// What happened to the right to make sound.
 enum AudioFocusEvent {
@@ -36,7 +36,7 @@ abstract interface class AudioFocus {
 }
 
 final audioFocusProvider = Provider<AudioFocus>(
-  (_) => Platform.isAndroid ? AndroidAudioFocus() : const FreeAudioFocus(),
+  (_) => onAndroid ? AndroidAudioFocus() : const FreeAudioFocus(),
 );
 
 /// A desktop: every app sounds at once.

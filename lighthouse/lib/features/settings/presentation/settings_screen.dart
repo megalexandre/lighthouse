@@ -8,6 +8,7 @@ import '../../../api/models/culture_dto.dart';
 import '../../../api/models/user_configuration.dart';
 import '../../../core/failure.dart';
 import '../../../core/log.dart';
+import '../../../core/platform.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/appearance.dart';
 import '../../../core/theme/theme_catalog.dart';
@@ -290,7 +291,7 @@ const _unaccented = {
 /// Opens a folder in the desktop's file manager.
 final folderOpenerProvider = Provider<Future<void> Function(String path)>(
   (_) => (path) async {
-    if (!Platform.isLinux) return;
+    if (!onLinux) return;
     try {
       await Process.start('xdg-open', [path], mode: ProcessStartMode.detached);
     } on ProcessException catch (e) {
@@ -410,7 +411,7 @@ class _ThemesFolder extends ConsumerWidget {
     key: SettingsScreen.themesFolder,
     title: Text(context.l10n.yourThemes),
     subtitle: Text(context.l10n.yourThemesHelp(folder)),
-    trailing: Platform.isLinux
+    trailing: onLinux
         ? TextButton(
             onPressed: () => unawaited(ref.read(folderOpenerProvider)(folder)),
             child: Text(context.l10n.openFolder),

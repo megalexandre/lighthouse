@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'log.dart';
+import 'platform.dart';
 
 /// The phone's media volume and the brightness of the app's window, which
 /// the player's swipes change. Levels go from 0 to 1.
@@ -27,7 +26,7 @@ abstract interface class DeviceLevels {
 }
 
 final deviceLevelsProvider = Provider<DeviceLevels>(
-  (_) => Platform.isAndroid ? AndroidDeviceLevels() : const NoDeviceLevels(),
+  (_) => onAndroid ? AndroidDeviceLevels() : const NoDeviceLevels(),
 );
 
 /// A desktop: neither is the app's to change.

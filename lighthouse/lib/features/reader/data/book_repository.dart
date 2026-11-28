@@ -9,8 +9,10 @@ import '../../../api/books.dart';
 import '../../../api/client_info.dart';
 import '../../../api/models/base_item_dto.dart';
 import '../../../api/playback.dart';
+import '../../../core/browser.dart';
 import '../../../core/failure.dart';
 import '../../../core/log.dart';
+import '../../../core/platform.dart';
 import '../../../core/storage.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/data/session.dart';
@@ -47,10 +49,13 @@ abstract interface class BookRepository {
 /// The reader's own files (preferences, bookmarks): small, not secret, in
 /// the app's data directory.
 final readerStoreProvider = Provider<KeyValueStore>(
-  (_) => FileKeyValueStore(
-    () async =>
-        Directory('${(await getApplicationSupportDirectory()).path}/reader'),
-  ),
+  (_) => onWeb
+      ? browserStore('reader/')
+      : FileKeyValueStore(
+          () async => Directory(
+            '${(await getApplicationSupportDirectory()).path}/reader',
+          ),
+        ),
 );
 
 /// Where downloaded books are kept: the app's cache directory.

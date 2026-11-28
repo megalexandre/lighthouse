@@ -1,4 +1,9 @@
 {
+  // The web version runs on Flutter's "web-server" device (launch.json
+  // "Lighthouse Web"), for a browser on the host: the extension hides it
+  // unless told to show it.
+  "dart.flutterShowWebServerDevice": "always",
+
   // bdd_widget_test writes x_test.dart beside x.feature (it cannot write
   // anywhere else): the Explorer shows it under its .feature.
   "explorer.fileNesting.enabled": true,

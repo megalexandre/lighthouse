@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../log.dart';
+import '../platform.dart';
 import 'design_tokens.dart';
 
 /// A theme file: its text (a design system's tokens.json) and where it
@@ -105,10 +106,14 @@ abstract interface class UserThemeSource {
 }
 
 final userThemeSourceProvider = Provider<UserThemeSource>(
-  (_) => DirectoryThemeSource(
-    () async =>
-        Directory('${(await getApplicationSupportDirectory()).path}/themes'),
-  ),
+  // A browser has no folder to put them in.
+  (_) => onWeb
+      ? const NoUserThemes()
+      : DirectoryThemeSource(
+          () async => Directory(
+            '${(await getApplicationSupportDirectory()).path}/themes',
+          ),
+        ),
 );
 
 /// Themes as `*.json` files in a folder (the app's data folder/themes).

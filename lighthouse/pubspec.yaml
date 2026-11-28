@@ -61,6 +61,9 @@ dependencies:
   html: 0.15.7
   # Where downloaded books are cached.
   path_provider: ^2.1.6
+  # The browser's own APIs (localStorage, full screen): the web build only
+  # (lib/core/browser_web.dart). Already in the tree through Flutter.
+  web: 1.1.2
   window_manager: ^0.7.0
   freezed_annotation: ^3.1.0
   json_annotation: ^4.12.0

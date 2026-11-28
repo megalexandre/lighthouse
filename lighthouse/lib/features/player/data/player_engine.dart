@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,7 +6,9 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import '../../../core/log.dart';
+import '../../../core/platform.dart';
 import '../../../core/system_certificates.dart';
+import 'mpv.dart';
 
 /// The video player itself, behind an interface so screens and the
 /// player controller can be tested with a fake. The real one is
@@ -143,8 +144,6 @@ class MediaKitEngine implements PlayerEngine {
   VideoController? _video;
   late final Stream<bool> _completed;
 
-  NativePlayer get _mpv => _player.platform! as NativePlayer;
-
   @override
   Future<void> open(
     Uri url, {
@@ -162,21 +161,22 @@ class MediaKitEngine implements PlayerEngine {
     }
     // Options from jellyfin-desktop's PlayerComponent.cpp that matter
     // for streaming from a server.
-    await _mpv.setProperty('hwdec', await _hwdec());
+    await setMpvProperty(_player, 'hwdec', await _hwdec());
     // mpv does not check HTTPS certificates by default, yet the request
     // carries the session token (header, and api_key in subtitle URLs):
     // check them, with the system's CAs, as the API client (dio) does.
-    await _mpv.setProperty('tls-verify', 'yes');
+    await setMpvProperty(_player, 'tls-verify', 'yes');
     final certificates = await this.certificates?.call();
     if (certificates != null) {
-      await _mpv.setProperty('tls-ca-file', certificates);
+      await setMpvProperty(_player, 'tls-ca-file', certificates);
     }
-    if (!options.audio) await _mpv.setProperty('ao', 'null');
-    await _mpv.setProperty('audio-fallback-to-null', 'yes');
-    await _mpv.setProperty('demuxer-max-bytes', '${150 * 1024 * 1024}');
+    if (!options.audio) await setMpvProperty(_player, 'ao', 'null');
+    await setMpvProperty(_player, 'audio-fallback-to-null', 'yes');
+    await setMpvProperty(_player, 'demuxer-max-bytes', '${150 * 1024 * 1024}');
     // A short network drop: reconnect instead of ending the stream.
-    await _mpv.setProperty('network-timeout', '20');
-    await _mpv.setProperty(
+    await setMpvProperty(_player, 'network-timeout', '20');
+    await setMpvProperty(
+      _player,
       'stream-lavf-o',
       'reconnect=1,reconnect_streamed=1,reconnect_delay_max=5',
     );
@@ -197,9 +197,9 @@ class MediaKitEngine implements PlayerEngine {
   /// the GPU, else copying its frames, which works without that interop.
   Future<String> _hwdec() async {
     if (!options.hardwareDecoding) return 'no';
-    if (!Platform.isAndroid) return 'auto-safe';
+    if (!onAndroid) return 'auto-safe';
     // media_kit's choice on an emulator, whose decoders break.
-    if (await _mpv.getProperty('hwdec') == 'no') return 'no';
+    if (await mpvPropertyOf(_player, 'hwdec') == 'no') return 'no';
     return 'mediacodec,mediacodec-copy';
   }
 
@@ -248,6 +248,7 @@ class MediaKitEngine implements PlayerEngine {
       _player.setVolume(volume.clamp(0, 100).toDouble());
 
   bool _muted = false;
+  double _unmutedVolume = 100;
   final _mutedController = StreamController<bool>.broadcast();
 
   @override
@@ -258,14 +259,20 @@ class MediaKitEngine implements PlayerEngine {
 
   @override
   Future<void> setMuted(bool muted) async {
-    await _mpv.setProperty('mute', muted ? 'yes' : 'no');
+    if (onWeb) {
+      // No mpv "mute": the sound is turned down, and back up after.
+      if (muted && !_muted) _unmutedVolume = _player.state.volume;
+      await _player.setVolume(muted ? 0 : _unmutedVolume);
+    } else {
+      await setMpvProperty(_player, 'mute', muted ? 'yes' : 'no');
+    }
     _muted = muted;
     _mutedController.add(muted);
   }
 
   /// An mpv property as text, e.g. `current-tracks/audio/lang` or
   /// `sub-text`. For tests that check what mpv really does.
-  Future<String> mpvProperty(String name) => _mpv.getProperty(name);
+  Future<String> mpvProperty(String name) => mpvPropertyOf(_player, name);
 
   /// mpv's view of smoothness: is decoding on the GPU, at which rates,
   /// and how many frames were dropped or shown late.
@@ -290,7 +297,7 @@ class MediaKitEngine implements PlayerEngine {
   @override
   Future<Map<String, String>> diagnostics() async => {
     for (final name in diagnosticProperties)
-      name: await _mpv.getProperty(name).catchError((_) => '?'),
+      name: await mpvPropertyOf(_player, name).catchError((_) => '?'),
   };
 
   @override
@@ -439,7 +446,7 @@ class _ScreenSizedVideoState extends State<_ScreenSizedVideo> {
 
   @override
   Widget build(BuildContext context) {
-    if (Platform.isAndroid) return widget.child;
+    if (onAndroid) return widget.child;
     final ratio = MediaQuery.devicePixelRatioOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {

@@ -1,12 +1,13 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'browser.dart';
 import 'log.dart';
+import 'platform.dart';
 
 /// The app's window, behind an interface so tests (and CI, which may have
 /// no window manager) can use a fake.
@@ -28,7 +29,11 @@ abstract interface class AppWindow {
 
 final appWindowProvider = Provider<AppWindow>(
   // window_manager is FFI with no Android side.
-  (_) => Platform.isAndroid ? ImmersiveAppWindow() : NativeAppWindow(),
+  (_) => onWeb
+      ? browserWindow()
+      : onAndroid
+      ? ImmersiveAppWindow()
+      : NativeAppWindow(),
 );
 
 /// The real window (window_manager 0.7, synchronous native API).

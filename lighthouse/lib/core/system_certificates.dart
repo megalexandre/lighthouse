@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'log.dart';
+import 'platform.dart';
 
 /// The file with the system's certificate authorities, for mpv to check
 /// HTTPS servers against; null where mpv finds them by itself. Made once
@@ -13,7 +12,7 @@ import 'log.dart';
 /// (mbedTLS) knows no other place to look: every certificate would be
 /// refused. The activity writes one (MainActivity.kt).
 final systemCertificatesProvider = FutureProvider<String?>((_) async {
-  if (!Platform.isAndroid) return null;
+  if (!onAndroid) return null;
   try {
     return await const MethodChannel('lighthouse/device')
         .invokeMethod<String>('certificates');

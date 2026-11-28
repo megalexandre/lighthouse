@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import '../../../core/log.dart';
+import '../../../core/platform.dart';
 
 /// The microphone could not record: no permission, or nothing to record
 /// with (on Linux, no `parecord`: PulseAudio or PipeWire's pulse layer).
@@ -81,7 +82,7 @@ class MicNoteRecorder implements NoteRecorder {
   BytesBuilder? _pcm;
   Completer<void>? _streamDone;
 
-  bool get _raw => Platform.isLinux;
+  bool get _raw => onLinux;
 
   @override
   Future<String> start(Directory dir) async {

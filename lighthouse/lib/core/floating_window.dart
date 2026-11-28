@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -7,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'log.dart';
+import 'platform.dart';
 
 /// What happens to the floating window from outside the player: the
 /// system shrank it (Android, the user went Home), gave it back its size,
@@ -66,7 +66,9 @@ abstract interface class FloatingWindow {
 }
 
 final floatingWindowProvider = Provider<FloatingWindow>((ref) {
-  final window = Platform.isAndroid
+  final window = onWeb
+      ? const NoFloatingWindow()
+      : onAndroid
       ? AndroidFloatingWindow()
       : DesktopFloatingWindow();
   ref.onDispose(window.dispose);
@@ -77,6 +79,37 @@ final floatingWindowProvider = Provider<FloatingWindow>((ref) {
 final floatingSupportedProvider = FutureProvider<bool>(
   (ref) => ref.watch(floatingWindowProvider).supported(),
 );
+
+/// No floating: a page cannot leave its browser tab. (The browser's own
+/// picture in picture floats a <video> element, which the app does not
+/// draw into.)
+class NoFloatingWindow implements FloatingWindow {
+  const NoFloatingWindow();
+
+  @override
+  Future<bool> supported() async => false;
+
+  @override
+  bool get leavesFullScreen => false;
+
+  @override
+  Future<bool> enter(double aspectRatio) async => false;
+
+  @override
+  Future<void> leave() async {}
+
+  @override
+  void offer(FloatingOffer? offer) {}
+
+  @override
+  void startDragging() {}
+
+  @override
+  Stream<FloatingEvent> get events => const Stream.empty();
+
+  @override
+  void dispose() {}
+}
 
 /// A frameless window kept above the others, in the corner where the
 /// window was, as wide as [width]. On Wayland the compositor decides

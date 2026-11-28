@@ -4,8 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'browser.dart';
 import 'failure.dart';
 import 'log.dart';
+import 'platform.dart';
 
 /// Small string store for what must survive a restart (session, device id).
 /// Production uses the system keyring; tests swap in [MemoryKeyValueStore]
@@ -20,7 +22,7 @@ abstract interface class KeyValueStore {
 }
 
 final keyValueStoreProvider = Provider<KeyValueStore>(
-  (ref) => SecureKeyValueStore(),
+  (ref) => onWeb ? browserStore('') : SecureKeyValueStore(),
 );
 
 /// Keyring-backed store (libsecret on Linux).
