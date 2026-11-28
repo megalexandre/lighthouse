@@ -743,7 +743,7 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
   igual (`tool/check.sh --fast` verde). Conferido à mão num navegador fora do dev container (launch.json
   "Lighthouse Web (dev server)", servidor `http://localhost:8096`): entra no servidor. Falta: um
   teste que rode no navegador (precisa de um Chrome no dev container); `tool/check.sh` compilar o web.
-- **W2, reprodução (feita no Chrome; falta a Media Session e outros navegadores):**
+- **W2, reprodução (feita no Chrome; faltam outros navegadores):**
   - Perfil de navegador (`browserDeviceProfile`, de `browserDeviceProfile.js` do jellyfin-web, só com o que todo
     navegador atual tem): direct play de MP4/WebM (H.264, VP9, AV1; AAC, MP3, Opus, FLAC) e de MP3, AAC, FLAC,
     Ogg e WAV. O resto vira HLS com H.264 e AAC estéreo em segmentos TS. O media_kit web já traz o hls.js
@@ -783,15 +783,19 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     `web_*_test.dart` de fora. Cobrem o filme transcodificado tocando pelo hls.js, o MP3, a legenda na tela, a
     troca de áudio continuando do ponto e a retomada. O `jellyfin_test_server` lê a URL de um `--dart-define`
     no navegador (que não tem ambiente nem `pid`).
-  - Falta: Media Session API (os controles de mídia do navegador e do sistema). Firefox e Safari (o Safari
-    toca HLS sozinho, sem o hls.js).
+  - Media Session (feita): a música aparece nos controles de mídia do navegador e do sistema (teclas de mídia,
+    tela de bloqueio do celular), com nome, álbum, capa, posição, play/pausa, próxima e anterior, e sem botões
+    com o player travado. É o mesmo `AudioServiceMediaControls` do Android: o `audio_service` tem implementação
+    web (`audio_service_web`) por cima da Media Session. Iniciado uma vez por processo (um segundo `init`
+    dispara um assert), porque os testes reabrem o app na mesma página. Só para música, como no Android: o
+    vídeo usa a Media Session que o próprio `<video>` já dá. O teste no Chrome confere título, álbum e estado.
+  - Falta: Firefox e Safari (o Safari toca HLS sozinho, sem o hls.js).
 - **W3, leitor:** os livros baixados ficam em memória ou no IndexedDB, não num arquivo. O PDF pelo pdfrx (PDFium
   em WebAssembly). O shader da página funciona no CanvasKit. Notas de voz: o `record` grava no navegador (Opus em
   WebM); o arquivo vai para o IndexedDB.
 - **W4, entrega:** o build vai junto do AppImage e do APK no release. Hospedagem: qualquer servidor de arquivos
   estáticos, ou ao lado do servidor Jellyfin. Conferir Firefox, Chrome e Safari.
-- **Plataforma:** o que o web não faz, por limite real: janela flutuante, temas numa pasta, log em arquivo,
-  controles de mídia do sistema (até a Media Session API, na W2).
+- **Plataforma:** o que o web não faz, por limite real: janela flutuante, temas numa pasta, log em arquivo.
 
 **F5+ — Pós-MVP (planejar em detalhe ao chegar)**
 MPRIS (D-Bus), gamepads/remotes (demais inputmaps), WebSocket de sessão (controle remoto a partir de outro cliente),

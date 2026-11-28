@@ -11,6 +11,7 @@ import 'package:lighthouse/core/platform.dart';
 import 'package:lighthouse/features/item/presentation/item_screen.dart';
 import 'package:lighthouse/features/player/data/player_engine.dart';
 import 'package:lighthouse/features/player/presentation/player_screen.dart';
+import 'package:web/web.dart' as web;
 
 import 'features/step/i_am_signed_in_as_a_new_user.dart';
 import 'features/step/i_pause_after_seconds_and_leave_the_player.dart';
@@ -143,5 +144,26 @@ void main() {
     await iPauseAfterSecondsAndLeaveThePlayer(tester, 3);
     world.savedAt = world.pausedAt;
     await resumeStartsTheMovieThere(tester);
+  });
+
+  testWidgets("a song in the browser's Media Session: its name, playing, "
+      'then paused', (tester) async {
+    await signInAsANewUser(tester);
+    await play(tester, Fixtures.testAlbum, 'Music');
+    final session = web.window.navigator.mediaSession;
+    final song = playerSession(tester).item.name;
+    await waitUntil(
+      tester,
+      () =>
+          session.metadata?.title == song && session.playbackState == 'playing',
+      reason: 'the Media Session to show "$song" playing',
+    );
+    expect(session.metadata!.album, Fixtures.testAlbum);
+    await tapOn(tester, find.byKey(PlayerScreen.playPauseButton));
+    await waitUntil(
+      tester,
+      () => session.playbackState == 'paused',
+      reason: 'the Media Session to show it paused',
+    );
   });
 }

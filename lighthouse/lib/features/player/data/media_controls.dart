@@ -44,7 +44,9 @@ abstract interface class MediaCommands {
 }
 
 /// The system's media controls, behind an interface so tests can use a
-/// fake. On Android they also keep the app running with the screen off.
+/// fake. On Android they also keep the app running with the screen off; in
+/// a browser they are its Media Session (the media keys, the browser's and
+/// the system's media controls, a phone's lock screen).
 abstract interface class MediaControls {
   /// Shows [item], played by [commands].
   void show(MediaCommands commands, NowPlaying item, PlayingState state);
@@ -55,8 +57,8 @@ abstract interface class MediaControls {
 }
 
 final mediaControlsProvider = Provider<MediaControls>(
-  (ref) => onAndroid
-      ? AndroidMediaControls(
+  (ref) => onAndroid || onWeb
+      ? AudioServiceMediaControls(
           channelName: () =>
               lookupAppLocalizations(ref.read(appLanguageProvider).locale)
                   .mediaNotificationChannel,
@@ -75,15 +77,20 @@ class NoMediaControls implements MediaControls {
   void clear(MediaCommands commands) {}
 }
 
-/// Android's, over audio_service: a media foreground service with its
-/// notification. Started at the first song.
-class AndroidMediaControls implements MediaControls {
-  AndroidMediaControls({required this.channelName});
+/// Over audio_service, started at the first song. On Android a media
+/// foreground service with its notification; in a browser the page's Media
+/// Session (audio_service_web), where the Android settings below do
+/// nothing.
+class AudioServiceMediaControls implements MediaControls {
+  AudioServiceMediaControls({required this.channelName});
 
-  /// The notification channel's name, in the app's language.
+  /// The notification channel's name, in the app's language (Android).
   final String Function() channelName;
 
-  Future<_Handler?>? _starting;
+  /// audio_service starts once a process (a second init asserts): shared
+  /// by every instance, as when the app is started again in the same
+  /// page (the web build's integration tests).
+  static Future<_Handler?>? _service;
   ({MediaCommands commands, NowPlaying item, PlayingState state})? _shown;
 
   @override
@@ -100,7 +107,7 @@ class AndroidMediaControls implements MediaControls {
   }
 
   Future<void> _apply() async {
-    final handler = await (_starting ??= _start());
+    final handler = await (_service ??= _start());
     // What is wanted now: it may have changed while the service started.
     handler?.apply(_shown);
   }
