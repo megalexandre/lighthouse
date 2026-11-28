@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show Offset, Size, TextRange;
 
@@ -14,6 +13,7 @@ import '../../library/application/library_providers.dart';
 import '../../library/data/library_repository.dart';
 import '../data/book_document.dart';
 import '../data/book_repository.dart';
+import '../data/book_source.dart';
 import '../data/epub/epub_layout.dart';
 import '../data/highlight.dart';
 import '../data/reading_position.dart';
@@ -21,10 +21,9 @@ import '../data/voice_note.dart';
 import 'pending_reading.dart';
 import 'reader_preferences.dart';
 
-/// Opens a book file (tests swap in their own documents).
-final bookOpenerProvider = Provider<Future<BookDocument> Function(File file)>(
-  (_) => openBook,
-);
+/// Opens a downloaded book (tests swap in their own documents).
+final bookOpenerProvider =
+    Provider<Future<BookDocument> Function(BookSource source)>((_) => openBook);
 
 /// A book open in the reader, and the page shown (0-based).
 @immutable
@@ -111,8 +110,7 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
     final unsent = ref.read(pendingReadingProvider)[itemId];
     final open = ref.read(bookOpenerProvider);
     final item = await ref.read(libraryRepositoryProvider).item(itemId);
-    final file = await books.file(item);
-    final document = await open(file);
+    final document = await open(await books.source(item));
     if (!ref.mounted) {
       await document.dispose();
       throw const NotReadable('a book closed while opening');
@@ -377,11 +375,7 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
   Future<void> _deleteVoice(String name) async {
     if (name.isEmpty) return;
     try {
-      final dir = await ref.read(voiceNotesDirectoryProvider.future);
-      final file = File('${dir.path}/$name');
-      // Small: done at once (and widget tests' fake clock never finishes
-      // real asynchronous file work).
-      if (file.existsSync()) file.deleteSync();
+      await ref.read(voiceNoteRemoverProvider)(name);
     } on Object catch (e) {
       log.warning('reader', 'could not delete a voice note', e);
     }

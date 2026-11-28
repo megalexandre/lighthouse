@@ -206,7 +206,7 @@ extension on _ContentsDrawerState {
                   ValueListenableBuilder(
                     valueListenable: widget.voicePlaying,
                     builder: (context, playing, _) {
-                      final on = playing?.endsWith('/${h.voice}') ?? false;
+                      final on = h.hasVoice && playing == h.voice;
                       return Row(
                         children: [
                           IconButton(

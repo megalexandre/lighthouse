@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -718,13 +717,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   bool _isPlaying(Highlight h) =>
-      h.hasVoice && (_voices.playing.value?.endsWith('/${h.voice}') ?? false);
+      h.hasVoice && _voices.playing.value == h.voice;
 
   /// Plays [h]'s voice note, or stops it when it is the one playing.
   Future<void> _playVoice(Highlight h) async {
     if (_isPlaying(h)) return _voices.stop();
-    final dir = await ref.read(voiceNotesDirectoryProvider.future);
-    await _voices.play(File('${dir.path}/${h.voice}'));
+    await _voices.play(h.voice);
   }
 
   /// Records a voice note for the highlight open, or for the selection
@@ -738,8 +736,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final String file;
     try {
       await _voices.stop();
-      final dir = await ref.read(voiceNotesDirectoryProvider.future);
-      file = await recorder.start(dir);
+      file = await recorder.start();
     } on Object catch (e) {
       log.warning('reader', 'no voice note', e);
       if (!mounted) return;

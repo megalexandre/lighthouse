@@ -717,7 +717,7 @@ Achados no código, que no Android quebram sem erro visível:
   - O `tool/check.sh` continua só Linux: o build Android vai para a CI e para um `tool/check_android.sh`.
   - Release: APKs e AppImage na mesma tag.
 
-**W — Web (W1 em andamento, na branch `feat/web`)**
+**W — Web (W1, W2 e W3 feitas no Chrome, na branch `feat/web`; falta a W4)**
 
 O mesmo app, compilado para o navegador (`flutter build web`): arquivos estáticos que falam com o servidor pela
 API REST, como no desktop. O servidor 12.4 responde CORS aberto (`Access-Control-Allow-Origin: *`, e o preflight
@@ -790,9 +790,24 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     dispara um assert), porque os testes reabrem o app na mesma página. Só para música, como no Android: o
     vídeo usa a Media Session que o próprio `<video>` já dá. O teste no Chrome confere título, álbum e estado.
   - Falta: Firefox e Safari (o Safari toca HLS sozinho, sem o hls.js).
-- **W3, leitor:** os livros baixados ficam em memória ou no IndexedDB, não num arquivo. O PDF pelo pdfrx (PDFium
-  em WebAssembly). O shader da página funciona no CanvasKit. Notas de voz: o `record` grava no navegador (Opus em
-  WebM); o arquivo vai para o IndexedDB.
+- **W3, leitor (feita, no Chrome):**
+  - O repositório entrega um `BookSource` (`reader/data/book_source.dart`) em vez de um `File`: o caminho no
+    disco (desktop, Android) ou os bytes (navegador). O `openBook` abre os dois: PDF por `openFile` ou
+    `openData` (o pdfrx no web é o PDFium em WebAssembly), zip por `compute` (num isolate fora do navegador; no
+    navegador, que não tem isolates, na própria thread).
+  - Cache no navegador: `BrowserBookRepository` baixa o livro para a memória e o guarda no IndexedDB
+    (`BlobStore`, `core/browser_web.dart`), com o mesmo limite e a mesma ordem do cache em disco (os abertos há
+    mais tempo saem primeiro). A lista do que está guardado fica no `localStorage`. IndexedDB, não a Cache API:
+    ela só existe em HTTPS ou localhost, e um servidor de casa costuma ser `http://` num IP da rede. Navegador
+    cheio: o livro abre assim mesmo e é baixado de novo na próxima vez.
+  - Notas de voz por nome, não por arquivo (`NoteRecorder.start()`, `NotePlayer.play(name)`,
+    `voiceNoteRemoverProvider`). No navegador o `record` grava pelo MediaRecorder: Opus em WebM onde há
+    (Chrome, Firefox), senão AAC em MP4 (Safari). A nota vai para o IndexedDB (`voice-notes`) e toca de lá
+    por uma URL de blob. No desktop e no Android nada muda: os arquivos na mesma pasta.
+  - Testes no Chrome: `web_reader_test.dart` (quadrinho com a página virando pelo shader, PDF, EPUB, o livro
+    guardado no IndexedDB) e `web_voice_notes_test.dart` (gravar com o microfone falso do Chrome, guardar,
+    tocar até o fim, apagar, cancelar). Os menus em volta são os mesmos do desktop
+    (`test/scenarios/reader/highlights.feature`).
 - **W4, entrega:** o build vai junto do AppImage e do APK no release. Hospedagem: qualquer servidor de arquivos
   estáticos, ou ao lado do servidor Jellyfin. Conferir Firefox, Chrome e Safari.
 - **Plataforma:** o que o web não faz, por limite real: janela flutuante, temas numa pasta, log em arquivo.

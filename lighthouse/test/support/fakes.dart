@@ -42,6 +42,7 @@ import 'package:lighthouse/features/reader/application/reader_controller.dart';
 import 'package:lighthouse/features/reader/data/book_document.dart';
 import 'package:lighthouse/features/reader/data/book_format.dart';
 import 'package:lighthouse/features/reader/data/book_repository.dart';
+import 'package:lighthouse/features/reader/data/book_source.dart';
 import 'package:lighthouse/features/reader/data/epub/epub_document.dart';
 import 'package:lighthouse/features/reader/data/highlight.dart';
 import 'package:lighthouse/features/reader/data/page_sounds.dart';
@@ -848,9 +849,9 @@ class FakeBookRepository implements BookRepository {
   };
 
   @override
-  Future<File> file(BaseItemDto book) async {
+  Future<BookSource> source(BaseItemDto book) async {
     if (failures['file'] case final Failure f) throw f;
-    return File(extraFiles[book.id] ?? files[book.id]!);
+    return BookFile(extraFiles[book.id] ?? files[book.id]!);
   }
 
   @override
@@ -901,8 +902,11 @@ class FakeBookRepository implements BookRepository {
 /// reads never finish. Comics and EPUBs are the real thing; a PDF needs
 /// PDFium (the integration tests cover it), so here it is a blank 5-page
 /// stand-in.
-Future<BookDocument> openBookForTests(File file) async {
-  final bytes = file.readAsBytesSync();
+Future<BookDocument> openBookForTests(BookSource source) async {
+  final bytes = switch (source) {
+    BookFile(:final path) => File(path).readAsBytesSync(),
+    BookBytes(:final bytes) => bytes,
+  };
   return switch (detectBookFormat(bytes)) {
     BookFormat.comic => ComicBookDocument(readZipBook(bytes).pages),
     BookFormat.pdf => const _BlankDocument(5),
@@ -952,6 +956,11 @@ class _BlankDocument with FixedPages implements BookDocument {
 /// A microphone that records nothing: it hands out file names, and
 /// remembers what it was asked.
 class FakeNoteRecorder implements NoteRecorder {
+  FakeNoteRecorder(this.dir);
+
+  /// Where the notes go (TestApp.voiceNotes).
+  final Directory dir;
+
   /// Thrown by [start] when set (no microphone, no permission).
   RecordingFailed? failure;
 
@@ -965,7 +974,7 @@ class FakeNoteRecorder implements NoteRecorder {
   String? _current;
 
   @override
-  Future<String> start(Directory dir) async {
+  Future<String> start() async {
     if (failure case final f?) throw f;
     recording = true;
     final name = _current = 'voice-${++_count}.wav';
@@ -992,16 +1001,16 @@ class FakeNoteRecorder implements NoteRecorder {
 class FakeNotePlayer implements NotePlayer {
   final _playing = ValueNotifier<String?>(null);
 
-  /// Every file played, in order.
+  /// Every note played (its name), in order.
   final played = <String>[];
 
   @override
   ValueListenable<String?> get playing => _playing;
 
   @override
-  Future<void> play(File file) async {
-    played.add(file.path);
-    _playing.value = file.path;
+  Future<void> play(String name) async {
+    played.add(name);
+    _playing.value = name;
   }
 
   @override
@@ -1232,7 +1241,7 @@ class TestApp {
   final mediaControls = FakeMediaControls();
   final settings = FakeSettingsRepository();
   final books = FakeBookRepository();
-  final noteRecorder = FakeNoteRecorder();
+  late final noteRecorder = FakeNoteRecorder(voiceNotes);
   final notePlayer = FakeNotePlayer();
   final pageSounds = FakePageSounds();
 

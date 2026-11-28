@@ -1,3 +1,7 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+
 import 'jellyfin_api.dart';
 import 'models/update_user_item_data_dto.dart';
 import 'models/user_item_data_dto.dart';
@@ -20,4 +24,14 @@ extension BooksApi on JellyfinApi {
   /// Downloads the book's file to [path].
   Future<void> downloadItem(String itemId, String path) =>
       guard((dio) => dio.download('/Items/$itemId/Download', path));
+
+  /// The book's file, in memory: a browser has nowhere to save it.
+  Future<Uint8List> downloadItemBytes(String itemId) => guard((dio) async {
+    final res = await dio.get<List<int>>(
+      '/Items/$itemId/Download',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    final data = res.data ?? const <int>[];
+    return data is Uint8List ? data : Uint8List.fromList(data);
+  });
 }

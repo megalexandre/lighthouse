@@ -134,3 +134,27 @@ class FileKeyValueStore implements KeyValueStore {
     }
   }
 }
+
+/// Bytes by key, for what is too big for a [KeyValueStore] (a book, a
+/// voice note): in a browser, which has no files, its IndexedDB.
+abstract interface class BlobStore {
+  Future<Uint8List?> read(String key);
+
+  /// Throws [StorageFailure] when it cannot be kept (the browser's quota).
+  Future<void> write(String key, Uint8List bytes);
+
+  Future<void> delete(String key);
+}
+
+class MemoryBlobStore implements BlobStore {
+  final values = <String, Uint8List>{};
+
+  @override
+  Future<Uint8List?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, Uint8List bytes) async => values[key] = bytes;
+
+  @override
+  Future<void> delete(String key) async => values.remove(key);
+}

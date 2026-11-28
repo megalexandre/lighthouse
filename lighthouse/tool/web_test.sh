@@ -9,7 +9,8 @@
 # Chrome runs inside the container, so it reaches the test server by its
 # container name; the server answers CORS from any origin. It plays video
 # with sound without a click (--autoplay-policy): a user's first click in
-# the app does that in a real browser.
+# the app does that in a real browser. The microphone is Chrome's fake one
+# (a tone), its permission given without asking: for the voice notes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -31,6 +32,8 @@ for test in "${tests[@]}"; do
   if ! flutter drive -d web-server --browser-name=chrome --headless \
       --driver-port="$port" --chrome-binary="${CHROME_EXECUTABLE:?is not set; it comes from the dev container}" \
       --web-browser-flag=--autoplay-policy=no-user-gesture-required \
+      --web-browser-flag=--use-fake-ui-for-media-stream \
+      --web-browser-flag=--use-fake-device-for-media-stream \
       --dart-define=JELLYFIN_TEST_URL="$JELLYFIN_TEST_URL" \
       --driver test_driver/integration_test.dart --target "$test"; then
     failed+=("$test")

@@ -58,7 +58,7 @@ void main() {
       width: 160,
       index: 0,
     ),
-    'books: file': () => books.file(TestItems.testComic),
+    'books: source': () => books.source(TestItems.testComic),
     'books: savePosition': () => books.savePosition('book-comic', 0),
     'books: setRead': () => books.setRead('book-comic', read: true),
     'books: bookmarks': () => books.bookmarks('book-comic'),

@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lighthouse/core/failure.dart';
 import 'package:lighthouse/features/reader/data/book_document.dart';
 import 'package:lighthouse/features/reader/data/book_format.dart';
+import 'package:lighthouse/features/reader/data/book_source.dart';
+import 'package:lighthouse/features/reader/data/epub/epub_document.dart';
 import 'package:lighthouse/features/reader/data/epub/epub_layout.dart';
 import 'package:lighthouse/features/reader/data/reading_position.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,7 +53,9 @@ void main() {
 
   test('the fixture comic has its 5 pages in order', () async {
     // Unzipped in another isolate: the pages come back as plain bytes.
-    final doc = await openBook(File(FakeBookRepository.files['book-comic']!));
+    final doc = await openBook(
+      BookFile(FakeBookRepository.files['book-comic']!),
+    );
     expect(doc, isA<ComicBookDocument>());
     expect(doc.pageCount, 5);
   });
@@ -79,11 +83,36 @@ void main() {
     );
   });
 
+  test('from memory too (a browser): a comic, an EPUB, and junk', () async {
+    Future<BookDocument> fromBytes(String id) => openBook(
+      BookBytes(File(FakeBookRepository.files[id]!).readAsBytesSync()),
+    );
+    final comic = await fromBytes('book-comic');
+    addTearDown(comic.dispose);
+    expect(comic, isA<ComicBookDocument>());
+    expect(comic.pageCount, 5);
+    final novel = await fromBytes('book-epub');
+    addTearDown(novel.dispose);
+    expect(novel, isA<EpubBookDocument>());
+    await expectLater(
+      openBook(BookBytes(Uint8List.fromList('hello world'.codeUnits))),
+      throwsA(isA<NotReadable>()),
+    );
+    // Shorter than a format's mark.
+    await expectLater(
+      openBook(BookBytes(Uint8List(3))),
+      throwsA(isA<NotReadable>()),
+    );
+  });
+
   test('anything else is not readable, without reading it all', () async {
     final dir = await Directory.systemTemp.createTemp('jf-book-');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/x')..writeAsStringSync('hello world');
-    await expectLater(openBook(file), throwsA(isA<NotReadable>()));
+    await expectLater(
+      openBook(BookFile(file.path)),
+      throwsA(isA<NotReadable>()),
+    );
   });
 
   testWidgets('a comic page image: one decode, at the size asked for', (
@@ -110,7 +139,9 @@ void main() {
   });
 
   test('an EPUB opens: no pages until laid out for a size', () async {
-    final doc = await openBook(File(FakeBookRepository.files['book-epub']!));
+    final doc = await openBook(
+      BookFile(FakeBookRepository.files['book-epub']!),
+    );
     addTearDown(doc.dispose);
     expect(doc.reflowable, isTrue);
     expect(doc.pageCount, 0);
@@ -132,7 +163,10 @@ void main() {
       ..add(ArchiveFile.string('mimetype', 'application/epub+zip'));
     final file = File('${dir.path}/x.epub')
       ..writeAsBytesSync(ZipEncoder().encode(zip));
-    await expectLater(openBook(file), throwsA(isA<NotReadable>()));
+    await expectLater(
+      openBook(BookFile(file.path)),
+      throwsA(isA<NotReadable>()),
+    );
   });
 
   group('position ↔ page, on the 12.4 scale (10000 ticks a page)', () {

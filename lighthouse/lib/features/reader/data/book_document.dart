@@ -1,13 +1,14 @@
 import 'dart:io';
-import 'dart:isolate';
-import 'dart:typed_data';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../../core/failure.dart';
 import 'book_format.dart';
+import 'book_source.dart';
 import 'epub/epub_book.dart';
 import 'epub/epub_document.dart';
 import 'epub/epub_layout.dart';
@@ -234,24 +235,35 @@ mixin FixedPages implements BookDocument {
   Rect? badgeOf(int index, TextRange range) => null;
 }
 
-/// The book [file] opened for reading. Throws [NotReadable] for a format
-/// the reader does not handle (yet).
+/// The book [source] opened for reading. Throws [NotReadable] for a
+/// format the reader does not handle (yet).
 ///
-/// A PDF stays on disk (PDFium reads what it needs); only its first bytes
-/// are read here. A comic or an EPUB is read, unzipped and parsed in
-/// another isolate, so a big one does not freeze the screen.
-Future<BookDocument> openBook(File file) async {
-  final head = await _readHead(file);
+/// A PDF on disk stays there (PDFium reads what it needs); only its first
+/// bytes are read here. A comic or an EPUB is unzipped and parsed in
+/// another isolate (in a browser, which has none, on the page's own
+/// thread), so a big one does not freeze the screen.
+Future<BookDocument> openBook(BookSource source) async {
+  final head = switch (source) {
+    BookFile(:final path) => await _readHead(File(path)),
+    BookBytes(:final bytes) => Uint8List.sublistView(
+      bytes,
+      0,
+      math.min(headLength, bytes.length),
+    ),
+  };
   switch (headFormat(head)) {
     case HeadFormat.pdf:
-      return PdfBookDocument.open(file.path);
+      return switch (source) {
+        BookFile(:final path) => PdfBookDocument.open(path),
+        BookBytes(:final bytes) => PdfBookDocument.openBytes(bytes),
+      };
     case HeadFormat.unknown:
       throw const NotReadable('this file type');
     case HeadFormat.zip:
-      final path = file.path;
-      final zip = await Isolate.run(
-        () => readZipBook(File(path).readAsBytesSync()),
-      );
+      final zip = await switch (source) {
+        BookFile(:final path) => compute(_readZipFile, path),
+        BookBytes(:final bytes) => compute(readZipBook, bytes),
+      };
       return switch (zip.format) {
         BookFormat.comic => ComicBookDocument(zip.pages),
         BookFormat.epub => switch (zip.epub) {
@@ -262,6 +274,8 @@ Future<BookDocument> openBook(File file) async {
       };
   }
 }
+
+ZipBook _readZipFile(String path) => readZipBook(File(path).readAsBytesSync());
 
 Future<Uint8List> _readHead(File file) async {
   final raf = await file.open();
@@ -357,6 +371,12 @@ class PdfBookDocument with FixedPages implements BookDocument {
   static Future<PdfBookDocument> open(String path) async {
     await pdfrxFlutterInitialize();
     return PdfBookDocument._(await PdfDocument.openFile(path));
+  }
+
+  /// From memory (a browser's cache): PDFium takes the whole file.
+  static Future<PdfBookDocument> openBytes(Uint8List bytes) async {
+    await pdfrxFlutterInitialize();
+    return PdfBookDocument._(await PdfDocument.openData(bytes));
   }
 
   final PdfDocument _document;

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,13 +19,14 @@ import '../../auth/application/auth_controller.dart';
 import '../../auth/data/session.dart';
 import '../../auth/data/session_client.dart';
 import '../../server/application/connection_controller.dart';
+import 'book_source.dart';
 import 'highlight.dart';
 
 /// Books for the reader: their files (downloaded once, then read from a
 /// local cache) and the user's place in them, kept on the server.
 abstract interface class BookRepository {
-  /// The book's file, downloading it the first time.
-  Future<File> file(BaseItemDto book);
+  /// The book, downloading it the first time (then kept on this device).
+  Future<BookSource> source(BaseItemDto book);
 
   /// Saves where the user is (see reading_position.dart for the scale).
   Future<void> savePosition(String itemId, int positionTicks);
@@ -73,6 +75,16 @@ final bookRepositoryProvider = Provider<BookRepository>((ref) {
   final client = ref.read(clientInfoProvider.future);
   final auth = ref.read(authControllerProvider.notifier);
   final connection = ref.read(connectionProvider.notifier);
+  if (onWeb) {
+    return BrowserBookRepository(
+      session,
+      () => client,
+      browserBlobs('books'),
+      ref.read(readerStoreProvider),
+      onUnauthorized: auth.sessionExpired,
+      onReachability: connection.report,
+    );
+  }
   final cache = ref.read(bookCacheDirectoryProvider.future);
   return JellyfinBookRepository(
     session,
@@ -120,6 +132,10 @@ class JellyfinBookRepository implements BookRepository {
   int _downloadCount = 0;
 
   @override
+  Future<BookSource> source(BaseItemDto book) async =>
+      BookFile((await file(book)).path);
+
+  /// The book's file in the cache, downloading it the first time.
   Future<File> file(BaseItemDto book) async {
     final dir = await _cache();
     await dir.create(recursive: true);
@@ -273,6 +289,114 @@ class JellyfinBookRepository implements BookRepository {
       : _store.write(_highlightsKey(itemId), jsonEncode(highlights));
 }
 
+/// In a browser: books downloaded into memory and kept in [_blobs] (the
+/// browser's IndexedDB), as the desktop keeps them in its cache folder:
+/// the same limit, the ones opened longest ago going first. What is kept,
+/// how big and when last opened is a list in the reader's store.
+class BrowserBookRepository extends JellyfinBookRepository {
+  BrowserBookRepository(
+    Session session,
+    Future<ClientInfo> Function() client,
+    this._blobs,
+    KeyValueStore store, {
+    required super.onUnauthorized,
+    super.onReachability,
+    super.adapter,
+    super.cacheLimit,
+  }) : super(
+         session,
+         client,
+         () => throw UnsupportedError('a browser has no files'),
+         store,
+       );
+
+  final BlobStore _blobs;
+
+  /// As the desktop's: a second open waits for the download under way.
+  final _fetching = <String, Future<Uint8List>>{};
+
+  static const _indexKey = 'book-cache';
+
+  @override
+  Future<BookSource> source(BaseItemDto book) async {
+    final key = bookCacheKey(_client.session.server.id, book.id);
+    var bytes = await _blobs.read(key);
+    if (bytes == null || bytes.isEmpty) {
+      bytes = await (_fetching[key] ??= _fetch(book, key).whenComplete(() {
+        _fetching.remove(key);
+      }));
+    }
+    await _keep(key, bytes.length);
+    return BookBytes(bytes);
+  }
+
+  Future<Uint8List> _fetch(BaseItemDto book, String key) async {
+    final bytes = await _client.call((api) => api.downloadItemBytes(book.id));
+    try {
+      await _blobs.write(key, bytes);
+    } on StorageFailure catch (e) {
+      // Full (the browser's quota): read now, downloaded again next time.
+      log.warning('reader', 'book not kept', e.detail);
+    }
+    return bytes;
+  }
+
+  /// [key] opened now, [size] bytes; then the oldest go past the limit.
+  Future<void> _keep(String key, int size) async {
+    final index = await _index();
+    // After every other: two opened within a millisecond (the list keeps
+    // milliseconds) would tie, and the one just opened might go.
+    var now = DateTime.fromMillisecondsSinceEpoch(
+      DateTime.now().millisecondsSinceEpoch,
+    );
+    for (final b in index.values) {
+      if (b.path != key && !now.isAfter(b.used)) {
+        now = b.used.add(const Duration(milliseconds: 1));
+      }
+    }
+    index[key] = (path: key, size: size, used: now);
+    for (final old in booksToEvict(
+      index.values.toList(),
+      cacheLimit,
+      keep: key,
+    )) {
+      await _blobs.delete(old);
+      index.remove(old);
+    }
+    try {
+      await _store.write(
+        _indexKey,
+        jsonEncode({
+          for (final b in index.values)
+            b.path: {'size': b.size, 'used': b.used.millisecondsSinceEpoch},
+        }),
+      );
+    } on StorageFailure catch (e) {
+      log.warning('reader', 'book cache list not saved', e.detail);
+    }
+  }
+
+  Future<Map<String, CachedBook>> _index() async {
+    final raw = await _store.read(_indexKey);
+    if (raw == null) return {};
+    try {
+      return {
+        for (final MapEntry(:key, :value)
+            in (jsonDecode(raw) as Map<String, dynamic>).entries)
+          if (value case {'size': final int size, 'used': final int used})
+            key: (
+              path: key,
+              size: size,
+              used: DateTime.fromMillisecondsSinceEpoch(used),
+            ),
+      };
+    } on Object catch (e) {
+      log.warning('reader', 'book cache list unreadable', e);
+      return {};
+    }
+  }
+}
+
 /// A downloaded book: its file, its size, and when it was last opened.
 typedef CachedBook = ({String path, int size, DateTime used});
 
@@ -305,7 +429,7 @@ List<String> booksToEvict(
 /// the cache. Encoded (base64url: letters, digits, `-`, `_`, `=`), they
 /// can be neither a separator nor `..`; the check after is a second lock.
 File bookCacheFile(Directory dir, String serverId, String itemId) {
-  final name = base64Url.encode(utf8.encode('$serverId\n$itemId'));
+  final name = bookCacheKey(serverId, itemId);
   final file = File('${dir.path}${Platform.pathSeparator}$name');
   if (file.parent.absolute.path != dir.absolute.path) {
     throw StateError('Book cache path outside the cache: ${file.path}');
@@ -313,12 +437,18 @@ File bookCacheFile(Directory dir, String serverId, String itemId) {
   return file;
 }
 
+/// [itemId] of [serverId]'s name in a book cache: a file's on disk, a
+/// key in a browser's.
+String bookCacheKey(String serverId, String itemId) =>
+    base64Url.encode(utf8.encode('$serverId\n$itemId'));
+
 /// While nobody is signed in (see SignedOutLibraryRepository).
 class SignedOutBookRepository implements BookRepository {
   const SignedOutBookRepository();
 
   @override
-  Future<File> file(BaseItemDto book) => Future.error(const Unauthorized());
+  Future<BookSource> source(BaseItemDto book) =>
+      Future.error(const Unauthorized());
 
   @override
   Future<void> savePosition(String itemId, int positionTicks) =>
