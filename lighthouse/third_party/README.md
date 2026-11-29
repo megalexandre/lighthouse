@@ -37,9 +37,13 @@ upstream handles it.
 ## media_kit_video 2.0.1 (patched)
 
 [media_kit_video](https://github.com/media-kit/media-kit) 2.0.1 from pub.dev
-(MIT, see `media_kit_video/LICENSE`), without its `example/`, with one patch:
-`media_kit_video-wayland-egl.patch` (`linux/video_output.cc`).
+(MIT, see `media_kit_video/LICENSE`), without its `example/`, with two patches:
+`media_kit_video-wayland-egl.patch` (`linux/video_output.cc`) and
+`media_kit_video-fixed-size.patch`
+(`lib/src/video_controller/native_video_controller/real.dart`).
 `pubspec.yaml` points at this copy through `dependency_overrides`.
+
+### Wayland EGL
 
 **Why.** On Linux, media_kit draws video on the GPU by sharing the EGL
 display that is *current* when the player is created
@@ -61,7 +65,23 @@ shared display, not Flutter's context. It prints
 `VideoOutput: Using the Wayland EGL display (no current context).` X11 and
 the case where a context is current are unchanged.
 
-**Updating media_kit_video.** Copy the new version here (no `example/`),
-reapply the patch (`patch -p1 -d media_kit_video < media_kit_video-wayland-egl.patch`),
-and check video is hardware rendered on Wayland (the line above, no
-`S/W rendering`). Drop the copy once upstream handles it.
+### Fixed size
+
+**Why.** The app sets the size mpv draws at to the size the video takes
+on screen (`setSize`), so mpv scales the picture, not Flutter. But
+`NativeVideoController` also sets the size to the video's own when its
+first frame's parameters arrive, even after a `setSize`: when the app's
+came first (often), it was undone, and the video stayed at its own size,
+stretched (a 320x180 test video in a 1280x720 window, now and then).
+
+**What the patch does.** Still notes the video's size (what `setSize`
+with no size goes back to), but leaves a size set by `setSize` alone.
+
+### Updating media_kit_video
+
+Copy the new version here (no `example/`), reapply both patches
+(`patch -p1 -d media_kit_video < media_kit_video-wayland-egl.patch`, the
+same with `media_kit_video-fixed-size.patch`), and check video is
+hardware rendered on Wayland (the line above, no `S/W rendering`) and
+`integration_test/features/player_controls.feature` ("mpv draws the
+picture at its size on screen"). Drop a patch once upstream handles it.

@@ -19,6 +19,9 @@ Future<void> mpvDrawsAtTheSizeTheVideoTakesOnScreen(WidgetTester tester) async {
     tester,
     () => drawn == expected,
     reason: 'mpv drawing at $expected (it draws at $drawn)',
+    // Within the test movie's 10 s: past its end the player closes, and
+    // the failure would be a disposed player, not the sizes.
+    timeout: const Duration(seconds: 8),
     poll: () async => drawn =
         '${await engine.mpvProperty('osd-width')}'
         'x${await engine.mpvProperty('osd-height')}',

@@ -1,0 +1,16 @@
+--- a/lib/src/video_controller/native_video_controller/real.dart
++++ b/lib/src/video_controller/native_video_controller/real.dart
+@@ -98,6 +98,13 @@
+         videoParamsWidth = width;
+         videoParamsHeight = height;
+ 
++        // lighthouse patch: a size set by [setSize] stays. Without this, a
++        // [setSize] that came before the video's first frame was undone
++        // here, and the video stayed at its own size, stretched.
++        if (this.width != null && this.height != null) {
++          return;
++        }
++
+         await _channel.invokeMethod(
+           'VideoOutputManager.SetSize',
+           {
