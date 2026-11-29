@@ -128,7 +128,7 @@ class _Turn {
 }
 
 class PageCurlViewState extends ConsumerState<PageCurlView>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _settle = AnimationController(vsync: this)
     ..addListener(_onSettleTick)
     ..addStatusListener(_onSettleStatus);
@@ -180,6 +180,9 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
       _turn = null;
       _dragStart = null;
       _turnedTo = null;
+      // build follows: no setState here.
+      _handoff.stop();
+      _handoffSpread = null;
       _dropImages();
       _imagesSize = null;
       return;
@@ -189,9 +192,14 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     }
   }
 
+  /// The curl's last shader, alive until the next frame's replaces it.
+  final _shaderSlot = CurlShaderSlot();
+
   @override
   void dispose() {
+    _handoff.dispose();
     _settle.dispose();
+    _shaderSlot.dispose();
     _dropImages();
     super.dispose();
   }
@@ -283,6 +291,7 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
 
   void _onPanStart(DragStartDetails details) {
     _finishNow();
+    _stopHandoff();
     final start = details.localPosition;
     final forward = start.dx >= _size.width / 2;
     final from = _page;
@@ -381,11 +390,13 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
 
   void _autoTurn({required bool forward}) {
     _finishNow();
+    _stopHandoff();
     final from = _page;
     if (forward ? from >= widget.pageCount - 1 : from <= 0) return;
     widget.onTurn?.call();
     if (_reduceMotion || _size.isEmpty) {
       _turned(forward ? from + 1 : from - 1);
+      _startHandoff(_page);
       return;
     }
     final grab = autoGrab(_sheet);
@@ -443,6 +454,7 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     _settleTo = null;
     setState(() => _turn = null);
     if (completes) _turned(turn.after);
+    _startHandoff(_page);
   }
 
   void _turned(int page) {
@@ -508,6 +520,80 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     );
   }
 
+  // --- Hand-off --------------------------------------------------------------
+
+  /// How long the picture stays over the live page after a turn, then how
+  /// long it takes to fade: one animation, so the hand-off settles.
+  static const _handoffHoldTime = Duration(milliseconds: 250);
+  static const _handoffFadeTime = Duration(milliseconds: 150);
+
+  late final AnimationController _handoff =
+      AnimationController(
+        vsync: this,
+        duration: _handoffHoldTime + _handoffFadeTime,
+      )..addStatusListener((status) {
+        if (status == AnimationStatus.completed) _stopHandoff();
+      });
+  late final Animation<double> _handoffOpacity = Tween(begin: 1.0, end: 0.0)
+      .animate(
+        CurvedAnimation(
+          parent: _handoff,
+          curve: Interval(
+            _handoffHoldTime.inMilliseconds /
+                (_handoffHoldTime + _handoffFadeTime).inMilliseconds,
+            1,
+          ),
+        ),
+      );
+
+  /// The spread whose picture lies over its live page, after a turn.
+  int? _handoffSpread;
+
+  /// A turn ended on spread [index]: its live page is built anew, and in a
+  /// browser a PDF page is blank and a comic's empty for a few frames
+  /// while they draw (a flash at the end of the turn). The picture the
+  /// turn was drawn with is the same page, pixel for pixel, so it stays
+  /// over it a moment and fades: nothing shows the switch.
+  void _startHandoff(int index) {
+    setState(() => _handoffSpread = index);
+    unawaited(_handoff.forward(from: 0));
+  }
+
+  void _stopHandoff() {
+    if (_handoffSpread == null) return;
+    _handoff.stop();
+    if (mounted) setState(() => _handoffSpread = null);
+  }
+
+  /// Spread [index]'s picture, fading, while it is handed off; null when it
+  /// is not, or its pictures are not ready. RawImage holds its own handle:
+  /// the picture may be dropped from [_images] meanwhile.
+  Widget? _handoffPicture(int index) {
+    final right = _images[index];
+    if (_handoffSpread != index || right == null) return null;
+    if (_twoPages && !_lefts.containsKey(index)) return null;
+    Widget picture = RawImage(image: right, fit: BoxFit.fill);
+    if (_twoPages) {
+      final left = _lefts[index];
+      picture = Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: left == null
+                ? const SizedBox.shrink()
+                : RawImage(image: left, fit: BoxFit.fill),
+          ),
+          Expanded(child: picture),
+        ],
+      );
+    }
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: FadeTransition(opacity: _handoffOpacity, child: picture),
+      ),
+    );
+  }
+
   /// Spread [index] at rest: its page, or its two side by side.
   Widget _atRest(int index) {
     final left = widget.leftBuilder;
@@ -525,7 +611,15 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     final turn = _turn;
     if (turn == null) {
       _schedulePrefetch();
-      return _atRest(_page);
+      // Always this Stack, the page its first child, picture or not: the
+      // live page must not be built anew when the picture goes.
+      return Stack(
+        fit: StackFit.passthrough,
+        children: [
+          _atRest(_page),
+          _handoffPicture(_page) ?? const SizedBox.shrink(),
+        ],
+      );
     }
     final curl = curlFor(_sheet, turn.grab, turn.finger);
     if (curl == null) return _atRest(turn.sheet);
@@ -553,6 +647,7 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
           paper: widget.paper,
           back: back,
           underLeft: _lefts[turn.sheet],
+          slot: _shaderSlot,
         ),
       );
     }

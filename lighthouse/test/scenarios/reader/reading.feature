@@ -40,8 +40,7 @@ Feature: Reading
 
   Scenario: Pages turned quickly are saved once, where the reader stops
     When I read {'book-comic'}
-    And I turn the page with the right arrow key
-    And I turn the page with the right arrow key
+    And I turn two pages in a row with the right arrow key
     Then the server has not been told the place
     When I stop a moment
     Then the reader shows {'Page 3 of 5'}

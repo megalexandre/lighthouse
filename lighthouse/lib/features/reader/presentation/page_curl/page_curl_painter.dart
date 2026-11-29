@@ -10,6 +10,26 @@ final pageCurlProgramProvider = FutureProvider<ui.FragmentProgram>(
   (_) => ui.FragmentProgram.fromAsset('shaders/page_curl.frag'),
 );
 
+/// The shader a [PageCurlPainter] drew its last frame with, kept alive
+/// until the next frame replaces it, or [dispose]. A picture only records
+/// the shader: in a browser (CanvasKit) disposing it right after drawing
+/// destroyed it before the frame was rasterised, and the turning page came
+/// out black or blank (a flicker instead of the curl). The desktop kept
+/// it alive until then, so this showed only on the web.
+class CurlShaderSlot {
+  ui.FragmentShader? _shader;
+
+  void _replace(ui.FragmentShader shader) {
+    _shader?.dispose();
+    _shader = shader;
+  }
+
+  void dispose() {
+    _shader?.dispose();
+    _shader = null;
+  }
+}
+
 /// Draws [front] curling over [under] as [curl] says (see
 /// shaders/page_curl.frag). Images cover the sheet, at any resolution.
 ///
@@ -29,6 +49,7 @@ class PageCurlPainter extends CustomPainter {
     this.backInk = 0.18,
     this.back,
     this.underLeft,
+    this.slot,
   });
 
   final ui.FragmentProgram program;
@@ -48,6 +69,10 @@ class PageCurlPainter extends CustomPainter {
 
   /// Two pages: the left page beneath the sheet; null beside the cover.
   final ui.Image? underLeft;
+
+  /// Keeps the shader alive past this frame (see [CurlShaderSlot]); null:
+  /// left to the garbage collector.
+  final CurlShaderSlot? slot;
 
   bool get _twoPages => back != null;
 
@@ -77,7 +102,7 @@ class PageCurlPainter extends CustomPainter {
       ..setImageSampler(2, back ?? front)
       ..setImageSampler(3, underLeft ?? under);
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
-    shader.dispose();
+    slot?._replace(shader);
   }
 
   @override

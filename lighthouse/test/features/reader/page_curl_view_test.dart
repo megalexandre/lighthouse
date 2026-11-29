@@ -178,6 +178,25 @@ void main() {
     expect(turned, [2]);
   });
 
+  testWidgets('after a turn its picture covers the new page, then fades', (
+    tester,
+  ) async {
+    // The live page can take frames to draw (a PDF in a browser): the
+    // picture hides that, and the page is not built again when it goes.
+    await pump(tester);
+    key.currentState!.turnNext();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500)); // the turn ends
+    await tester.pump();
+    expect(turned, [2]);
+    expect(curlPainter(), findsNothing);
+    expect(find.byType(RawImage), findsOneWidget);
+    final live = tester.element(find.text('Sheet 2'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RawImage), findsNothing);
+    expect(tester.element(find.text('Sheet 2')), same(live));
+  });
+
   testWidgets('reduce motion: pages change without the animation', (
     tester,
   ) async {
