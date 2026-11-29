@@ -38,6 +38,7 @@ if (($#)); then tests=("$@"); else mapfile -t tests < <(find integration_test -m
 failed=()
 for test in "${tests[@]}"; do
   printf '\n\033[1;35m== %s (web%s)\033[0m\n' "$test" "${mode:+, profile}"
+  started=$SECONDS
   if ! flutter drive "${mode[@]}" -d web-server --browser-name=chrome --headless \
       --driver-port="$port" --chrome-binary="${CHROME_EXECUTABLE:?is not set; it comes from the dev container}" \
       --web-browser-flag=--autoplay-policy=no-user-gesture-required \
@@ -47,6 +48,7 @@ for test in "${tests[@]}"; do
       --driver test_driver/integration_test.dart --target "$test"; then
     failed+=("$test")
   fi
+  printf '%ds: %s\n' $((SECONDS - started)) "$test"
 done
 
 if ((${#failed[@]})); then

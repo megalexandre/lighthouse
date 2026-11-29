@@ -9,7 +9,25 @@ cd "$(dirname "$0")/.."
 fast=false
 [[ "${1:-}" == "--fast" ]] && fast=true
 
-step() { printf '\n\033[1;35m== %s\033[0m\n' "$*"; }
+# Each step's time, printed at the end (and as it goes): what to make
+# faster next.
+times=()
+step_name=''
+step_start=$SECONDS
+end_step() {
+  [[ -n $step_name ]] && times+=("$(printf '%4ds  %s' $((SECONDS - step_start)) "$step_name")")
+  step_name=$1
+  step_start=$SECONDS
+}
+step() {
+  end_step "$*"
+  printf '\n\033[1;35m== %s\033[0m\n' "$*"
+}
+summary() {
+  end_step ''
+  printf '\n\033[1;35m== Times (%dm%02ds)\033[0m\n' $((SECONDS / 60)) $((SECONDS % 60))
+  printf '%s\n' "${times[@]}"
+}
 
 step "Code generation (freezed, json_serializable)"
 dart run build_runner build
@@ -52,7 +70,7 @@ dotnet build plugin/Jellyfin.Plugin.Lighthouse.csproj -c Release --nologo -v qui
 step "Unit and widget tests"
 flutter test --exclude-tags server
 
-$fast && { step "OK (fast: server and integration tests skipped)"; exit 0; }
+$fast && { summary; step "OK (fast: server and integration tests skipped)"; exit 0; }
 
 step "Test server: ${JELLYFIN_TEST_URL:-<unset>}"
 if ! curl -fsS --max-time 5 "${JELLYFIN_TEST_URL:?is not set; rebuild the dev container}/System/Info/Public" >/dev/null; then
@@ -101,4 +119,5 @@ step "Jellyfin plugin, end to end (test server)"
 # under a base URL for a while, which every other server test would trip on.
 tool/plugin_test.sh
 
+summary
 step "OK"
