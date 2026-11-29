@@ -78,8 +78,9 @@ job `release`), once every check has passed:
    The tag's message becomes the plugin's changelog in Jellyfin; a tag
    that is not the pubspec version stops the release.
 
-The Release holds the AppImage, the web zip, the Jellyfin plugin, and
-`manifest.json`, the plugin repository (`tool/release_manifest.py`: every
+The Release holds the web zip, the Jellyfin plugin, and `manifest.json`
+(not the AppImage yet: the sources of the mpv and FFmpeg it bundles must
+come with it; CI still builds it as an artifact), the plugin repository (`tool/release_manifest.py`: every
 version so far, newest first, each with its zip's MD5). Jellyfin admins
 add, once, in Dashboard → Plugins → Repositories:
 

@@ -857,7 +857,8 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
   - O teste achou: com `BasePlugin` sem configuração, o 12.4 não grava o caminho da DLL, e a lista de plugins do
     painel, desinstalar e atualizar davam 500 (`CanUninstall`). O plugin é `BasePlugin<BasePluginConfiguration>`.
   - Release (job `release` do CI, numa tag `vX.Y.Z` igual à versão do `pubspec.yaml`, depois de todo o `check`):
-    um GitHub Release com o AppImage, o zip web, o zip do plugin e o `manifest.json` do repositório de plugins.
+    um GitHub Release com o zip web, o zip do plugin e o `manifest.json` do repositório de plugins. O AppImage fica
+    fora até o passo do fonte do mpv e do FFmpeg (GPL) que ele leva; o CI segue gerando como artefato.
     `tool/release_manifest.py` lê os campos do plugin do `meta.json` dentro do zip, calcula o MD5 e mantém as
     versões do manifesto do release anterior (refazer um release troca a própria entrada). O link que o
     administrador adiciona é `…/releases/latest/download/manifest.json`, que segue o último release. A mensagem

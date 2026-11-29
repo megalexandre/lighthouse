@@ -111,8 +111,10 @@ jobs:
         if: failure()
         run: docker logs jellyfin-test | tail -200
 
-  # The Release: the AppImage, the web zip, the Jellyfin plugin, and the
-  # plugin repository's manifest.json. Jellyfin admins add
+  # The Release: the web zip, the Jellyfin plugin, and the plugin
+  # repository's manifest.json. Not the AppImage yet: it bundles mpv and
+  # FFmpeg (GPL), whose sources must come with it, and that step is still
+  # to do (docs/PLAN.md, W5); CI keeps building it as an artifact. Jellyfin admins add
   #   https://github.com/<owner>/<repo>/releases/latest/download/manifest.json
   # (Dashboard > Plugins > Repositories): "latest" follows each new
   # release, and each manifest keeps the older versions too.
@@ -165,5 +167,5 @@ jobs:
         run: |
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Lighthouse ${TAG#v}" --generate-notes \
-            dist/Lighthouse-*-x86_64.AppImage dist/Lighthouse-*-web.zip \
-            dist/Lighthouse-*-jellyfin-plugin.zip dist/manifest.json
+            dist/Lighthouse-*-web.zip dist/Lighthouse-*-jellyfin-plugin.zip \
+            dist/manifest.json
