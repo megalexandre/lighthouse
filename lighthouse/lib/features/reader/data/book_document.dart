@@ -324,27 +324,27 @@ class ComicBookDocument with FixedPages implements BookDocument {
     PageColors colors, {
     List<PageMark> marks = const [],
   }) async {
-    // The size from the header (ImageDescriptor does not decode), then one
-    // decode straight at the size needed, not at full scan resolution.
-    final buffer = await ui.ImmutableBuffer.fromUint8List(_pages[index]);
-    final descriptor = await ui.ImageDescriptor.encoded(buffer);
+    // The size from the header, then one decode straight at the size
+    // needed, not at full scan resolution. Not ImageDescriptor's size: the
+    // browser's throws. A header we cannot read: decoded whole, and the
+    // sheet scales it down.
+    final bytes = _pages[index];
+    final natural = encodedImageSize(bytes);
+    final fit = natural == null
+        ? null
+        : _fit(
+            Size(natural.width.toDouble(), natural.height.toDouble()),
+            maxSize,
+          );
+    final codec = await ui.instantiateImageCodec(
+      bytes,
+      targetWidth: fit?.width.round(),
+      targetHeight: fit?.height.round(),
+    );
     try {
-      final fit = _fit(
-        Size(descriptor.width.toDouble(), descriptor.height.toDouble()),
-        maxSize,
-      );
-      final codec = await descriptor.instantiateCodec(
-        targetWidth: fit.width.round(),
-        targetHeight: fit.height.round(),
-      );
-      try {
-        return (await codec.getNextFrame()).image;
-      } finally {
-        codec.dispose();
-      }
+      return (await codec.getNextFrame()).image;
     } finally {
-      descriptor.dispose();
-      buffer.dispose();
+      codec.dispose();
     }
   }
 

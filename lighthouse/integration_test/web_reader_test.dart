@@ -1,11 +1,14 @@
 // The web build's reader in Chrome against the test server: the books
 // come into memory and stay in the browser's IndexedDB (no files there).
 // Run by tool/web_test.sh; see web_playback_test.dart.
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:jellyfin_test_server/jellyfin_test_server.dart';
 import 'package:lighthouse/core/browser.dart';
 import 'package:lighthouse/features/reader/data/book_repository.dart';
+import 'package:lighthouse/features/reader/presentation/page_curl/page_curl_painter.dart';
+import 'package:lighthouse/features/reader/presentation/reader_screen.dart';
 
 import 'features/step/i_am_signed_in_as_a_new_user.dart';
 import 'features/step/i_close_the_book.dart';
@@ -27,6 +30,7 @@ void main() {
     await iReadFrom(tester, Fixtures.testComic, 'Books');
     await theReaderShows(tester, 'Page 1 of 5');
     // The page curl, a shader in the browser too.
+    await expectThePageCurls(tester);
     await iTurnThePageWithASwipe(tester);
     await iTurnThePageWithTheRightArrowKey(tester);
     await theReaderShows(tester, 'Page 3 of 5');
@@ -40,6 +44,7 @@ void main() {
     await signInAsANewUser(tester);
     await iReadFrom(tester, Fixtures.testBook, 'Books');
     await theReaderShows(tester, 'Page 1 of ${Fixtures.bookPages}');
+    await expectThePageCurls(tester);
     await iTurnThePageWithTheRightArrowKey(tester);
     await theReaderShows(tester, 'Page 2 of ${Fixtures.bookPages}');
   });
@@ -48,6 +53,7 @@ void main() {
     await signInAsANewUser(tester);
     await iReadFrom(tester, Fixtures.testNovel, 'Books');
     await theReaderShows(tester, 'Page 1 of 3');
+    await expectThePageCurls(tester);
     await iTurnThePageWithTheRightArrowKey(tester);
     await theReaderShows(tester, 'Page 2 of 3');
   });
@@ -68,4 +74,30 @@ void main() {
     expect(kept, isNotNull);
     expect(kept!.take(2), [0x50, 0x4B]);
   });
+}
+
+/// A page lifted halfway is drawn by the shader, not the flat fold the
+/// view falls back to when a page's picture fails (as a comic's did: the
+/// browser has no ImageDescriptor size). Let go before the middle, it
+/// falls back: the page stays.
+Future<void> expectThePageCurls(WidgetTester tester) async {
+  final sheet = tester.getRect(find.byKey(ReaderScreen.pages));
+  final finger = await tester.startGesture(
+    Offset(sheet.left + sheet.width * 0.85, sheet.center.dy),
+  );
+  final curl = find.byWidgetPredicate(
+    (w) => w is CustomPaint && w.painter is PageCurlPainter,
+  );
+  // Past the drag's slop at once: a finger held still on an EPUB's text
+  // is a long press, selecting it.
+  await finger.moveBy(Offset(-sheet.width * 0.1, 0));
+  await tester.pump();
+  // The pictures of the pages come asynchronously.
+  for (var i = 0; i < 50 && curl.evaluate().isEmpty; i++) {
+    await finger.moveBy(Offset(-sheet.width * 0.005, 0));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(curl, findsOneWidget);
+  await finger.up();
+  await tester.pump(const Duration(seconds: 1));
 }
