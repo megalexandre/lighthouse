@@ -9,11 +9,14 @@ they are written in one place.
 
     tool/release_manifest.py --zip build/Lighthouse-0.1.0-jellyfin-plugin.zip \\
         --url https://github.com/<owner>/<repo>/releases/download/v0.1.0/<zip> \\
-        [--previous manifest.json] [--changelog "What changed"] --out manifest.json
+        [--previous manifest.json] [--changelog "What changed"] \\
+        [--image-url https://.../thumb.png] --out manifest.json
 
 --previous is the last release's manifest: its versions are kept, so an
 admin can still install an older one; the version being released
-replaces its own entry if it is there.
+replaces its own entry if it is there. --image-url is the card the
+server's catalog shows before the plugin is installed (once installed,
+the thumb.png inside the zip takes over).
 """
 
 import argparse
@@ -29,6 +32,7 @@ def main() -> None:
     args.add_argument('--url', required=True)
     args.add_argument('--previous')
     args.add_argument('--changelog', default='')
+    args.add_argument('--image-url')
     args.add_argument('--out', required=True)
     a = args.parse_args()
 
@@ -63,6 +67,7 @@ def main() -> None:
         'overview': meta['overview'],
         'owner': meta['owner'],
         'category': meta['category'],
+        **({'imageUrl': a.image_url} if a.image_url else {}),
         'versions': sorted([version, *older], key=key, reverse=True),
     }]
     with open(a.out, 'w') as f:
