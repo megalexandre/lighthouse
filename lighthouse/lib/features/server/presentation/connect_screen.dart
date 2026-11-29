@@ -6,8 +6,10 @@ import '../../../core/failure.dart';
 import '../../../l10n/l10n.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/presentation/auth_form.dart';
+import '../data/page_server.dart';
 
-/// What the connect screen starts with in its address field.
+/// What the connect screen starts with in its address field, unless the
+/// page was served by a server ([pageServerProvider]).
 final defaultServerAddressProvider = Provider<String>(
   (ref) => defaultServerAddress,
 );
@@ -24,8 +26,11 @@ class ConnectScreen extends ConsumerStatefulWidget {
 }
 
 class _ConnectScreenState extends ConsumerState<ConnectScreen> {
+  // The server that served the page did not answer at startup (or it
+  // would be at its login): offered again, it may be back.
   late final _url = TextEditingController(
-    text: ref.read(defaultServerAddressProvider),
+    text:
+        ref.read(pageServerProvider) ?? ref.read(defaultServerAddressProvider),
   );
   final _fallback = TextEditingController();
   bool _busy = false;

@@ -15,6 +15,9 @@ BlobStore browserBlobs(String name) => _browserOnly();
 String browserName() => _browserOnly();
 
 /// See browser_web.dart.
+String? browserPageMeta(String name) => _browserOnly();
+
+/// See browser_web.dart.
 Future<Uint8List> browserFetchBytes(String url) => _browserOnly();
 
 /// See browser_web.dart.

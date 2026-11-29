@@ -171,6 +171,10 @@ String browserName() {
   return 'Web browser';
 }
 
+/// The content of the page's `<meta name="[name]">`, if it has one.
+String? browserPageMeta(String name) =>
+    web.document.querySelector('meta[name="$name"]')?.getAttribute('content');
+
 AppWindow browserWindow() => _BrowserWindow();
 
 /// The page's full screen (the Fullscreen API). The browser asks for it to

@@ -48,6 +48,7 @@ import 'package:lighthouse/features/reader/data/highlight.dart';
 import 'package:lighthouse/features/reader/data/page_sounds.dart';
 import 'package:lighthouse/features/reader/data/voice_note.dart';
 import 'package:lighthouse/features/server/application/connection_controller.dart';
+import 'package:lighthouse/features/server/data/page_server.dart';
 import 'package:lighthouse/features/server/data/server_info.dart';
 import 'package:lighthouse/features/server/data/server_repository.dart';
 import 'package:lighthouse/features/server/presentation/connect_screen.dart';
@@ -1280,6 +1281,10 @@ class TestApp {
   /// Prefilled on the connect screen (empty, as in a normal build).
   String defaultServerAddress = '';
 
+  /// The server the page says served it (the Jellyfin plugin); null, a
+  /// page served some other way or no browser at all.
+  String? pageServer;
+
   List<Override> get overrides => [
     // The tests' texts are English.
     if (!asInstalled) defaultLanguageProvider.overrideWithValue(AppLanguage.en),
@@ -1318,6 +1323,7 @@ class TestApp {
       return engine;
     }),
     defaultServerAddressProvider.overrideWithValue(defaultServerAddress),
+    pageServerProvider.overrideWithValue(pageServer),
   ];
 
   ProviderContainer container() =>

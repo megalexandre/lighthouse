@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/failure.dart';
 import '../../../core/log.dart';
+import '../../server/data/page_server.dart';
 import '../../server/data/server_info.dart';
 import '../../server/data/server_repository.dart';
 import '../data/auth_repository.dart';
@@ -55,6 +56,7 @@ class AuthController extends AsyncNotifier<AuthState> {
     final store = ref.watch(sessionStoreProvider);
     var session = await store.readSession();
     var server = session?.server ?? await store.readServer();
+    server ??= await _fromPage(store);
     if (server != null && server.addresses.isNotEmpty) {
       server = await _locate(store, server, session);
       session = session?.copyWith(server: server);
@@ -73,6 +75,25 @@ class AuthController extends AsyncNotifier<AuthState> {
       log.warning('auth', 'could not check the stored session', e);
     }
     return AuthState(server: server, session: session);
+  }
+
+  /// The server that served this page (the Jellyfin plugin), made the
+  /// current one as if typed on the connect screen: the app opens on its
+  /// login. Null when the page names none, or it does not answer (the
+  /// connect screen then offers its address).
+  Future<ServerInfo?> _fromPage(SessionStore store) async {
+    final address = ref.read(pageServerProvider);
+    if (address == null) return null;
+    try {
+      final server = await connectServer([
+        address,
+      ], ref.read(serverRepositoryProvider).probe);
+      await store.writeServer(server);
+      return server;
+    } on Failure catch (e) {
+      log.warning('auth', 'the server that served the page did not answer', e);
+      return null;
+    }
   }
 
   /// The address [server] answers on now, the preferred one whenever it

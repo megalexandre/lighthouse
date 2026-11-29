@@ -83,6 +83,36 @@ void main() {
       });
     });
 
+    group('served by the Jellyfin plugin', () {
+      setUp(() => app.pageServer = testUrl);
+
+      test('starts on that server, at its login', () async {
+        final state = await start();
+        expect(state.server, testServer);
+        expect(state.signedIn, isFalse);
+        expect(app.servers.probed, [testUrl]);
+        expect(
+          app.store.values,
+          contains(SessionStore.serverKey),
+          reason: 'as if typed on the connect screen',
+        );
+      });
+
+      test('a server already chosen comes first', () async {
+        storeSession();
+        final state = await start();
+        expect(state.session, testSession);
+        expect(app.servers.probed, isNot(contains(testUrl)));
+      });
+
+      test('it does not answer: the connect screen', () async {
+        app.servers.probeFailure = const ServerUnreachable(testUrl);
+        final state = await start();
+        expect(state.server, isNull);
+        expect(app.store.values, isNot(contains(SessionStore.serverKey)));
+      });
+    });
+
     test('unreadable stored data counts as signed out', () async {
       app.store.values[SessionStore.sessionKey] = '{not json';
       expect((await start()).signedIn, isFalse);

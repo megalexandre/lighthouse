@@ -840,7 +840,13 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     12.4.0.0, `LICENSE`, `web/`). Imprime o MD5, o checksum do manifesto de um repositório de plugins.
   - SDK: estágio `dotnet` do `Dockerfile` (tarball oficial, versão e SHA-512 fixos) e `actions/setup-dotnet` no
     CI, na mesma versão. O `tool/check.sh` compila o plugin; o CI gera o zip e publica como artefato.
-  - Falta: o app ler a `<meta name="jellyfin-server">` e pular a tela do servidor; um teste que instala o plugin
+  - O app servido pelo plugin começa no login daquele servidor: sem servidor guardado, o `AuthController` lê a
+    `<meta name="jellyfin-server">` (`pageServerProvider`, `browserPageMeta`), resolve o caminho contra o
+    endereço da página e conecta como se o endereço tivesse sido digitado. Um servidor já escolhido vem antes;
+    se o da página não responde, a tela de conexão abre com o endereço dele preenchido. "Trocar servidor" volta
+    à tela de conexão; ao recarregar a página, o app volta ao servidor dela. Só existe no web: no desktop e no
+    Android nenhuma página serve o app (limite real da plataforma).
+  - Falta: um teste que instala o plugin
     no servidor de teste e abre o app por `/Lighthouse/`; o repositório de plugins (`manifest.json` publicado,
     por exemplo nos releases do GitHub); as licenças de terceiros numa tela do app e o fonte das bibliotecas
     GPL empacotadas (libmpv, ffmpeg) em cada release.
