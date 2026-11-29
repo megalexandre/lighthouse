@@ -856,8 +856,14 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     testa a atualização. No CI o servidor baixa de `host.docker.internal`.
   - O teste achou: com `BasePlugin` sem configuração, o 12.4 não grava o caminho da DLL, e a lista de plugins do
     painel, desinstalar e atualizar davam 500 (`CanUninstall`). O plugin é `BasePlugin<BasePluginConfiguration>`.
-  - Falta: o repositório de plugins (`manifest.json` publicado,
-    por exemplo nos releases do GitHub); as licenças de terceiros numa tela do app e o fonte das bibliotecas
+  - Release (job `release` do CI, numa tag `vX.Y.Z` igual à versão do `pubspec.yaml`, depois de todo o `check`):
+    um GitHub Release com o AppImage, o zip web, o zip do plugin e o `manifest.json` do repositório de plugins.
+    `tool/release_manifest.py` lê os campos do plugin do `meta.json` dentro do zip, calcula o MD5 e mantém as
+    versões do manifesto do release anterior (refazer um release troca a própria entrada). O link que o
+    administrador adiciona é `…/releases/latest/download/manifest.json`, que segue o último release. A mensagem
+    da tag anotada vira o changelog. O `tool/plugin_test.sh` usa o mesmo gerador: o servidor de teste aceita o
+    manifesto que um release publica. O repositório precisa ser público.
+  - Falta: as licenças de terceiros numa tela do app e o fonte das bibliotecas
     GPL empacotadas (libmpv, ffmpeg) em cada release.
 - **Plataforma:** o que o web não faz, por limite real: janela flutuante, temas numa pasta, log em arquivo.
 

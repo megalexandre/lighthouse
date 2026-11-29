@@ -1,8 +1,13 @@
-# Same checks as lighthouse/tool/check.sh, on a clean Ubuntu runner.
+# Same checks as lighthouse/tool/check.sh, on a clean Ubuntu runner. A tag
+# vX.Y.Z (the version in lighthouse/pubspec.yaml) also publishes a GitHub
+# Release, once every check has passed: job "release" below.
 name: lighthouse
 
 on:
   push:
+    branches: ["**"]
+    # Path filters are not applied to tags: a tag always runs.
+    tags: ["v*"]
     paths: ["lighthouse/**", ".github/workflows/flutter.yml"]
   pull_request:
     paths: ["lighthouse/**", ".github/workflows/flutter.yml"]
@@ -105,3 +110,60 @@ jobs:
       - name: Server log on failure
         if: failure()
         run: docker logs jellyfin-test | tail -200
+
+  # The Release: the AppImage, the web zip, the Jellyfin plugin, and the
+  # plugin repository's manifest.json. Jellyfin admins add
+  #   https://github.com/<owner>/<repo>/releases/latest/download/manifest.json
+  # (Dashboard > Plugins > Repositories): "latest" follows each new
+  # release, and each manifest keeps the older versions too.
+  release:
+    needs: check
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The tag is the app's version
+        run: |
+          version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' lighthouse/pubspec.yaml)
+          [[ $TAG == "v$version" ]] || {
+            echo "tag $TAG, but lighthouse/pubspec.yaml says $version" >&2
+            exit 1
+          }
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Plugin repository manifest
+        run: |
+          zip=$(ls dist/Lighthouse-*-jellyfin-plugin.zip)
+          # The last release's manifest, for the versions before this one;
+          # none before the first release.
+          # A failed download must fail here, not pass for a first release:
+          # the new manifest would drop every older version.
+          previous=()
+          if [[ -n $(gh release list --repo "$GITHUB_REPOSITORY" --limit 1) ]]; then
+            gh release download --repo "$GITHUB_REPOSITORY" --pattern manifest.json --dir prev
+            previous=(--previous prev/manifest.json)
+          fi
+          # An annotated tag's message is the changelog. Fetched again:
+          # checkout can leave the tag without its message.
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          changelog=$(git for-each-ref --format='%(contents)' "refs/tags/$TAG")
+          lighthouse/tool/release_manifest.py --zip "$zip" \
+            --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$(basename "$zip")" \
+            --changelog "$changelog" "${previous[@]}" --out dist/manifest.json
+
+      - name: Publish
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Lighthouse ${TAG#v}" --generate-notes \
+            dist/Lighthouse-*-x86_64.AppImage dist/Lighthouse-*-web.zip \
+            dist/Lighthouse-*-jellyfin-plugin.zip dist/manifest.json

@@ -67,6 +67,29 @@ tool/build_appimage.sh   # release build → build/Lighthouse-<version>-x86_64.A
 After the integration tests, `build/linux/x64/debug/bundle` holds the
 *test* app; `flutter build linux` before running the bundle by hand.
 
+### Publishing a release (GitHub)
+
+A tag `vX.Y.Z` publishes one, through CI (`.github/workflows/flutter.yml`,
+job `release`), once every check has passed:
+
+1. Set the version in `pubspec.yaml` and `appVersion` in
+   `lib/core/config.dart` (a test checks they match); commit, push.
+2. `git tag -a v0.1.0 -m "What changed"` and `git push origin v0.1.0`.
+   The tag's message becomes the plugin's changelog in Jellyfin; a tag
+   that is not the pubspec version stops the release.
+
+The Release holds the AppImage, the web zip, the Jellyfin plugin, and
+`manifest.json`, the plugin repository (`tool/release_manifest.py`: every
+version so far, newest first, each with its zip's MD5). Jellyfin admins
+add, once, in Dashboard → Plugins → Repositories:
+
+```
+https://github.com/megalexandre/lighthouse/releases/latest/download/manifest.json
+```
+
+"latest" follows each new release, so new versions show up as updates.
+The repository must be public: the server downloads without signing in.
+
 ### Android
 
 ```sh

@@ -57,16 +57,10 @@ zip=build/Lighthouse-$version-jellyfin-plugin.zip
 step "Plugin repository at http://$host:$port/"
 repo=$(mktemp -d)
 cp "$zip" "$repo/plugin.zip"
-python3 - "$repo" "$guid" "$plugin_version" "http://$host:$port/plugin.zip" "$(md5sum "$zip" | cut -d' ' -f1)" <<'EOF'
-import json, sys
-repo, guid, version, url, md5 = sys.argv[1:]
-json.dump([{
-    'guid': guid, 'name': 'Lighthouse', 'owner': 'Lighthouse', 'category': 'General',
-    'description': 'The Lighthouse client in the browser.', 'overview': 'Test build',
-    'versions': [{'version': version, 'changelog': 'Test build.', 'targetAbi': '12.4.0.0',
-                  'sourceUrl': url, 'checksum': md5, 'timestamp': '2026-01-01T00:00:00Z'}],
-}], open(f'{repo}/manifest.json', 'w'))
-EOF
+# The release's own manifest writer: what the server accepts here is what
+# a release publishes.
+tool/release_manifest.py --zip "$zip" --url "http://$host:$port/plugin.zip" \
+  --changelog 'Test build.' --out "$repo/manifest.json"
 python3 -I -m http.server "$port" --bind 0.0.0.0 --directory "$repo" >/dev/null 2>&1 &
 http_pid=$!
 for _ in $(seq 1 20); do
