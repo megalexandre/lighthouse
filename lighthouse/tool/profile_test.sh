@@ -13,6 +13,8 @@ source tool/with_build_lock.sh
 
 failed=()
 for test in integration_test/*_test.dart; do
+  # The web build's own run in Chrome (tool/web_test.sh --profile).
+  [[ $(basename "$test") == web_* ]] && continue
   printf '\n\033[1;35m== %s (profile)\033[0m\n' "$test"
   if ! xvfb-run -a flutter drive --profile -d linux \
       --driver test_driver/integration_test.dart --target "$test"; then
