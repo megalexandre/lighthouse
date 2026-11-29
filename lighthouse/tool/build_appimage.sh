@@ -124,9 +124,18 @@ LDAI_OUTPUT="$output" "$linuxdeploy" \
 step "Smoke test: the AppImage starts"
 # It must get as far as writing its log: Dart code running, plugins and
 # libmpv loaded. A missing library would stop it before that.
+# Stopped as soon as it has: the app never exits on its own.
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
-XDG_DATA_HOME="$logs" timeout 20 xvfb-run -a "$output" >/dev/null 2>&1 || true
+# Its own process group (setsid), so stopping it stops Xvfb and the app.
+XDG_DATA_HOME="$logs" setsid timeout 20 xvfb-run -a "$output" >/dev/null 2>&1 &
+app=$!
+while kill -0 "$app" 2>/dev/null; do
+  grep -q 'starting' "$logs/lighthouse/logs/app.log" 2>/dev/null && break
+  sleep 0.5
+done
+kill -- "-$app" 2>/dev/null || true
+wait "$app" 2>/dev/null || true
 if ! grep -q 'starting' "$logs/lighthouse/logs/app.log" 2>/dev/null; then
   echo "The AppImage did not start (no log written); removed." >&2
   rm -f "$output"

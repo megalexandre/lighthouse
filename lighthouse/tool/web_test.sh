@@ -6,6 +6,9 @@
 #
 #   tool/web_test.sh [--profile] [integration_test/web_x_test.dart ...]
 #
+# With no files, every web test in one app run: one build instead of one
+# per file (tool/all_in_one.sh). Files given run one by one.
+#
 # --profile: on a build compiled as the release one is (dart2js, minified,
 # no asserts), where JavaScript interop can break in ways a debug build
 # (DDC) hides; a release build itself cannot be driven by a test.
@@ -26,15 +29,21 @@ if [[ ${1:-} == --profile ]]; then
   shift
 fi
 
+all=''
 chromedriver --port="$port" --silent >/dev/null 2>&1 &
 driver=$!
-trap 'kill "$driver" 2>/dev/null || true' EXIT
+trap 'kill "$driver" 2>/dev/null || true; [[ -z $all ]] || rm -f "$all"' EXIT
 for _ in $(seq 50); do
   curl -sf "http://localhost:$port/status" >/dev/null && break
   sleep 0.1
 done
 
-if (($#)); then tests=("$@"); else mapfile -t tests < <(find integration_test -maxdepth 1 -name 'web_*_test.dart' | sort); fi
+if (($#)); then
+  tests=("$@")
+else
+  all=$(tool/all_in_one.sh web)
+  tests=("$all")
+fi
 failed=()
 for test in "${tests[@]}"; do
   printf '\n\033[1;35m== %s (web%s)\033[0m\n' "$test" "${mode:+, profile}"

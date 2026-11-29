@@ -50,16 +50,21 @@ print(max([int(p["Version"].split(".")[3]) for p in json.load(sys.stdin)
            if p["Id"].replace("-", "") == sys.argv[1].replace("-", "")] or [0]))' "$guid")
 plugin_version=$version.$((installed + 1))
 
-# Built with that version: the server shows the DLL's.
-LIGHTHOUSE_PLUGIN_VERSION=$plugin_version tool/build_plugin.sh
+# Built with that version: the server shows the DLL's. LIGHTHOUSE_REUSE_WEB=1
+# reuses the web build already in build/web (CI makes it once).
+build=()
+[[ ${LIGHTHOUSE_REUSE_WEB:-} == 1 ]] && build=(--no-web-build)
+LIGHTHOUSE_PLUGIN_VERSION=$plugin_version tool/build_plugin.sh "${build[@]}"
 zip=build/Lighthouse-$version-jellyfin-plugin.zip
 
 step "Plugin repository at http://$host:$port/"
 repo=$(mktemp -d)
 cp "$zip" "$repo/plugin.zip"
+cp plugin/thumb.png "$repo/thumb.png"
 # The release's own manifest writer: what the server accepts here is what
 # a release publishes.
 tool/release_manifest.py --zip "$zip" --url "http://$host:$port/plugin.zip" \
+  --image-url "http://$host:$port/thumb.png" \
   --changelog 'Test build.' --out "$repo/manifest.json"
 python3 -I -m http.server "$port" --bind 0.0.0.0 --directory "$repo" >/dev/null 2>&1 &
 http_pid=$!
@@ -127,6 +132,9 @@ step "Restart: the plugin loads"
 plugin_active() { [[ $(plugin_state) == Active ]]; }
 restart_until plugin_active
 echo "ok  $plugin_version Active"
+[[ $(curl -sS -o /dev/null -w '%{content_type}' "$server/Plugins/$guid/$plugin_version/Image") == image/png ]] ||
+  fail "the server does not serve the plugin's image"
+echo "ok  plugin image"
 
 check_served() { # the server's base URL
   local at=$server$1/Lighthouse page

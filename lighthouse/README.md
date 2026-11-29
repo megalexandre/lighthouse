@@ -60,8 +60,9 @@ tool/build_appimage.sh   # release build → build/Lighthouse-<version>-x86_64.A
 - **Why profile for the integration tests**: a release build cannot be
   driven by a test (it has no VM service). Profile is compiled the same
   way (AOT, no asserts, tree-shaken) and still can, so it catches what only
-  breaks in a compiled build. `tool/profile_test.sh` runs each
-  `integration_test/` file with `flutter drive --profile`.
+  breaks in a compiled build. `tool/profile_test.sh` runs every
+  `integration_test/` test with `flutter drive --profile`, all in one app
+  (one AOT build; `tool/all_in_one.sh` makes the entry file).
 - Run an AppImage without FUSE (containers): `APPIMAGE_EXTRACT_AND_RUN=1`.
 
 After the integration tests, `build/linux/x64/debug/bundle` holds the
@@ -108,6 +109,7 @@ emulator is `tool/emulator.sh`: see `.devcontainer/README.md`, "Android".
 tool/web_test.sh --profile           # the web tests on a build compiled as the release one
 tool/build_web.sh                    # → build/Lighthouse-<version>-web.zip, for the site's root
 tool/build_web.sh --base-href /lh/   # the same, to be served under /lh/
+tool/build_web.sh --no-build --base-href /lh/   # reuse build/web: only index.html's base href changes
 ```
 
 Static files: unzip them where any web server serves them (at the site's
@@ -140,6 +142,7 @@ with no internet.
 
 ```sh
 tool/build_plugin.sh   # → build/Lighthouse-<version>-jellyfin-plugin.zip (needs dotnet)
+tool/build_plugin.sh --no-web-build   # the same from the web build already in build/web
 tool/plugin_test.sh    # installs it on the test server from a repository, and checks it
 ```
 
@@ -192,7 +195,12 @@ Every phase is done only when `tool/check.sh` passes. It runs four layers:
 | API client vs real server | `test/server/` (tag `server`) | test server | `flutter test --tags server test/server` |
 | App integration | `integration_test/` | test server, Xvfb | `xvfb-run -a flutter test integration_test -d linux` |
 
-`tool/check.sh --fast` skips the last two.
+`tool/check.sh --fast` skips the last two. `tool/check.sh --only g1,g2` runs
+some groups only (`static`, `server`, `linux`, `web`, `plugin`): CI runs
+them in parallel jobs, the release checks (profile, web `--profile`, the
+AppImage and zips) only on pull requests, `main` and tags. Integration
+tests run all in one app per mode (`tool/all_in_one.sh`): one build
+instead of one per file.
 
 ### The test server
 

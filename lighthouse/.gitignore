@@ -32,8 +32,9 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
-# Made and removed by tool/check.sh while it runs.
+# Made by tool/all_in_one.sh, removed by the scripts that run them.
 /integration_test/all_in_one_test.dart
+/integration_test/web_all_in_one_test.dart
 
 # Symbolication related
 app.*.symbols

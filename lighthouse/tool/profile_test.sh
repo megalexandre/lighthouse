@@ -11,20 +11,12 @@ cd "$(dirname "$0")/.."
 # No other Flutter Linux build meanwhile (tool/with_build_lock.sh says why).
 source tool/with_build_lock.sh
 
-failed=()
-for test in integration_test/*_test.dart; do
-  # The web build's own run in Chrome (tool/web_test.sh --profile).
-  [[ $(basename "$test") == web_* ]] && continue
-  printf '\n\033[1;35m== %s (profile)\033[0m\n' "$test"
-  if ! xvfb-run -a flutter drive --profile -d linux \
-      --driver test_driver/integration_test.dart --target "$test"; then
-    failed+=("$test")
-  fi
-done
-
-if ((${#failed[@]})); then
-  printf '\nFailed in profile mode:\n' >&2
-  printf '  %s\n' "${failed[@]}" >&2
-  exit 1
-fi
+# All in one app run: one AOT build instead of one per file
+# (tool/all_in_one.sh). The web build's own run in Chrome
+# (tool/web_test.sh --profile).
+all=$(tool/all_in_one.sh linux)
+trap 'rm -f "$all"' EXIT
+printf '\n\033[1;35m== %s (profile)\033[0m\n' "$all"
+xvfb-run -a flutter drive --profile -d linux \
+  --driver test_driver/integration_test.dart --target "$all"
 printf '\n\033[1;35m== OK (profile)\033[0m\n'

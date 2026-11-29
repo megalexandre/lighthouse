@@ -1,6 +1,11 @@
-# Same checks as lighthouse/tool/check.sh, on a clean Ubuntu runner. A tag
-# vX.Y.Z (the version in lighthouse/pubspec.yaml) also publishes a GitHub
-# Release, once every check has passed: job "release" below.
+# Same checks as lighthouse/tool/check.sh, on clean Ubuntu runners, split
+# into jobs that run at the same time (each a slice of check.sh, each with
+# its own test server). The release checks (an AOT build, a web build
+# compiled as the release one, and the AppImage, web zip and plugin they
+# make) run on pull requests, main and tags, not on every push to a
+# branch. A tag vX.Y.Z (the version in lighthouse/pubspec.yaml) also
+# publishes a GitHub Release, once every check has passed: job "release"
+# below.
 name: lighthouse
 
 on:
@@ -8,105 +13,128 @@ on:
     branches: ["**"]
     # Path filters are not applied to tags: a tag always runs.
     tags: ["v*"]
-    paths: ["lighthouse/**", ".github/workflows/flutter.yml"]
+    paths: ["lighthouse/**", ".github/workflows/flutter.yml", ".github/actions/**"]
   pull_request:
-    paths: ["lighthouse/**", ".github/workflows/flutter.yml"]
+    paths: ["lighthouse/**", ".github/workflows/flutter.yml", ".github/actions/**"]
+
+# A newer push to the same branch makes the older run moot.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  JELLYFIN_TEST_URL: http://localhost:8096
+  RELEASE_CHECKS: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
 
 jobs:
-  check:
+  # Code generation, texts, format, analysis, the plugin's build, unit and
+  # server tests. The only job that runs the generators: the others use the
+  # committed output, which this one checks is up to date.
+  checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: lighthouse
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          dotnet: 'true'
+          server: 'true'
+      - run: tool/check.sh --only static,server
+      - name: Generated files are committed and up to date
+        run: |
+          if [[ -n $(git status --porcelain) ]]; then
+            echo "Generated files differ from the committed ones: run build_runner and gen-l10n, commit." >&2
+            git status --porcelain >&2
+            git diff --stat >&2
+            exit 1
+          fi
+      - name: Server log on failure
+        if: failure()
+        run: docker logs jellyfin-test | tail -200
+
+  # The Linux app: integration tests; release checks: the same on an AOT
+  # (profile) build, then the AppImage (release build, packed, smoke-tested).
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: lighthouse
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          linux: 'true'
+          server: 'true'
+      - run: tool/check.sh --only linux
+      - if: env.RELEASE_CHECKS == 'true'
+        run: tool/profile_test.sh
+      # linuxdeploy, downloaded once per pinned version.
+      - if: env.RELEASE_CHECKS == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/lighthouse/tools
+          key: lighthouse-tools-${{ hashFiles('lighthouse/tool/build_appimage.sh') }}
+      - if: env.RELEASE_CHECKS == 'true'
+        run: tool/build_appimage.sh
+      - if: env.RELEASE_CHECKS == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: lighthouse/build/Lighthouse-*-x86_64.AppImage
+          if-no-files-found: error
+      - name: Server log on failure
+        if: failure()
+        run: docker logs jellyfin-test | tail -200
+
+  # The web app: integration tests in Chrome, then the Jellyfin plugin end
+  # to end; release checks: the web tests on a build compiled as the release
+  # one, then the web zip and the plugin, both from one release build.
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: lighthouse
     env:
-      JELLYFIN_TEST_URL: http://localhost:8096
       # Where the test server downloads the plugin from (tool/plugin_test.sh
       # serves a plugin repository on this runner).
       JELLYFIN_TEST_CALLBACK_HOST: host.docker.internal
     steps:
       - uses: actions/checkout@v4
-
-      # Started after checkout so it can mount the fixtures; same image and
-      # in-memory config as the "jellyfin-test" service in the dev container.
-      - name: Start test server
-        run: >
-          docker run -d --name jellyfin-test -p 8096:8096
-          --tmpfs /config --tmpfs /cache
-          --add-host=host.docker.internal:host-gateway
-          -v "$PWD/fixtures/media:/media:ro"
-          jellyfin/jellyfin:12.4
-
-      - name: System packages
-        working-directory: .
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            clang cmake ninja-build make pkg-config libgtk-3-dev liblzma-dev \
-            libmpv-dev libsecret-1-dev xvfb xauth
-
-      # The web tests' browser: the dev container's Chrome for Testing and
-      # its chromedriver, same version and checksums (keep in sync with
-      # .devcontainer/Dockerfile, stage "chrome").
-      - name: Chrome for Testing
-        working-directory: .
-        env:
-          CHROME_VERSION: 158.0.8127.88
-          CHROME_SHA256: 59e3b43f8b3aaa292238fbdcfb36a93127debd53e212510dcdc2cc8812b4b57e
-          CHROMEDRIVER_SHA256: afabc2d0f866af4d9e209389f930ce34b5f2d365fb1b6c83874845cc123b0e2e
-        run: |
-          base="https://storage.googleapis.com/chrome-for-testing-public/$CHROME_VERSION/linux64"
-          curl -fsSL -o /tmp/chrome.zip "$base/chrome-linux64.zip"
-          curl -fsSL -o /tmp/chromedriver.zip "$base/chromedriver-linux64.zip"
-          echo "$CHROME_SHA256  /tmp/chrome.zip" | sha256sum --check --quiet
-          echo "$CHROMEDRIVER_SHA256  /tmp/chromedriver.zip" | sha256sum --check --quiet
-          sudo mkdir -p /opt/chrome
-          sudo unzip -q /tmp/chrome.zip -d /opt/chrome
-          sudo unzip -q /tmp/chromedriver.zip -d /opt/chrome
-          echo "CHROME_EXECUTABLE=/opt/chrome/chrome-linux64/chrome" >> "$GITHUB_ENV"
-          echo "/opt/chrome/chromedriver-linux64" >> "$GITHUB_PATH"
-
-      # The server plugin's SDK (keep in sync with .devcontainer/Dockerfile,
-      # stage "dotnet").
-      - uses: actions/setup-dotnet@v4
+      - uses: ./.github/actions/setup
         with:
-          dotnet-version: 10.0.404
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.50.0   # keep in sync with .devcontainer/Dockerfile
-          channel: stable
-          cache: true
-
-      - run: flutter pub get
-      - run: (cd packages/jellyfin_test_server && dart pub get)
-      - run: tool/check.sh
-
-      # The release checks: integration tests on an AOT build, then the
-      # AppImage (release build, packed, smoke-tested); the web tests on a
-      # build compiled as the release one, then the web zip; then the server
-      # plugin that serves the web app.
-      - run: tool/profile_test.sh
-      - run: tool/build_appimage.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: appimage
-          path: lighthouse/build/Lighthouse-*-x86_64.AppImage
-          if-no-files-found: error
-      - run: tool/web_test.sh --profile
-      - run: tool/build_web.sh
-      - uses: actions/upload-artifact@v4
+          chrome: 'true'
+          dotnet: 'true'
+          server: 'true'
+      - run: tool/check.sh --only web
+      - if: env.RELEASE_CHECKS == 'true'
+        run: tool/web_test.sh --profile
+      # The one release web build: the zip at /, then the plugin end to end
+      # and its zip at /Lighthouse/ from the same build (only index.html's
+      # base href differs).
+      - if: env.RELEASE_CHECKS == 'true'
+        run: tool/build_web.sh
+      - if: env.RELEASE_CHECKS == 'true'
+        uses: actions/upload-artifact@v4
         with:
           name: web
           path: lighthouse/build/Lighthouse-*-web.zip
           if-no-files-found: error
-      - run: tool/build_plugin.sh
-      - uses: actions/upload-artifact@v4
+      - run: tool/check.sh --only plugin
+        env:
+          LIGHTHOUSE_REUSE_WEB: ${{ env.RELEASE_CHECKS == 'true' && '1' || '' }}
+      - if: env.RELEASE_CHECKS == 'true'
+        run: tool/build_plugin.sh --no-web-build
+      - if: env.RELEASE_CHECKS == 'true'
+        uses: actions/upload-artifact@v4
         with:
           name: jellyfin-plugin
           path: lighthouse/build/Lighthouse-*-jellyfin-plugin.zip
           if-no-files-found: error
-
       - name: Server log on failure
         if: failure()
         run: docker logs jellyfin-test | tail -200
@@ -119,7 +147,7 @@ jobs:
   # (Dashboard > Plugins > Repositories): "latest" follows each new
   # release, and each manifest keeps the older versions too.
   release:
-    needs: check
+    needs: [checks, linux, web]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:
@@ -161,6 +189,7 @@ jobs:
           changelog=$(git for-each-ref --format='%(contents)' "refs/tags/$TAG")
           lighthouse/tool/release_manifest.py --zip "$zip" \
             --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$(basename "$zip")" \
+            --image-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/thumb.png" \
             --changelog "$changelog" "${previous[@]}" --out dist/manifest.json
 
       - name: Publish
@@ -168,4 +197,4 @@ jobs:
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Lighthouse ${TAG#v}" --generate-notes \
             dist/Lighthouse-*-web.zip dist/Lighthouse-*-jellyfin-plugin.zip \
-            dist/manifest.json
+            dist/manifest.json lighthouse/plugin/thumb.png

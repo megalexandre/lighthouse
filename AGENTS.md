@@ -44,7 +44,7 @@ fixtures/media/   generated test library (committed)
 third_party/      vendored, patched media_kit and media_kit_video (see its README); keep as upstream wrote it
 shaders/          page_curl.frag (book page turn)
 assets/themes/    built-in themes (tokens.json files); assets/fonts/ bundled fonts
-tool/             check.sh, scenarios.sh, gen_fixtures.sh, gen_books.py, gen_language_names.py,
+tool/             check.sh, all_in_one.sh, scenarios.sh, gen_fixtures.sh, gen_books.py, gen_icons.py, gen_language_names.py,
                   build_appimage.sh...
 ```
 
@@ -65,6 +65,7 @@ Run commands from `lighthouse/`.
 | --- | --- |
 | Full gate (must pass before a commit; CI runs the same) | `tool/check.sh` |
 | Format, analysis and the tests that need no server | `tool/check.sh --fast` |
+| Some groups only (`static`, `server`, `linux`, `web`, `plugin`; CI runs them as parallel jobs) | `tool/check.sh --only linux,web` |
 | Unit and widget tests | `flutter test --exclude-tags server` |
 | API client against the test server | `flutter test --tags server test/server` |
 | Integration tests | `xvfb-run -a flutter test integration_test -d linux` |
@@ -81,7 +82,8 @@ Run commands from `lighthouse/`.
 | The plugin end to end on the test server (installs, restarts it) | `tool/plugin_test.sh` |
 
 A piece of work is done only when `tool/check.sh` is green. It runs the integration tests in one
-app run (an entry file it makes and removes), which takes a third less time than one app per file;
+app run per mode (`tool/all_in_one.sh` makes the entry file; check.sh, `profile_test.sh` and
+`web_test.sh` remove it), one build instead of one per file;
 server tests (`@Tags(['server'])`) must live in `test/server/`, the only folder it runs them from. Integration tests and AppImage builds
 both build the Linux app and must not run at the same time (`tool/with_build_lock.sh`).
 `build/` after the integration tests holds the *test* app: `flutter build linux` before running

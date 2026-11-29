@@ -8,6 +8,10 @@
 # <config>/plugins/Lighthouse_<version>/; copying it there by hand and
 # restarting the server installs it too. Prints the zip's MD5, the
 # checksum a plugin repository's manifest lists.
+#
+#   tool/build_plugin.sh                 builds the web app too
+#   tool/build_plugin.sh --no-web-build  reuses build/web (tool/build_web.sh
+#                                        --no-build): CI builds it once
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -29,7 +33,14 @@ output=build/Lighthouse-$version-jellyfin-plugin.zip
 
 step() { printf '\n\033[1;35m== %s\033[0m\n' "$*"; }
 
-tool/build_web.sh --base-href /Lighthouse/ --no-zip
+web=()
+case ${1:-} in
+  '') ;;
+  --no-web-build) web=(--no-build) ;;
+  *) echo "unknown option: $1" >&2; exit 1 ;;
+esac
+
+tool/build_web.sh --base-href /Lighthouse/ --no-zip "${web[@]}"
 
 step "dotnet publish (plugin $plugin_version)"
 rm -rf "$out" build/plugin-dotnet
@@ -43,6 +54,9 @@ mkdir -p "$out"
 cp build/plugin-dotnet/Jellyfin.Plugin.Lighthouse.dll "$out/"
 cp -r build/web "$out/web"
 cp ../LICENSE "$out/LICENSE"
+# The card Dashboard > Plugins shows (tool/gen_icons.py); meta.json's
+# imagePath is read relative to the plugin's folder.
+cp plugin/thumb.png "$out/thumb.png"
 guid=$(sed -n 's/.*PluginId = new("\([0-9a-f-]*\)").*/\1/p' plugin/Plugin.cs)
 [[ -n $guid ]] || { echo "no PluginId in plugin/Plugin.cs" >&2; exit 1; }
 cat > "$out/meta.json" <<EOF
@@ -59,12 +73,13 @@ cat > "$out/meta.json" <<EOF
   "version": "$plugin_version",
   "status": "Active",
   "autoUpdate": true,
+  "imagePath": "thumb.png",
   "assemblies": ["Jellyfin.Plugin.Lighthouse.dll"]
 }
 EOF
 
 step "Check"
-for file in Jellyfin.Plugin.Lighthouse.dll meta.json LICENSE web/index.html web/main.dart.js; do
+for file in Jellyfin.Plugin.Lighthouse.dll meta.json LICENSE thumb.png web/index.html web/main.dart.js; do
   [[ -s $out/$file ]] || { echo "missing in the plugin: $file" >&2; exit 1; }
 done
 dlls=$(find "$out" -name '*.dll' | wc -l)

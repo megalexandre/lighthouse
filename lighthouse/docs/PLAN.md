@@ -819,6 +819,14 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
   - CI (`.github/workflows/flutter.yml`): instala o mesmo Chrome for Testing do dev container (versão e SHA-256
     iguais aos do `Dockerfile`), roda o `tool/check.sh` (que já roda os testes web), os testes web em profile e
     o `build_web.sh`, e publica o zip como artefato, ao lado do AppImage.
+  - Tempo de build (CI e local): o CI roda em três jobs paralelos, cada um com seu servidor de teste e uma
+    fatia do `check.sh --only` (`checks`: geração, formato, análise, unitários e testes de servidor; `linux`;
+    `web` + plugin). Só o `checks` roda os geradores e confere que o que está commitado está em dia; os outros
+    usam o commitado. Os checks de release (profile, web `--profile`, AppImage, zips) rodam em PR, `main` e
+    tags, não em todo push de branch. Os testes de integração rodam num app só por modo (`tool/all_in_one.sh`):
+    um build AOT e um dart2js em vez de um por arquivo. O dart2js de release é feito uma vez: a base href só
+    muda o `index.html` (`build_web.sh --no-build`, `build_plugin.sh --no-web-build`). Chrome, NuGet e
+    linuxdeploy ficam em cache no CI.
   - Hospedagem (README, "Web"): qualquer servidor de arquivos estáticos, na raiz ou sob a base href (por
     exemplo, ao lado do Jellyfin atrás de um proxy reverso). Página em HTTPS só alcança um Jellyfin em HTTPS
     (conteúdo misto), e o microfone só funciona em HTTPS ou localhost: em `http://` num IP da rede, só a

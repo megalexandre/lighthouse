@@ -9,6 +9,11 @@
 #   tool/build_web.sh                     served at the site's root
 #   tool/build_web.sh --base-href /lh/    served under /lh/ (slashes both ends)
 #   tool/build_web.sh --no-zip            build/web only (tool/build_plugin.sh)
+#   tool/build_web.sh --no-build          reuse build/web, only set its base href
+#
+# --no-build: the base href is only in index.html, so one dart2js build
+# serves every base href (CI zips the web app at / and the plugin's at
+# /Lighthouse/ from the same one).
 #
 # Everything the page loads is in the zip: --no-web-resources-cdn keeps
 # CanvasKit (Flutter's renderer) here too, not on Google's CDN, so the app
@@ -20,6 +25,7 @@ cd "$(dirname "$0")/.."
 
 base_href=/
 zip=true
+build=true
 while (($#)); do
   case $1 in
     --base-href)
@@ -31,6 +37,7 @@ while (($#)); do
       shift 2
       ;;
     --no-zip) zip=false; shift ;;
+    --no-build) build=false; shift ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -40,9 +47,15 @@ output=build/Lighthouse-$version-web.zip
 
 step() { printf '\n\033[1;35m== %s\033[0m\n' "$*"; }
 
-step "flutter build web (release, base href $base_href)"
-flutter build web --release --no-web-resources-cdn --no-wasm-dry-run \
-  --base-href "$base_href"
+if $build; then
+  step "flutter build web (release, base href $base_href)"
+  flutter build web --release --no-web-resources-cdn --no-wasm-dry-run \
+    --base-href "$base_href"
+else
+  step "Reuse build/web (base href $base_href)"
+  [[ -s build/web/main.dart.js ]] || { echo "no web build in build/web: run without --no-build" >&2; exit 1; }
+  sed -i -E "s|<base href=\"[^\"]*\">|<base href=\"$base_href\">|" build/web/index.html
+fi
 
 step "Check: what loads at run time is in the build"
 for file in \
