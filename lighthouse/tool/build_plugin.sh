@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Builds the Jellyfin server plugin (plugin/) that serves the web app at
+# <server>/Lighthouse/, and packs it the way Jellyfin installs plugins:
+#   build/Lighthouse-<version>-jellyfin-plugin.zip
+#
+# The zip's root holds the plugin's DLL, meta.json, LICENSE and web/ (the
+# web build, base href /Lighthouse/). Jellyfin unpacks it into
+# <config>/plugins/Lighthouse_<version>/; copying it there by hand and
+# restarting the server installs it too. Prints the zip's MD5, the
+# checksum a plugin repository's manifest lists.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+command -v dotnet >/dev/null || {
+  echo "dotnet is not installed: rebuild the dev container (.devcontainer/Dockerfile, stage dotnet)" >&2
+  exit 1
+}
+
+version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
+# Jellyfin compares plugin versions as System.Version: four parts.
+plugin_version=$version.0
+# The server version the plugin is built against (plugin/*.csproj); older
+# servers will not load it.
+target_abi=12.4.0.0
+out=build/plugin
+output=build/Lighthouse-$version-jellyfin-plugin.zip
+
+step() { printf '\n\033[1;35m== %s\033[0m\n' "$*"; }
+
+tool/build_web.sh --base-href /Lighthouse/ --no-zip
+
+step "dotnet publish (plugin $plugin_version)"
+rm -rf "$out" build/plugin-dotnet
+dotnet publish plugin/Jellyfin.Plugin.Lighthouse.csproj -c Release \
+  -o build/plugin-dotnet -p:Version="$plugin_version"
+
+step "Assemble"
+mkdir -p "$out"
+# Only the plugin's own DLL: the server has Jellyfin.Controller and the
+# rest, and a second copy in the plugin folder would be loaded beside it.
+cp build/plugin-dotnet/Jellyfin.Plugin.Lighthouse.dll "$out/"
+cp -r build/web "$out/web"
+cp ../LICENSE "$out/LICENSE"
+guid=$(sed -n 's/.*PluginId = new("\([0-9a-f-]*\)").*/\1/p' plugin/Plugin.cs)
+[[ -n $guid ]] || { echo "no PluginId in plugin/Plugin.cs" >&2; exit 1; }
+cat > "$out/meta.json" <<EOF
+{
+  "category": "General",
+  "changelog": "",
+  "description": "The Lighthouse client (video, music and books) in the browser, served by this server at /Lighthouse/.",
+  "guid": "$guid",
+  "name": "Lighthouse",
+  "overview": "The Lighthouse client in the browser",
+  "owner": "Lighthouse",
+  "targetAbi": "$target_abi",
+  "timestamp": "$(git log -1 --format=%cI)",
+  "version": "$plugin_version",
+  "status": "Active",
+  "autoUpdate": true,
+  "assemblies": ["Jellyfin.Plugin.Lighthouse.dll"]
+}
+EOF
+
+step "Check"
+for file in Jellyfin.Plugin.Lighthouse.dll meta.json LICENSE web/index.html web/main.dart.js; do
+  [[ -s $out/$file ]] || { echo "missing in the plugin: $file" >&2; exit 1; }
+done
+dlls=$(find "$out" -name '*.dll' | wc -l)
+[[ $dlls == 1 ]] || { echo "the plugin must hold one DLL, it holds $dlls" >&2; exit 1; }
+python3 -m json.tool "$out/meta.json" >/dev/null
+
+step "Pack"
+rm -f "$output"
+(cd "$out" && zip -qr "../../$output" .)
+ls -lh "$output"
+echo "md5: $(md5sum "$output" | cut -d' ' -f1)"

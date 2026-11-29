@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Jellyfin server plugin that serves the Lighthouse web app at
+    <server>/Lighthouse/. Built and packed by tool/build_plugin.sh, which
+    passes the version (-p:Version) and puts the web build beside the DLL.
+  -->
+  <PropertyGroup>
+    <!-- What Jellyfin 12.4 runs on. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Jellyfin.Plugin.Lighthouse</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Version>0.0.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      The server's own API (BasePlugin), at the server version the plugin
+      targets (meta.json's targetAbi). The server loads its own copy: only
+      the plugin's DLL goes in the package.
+    -->
+    <PackageReference Include="Jellyfin.Controller" Version="12.4.0" />
+    <!-- ControllerBase and the rest of ASP.NET Core, which the server hosts. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+</Project>

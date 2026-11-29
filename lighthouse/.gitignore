@@ -53,3 +53,7 @@ app.*.map.json
 # lib/core/ is source code.
 /core
 /core.*
+
+# The server plugin's .NET build output (plugin/, tool/build_plugin.sh).
+/plugin/bin/
+/plugin/obj/

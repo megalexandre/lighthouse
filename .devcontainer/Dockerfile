@@ -2,7 +2,7 @@
 # the Flutter rewrite of Jellyfin Desktop on Linux, and to build it for
 # Android, emulator included (it needs the host's /dev/kvm: see README.md).
 #
-# Five stages. "flutter", "android", "emulator" and "chrome" download the SDKs
+# Six stages. "flutter", "android", "emulator", "chrome" and "dotnet" download the SDKs
 # on their own, with only the few packages they need, so they never depend on
 # the apt list below: adding a system package later reuses the cached SDKs
 # (local copies) instead of downloading ~3 GB and ~4 GB again.
@@ -109,7 +109,29 @@ RUN base="https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERS
     && unzip -q /tmp/chromedriver.zip -d /opt/chrome \
     && rm /tmp/chrome.zip /tmp/chromedriver.zip
 
-# --- Stage 5: the dev image -------------------------------------------------
+# --- Stage 5: .NET SDK ----------------------------------------------------
+# Builds the Jellyfin server plugin that serves the web app
+# (lighthouse/plugin, tool/build_plugin.sh). .NET 10, what Jellyfin 12.4
+# runs on. The official tarball, pinned and checked against the SHA-512 in
+# builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json.
+# CI installs the same version (.github/workflows/flutter.yml): bump both.
+FROM ubuntu:24.04 AS dotnet
+
+ARG DOTNET_SDK_VERSION=10.0.404
+ARG DOTNET_SDK_SHA512=577d0eb17fec33d029104c5c63a1ab0accc3e28776274abef2218dbac5af18d2109b5406d26b31d76f5c245215e3ba0926a94c20246c672c41847c9e1eb1dc50
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL -o /tmp/dotnet.tgz \
+        "https://builds.dotnet.microsoft.com/dotnet/Sdk/${DOTNET_SDK_VERSION}/dotnet-sdk-${DOTNET_SDK_VERSION}-linux-x64.tar.gz" \
+    && echo "${DOTNET_SDK_SHA512}  /tmp/dotnet.tgz" | sha512sum --check --quiet \
+    && mkdir -p /opt/dotnet \
+    && tar -xzf /tmp/dotnet.tgz -C /opt/dotnet \
+    && rm /tmp/dotnet.tgz
+
+# --- Stage 6: the dev image -------------------------------------------------
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -117,6 +139,11 @@ ENV ANDROID_HOME=/opt/android-sdk
 ENV PATH=/opt/flutter/bin:${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/emulator:/opt/chrome/chromedriver-linux64:${PATH}
 # The browser Flutter's web tooling starts (stage 4).
 ENV CHROME_EXECUTABLE=/opt/chrome/chrome-linux64/chrome
+# The .NET SDK (stage 5): no telemetry, no first-run banner.
+ENV DOTNET_ROOT=/opt/dotnet
+ENV PATH=${PATH}:/opt/dotnet
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1
+ENV DOTNET_NOLOGO=1
 
 # --- System packages --------------------------------------------------------
 # Layers are ordered from "changes least" to "changes most":
@@ -163,6 +190,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         # Chrome (stage 4) for the web build's tests: what its deb.deps lists
         # that nothing above brings (the rest comes with GTK and mpv)
         libnss3 libgbm1 libasound2t64 fonts-liberation \
+        # The .NET SDK (stage 5) needs ICU for its globalization
+        libicu74 \
         # Generates the test media in lighthouse/fixtures (tool/gen_fixtures.sh)
         ffmpeg \
         # AppImage packing (lighthouse/tool/build_appimage.sh):
@@ -221,6 +250,9 @@ COPY --from=emulator --chown=dev:dev /opt/android-sdk/system-images /opt/android
 
 # --- Chrome -----------------------------------------------------------------
 COPY --from=chrome /opt/chrome /opt/chrome
+
+# --- .NET SDK -------------------------------------------------------------
+COPY --from=dotnet /opt/dotnet /opt/dotnet
 
 USER dev
 WORKDIR /workspace

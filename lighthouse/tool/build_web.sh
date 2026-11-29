@@ -8,6 +8,7 @@
 #
 #   tool/build_web.sh                     served at the site's root
 #   tool/build_web.sh --base-href /lh/    served under /lh/ (slashes both ends)
+#   tool/build_web.sh --no-zip            build/web only (tool/build_plugin.sh)
 #
 # Everything the page loads is in the zip: --no-web-resources-cdn keeps
 # CanvasKit (Flutter's renderer) here too, not on Google's CDN, so the app
@@ -18,13 +19,21 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 base_href=/
-if [[ ${1:-} == --base-href ]]; then
-  base_href=${2:?--base-href needs a path, e.g. /lighthouse/}
-  [[ $base_href == /*/ || $base_href == / ]] || {
-    echo "--base-href must start and end with a slash: $base_href" >&2
-    exit 1
-  }
-fi
+zip=true
+while (($#)); do
+  case $1 in
+    --base-href)
+      base_href=${2:?--base-href needs a path, e.g. /lighthouse/}
+      [[ $base_href == /*/ || $base_href == / ]] || {
+        echo "--base-href must start and end with a slash: $base_href" >&2
+        exit 1
+      }
+      shift 2
+      ;;
+    --no-zip) zip=false; shift ;;
+    *) echo "unknown option: $1" >&2; exit 1 ;;
+  esac
+done
 
 version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
 output=build/Lighthouse-$version-web.zip
@@ -54,6 +63,11 @@ grep -q '"useLocalCanvasKit":true' build/web/flutter_bootstrap.js || {
   echo "flutter_bootstrap.js would load CanvasKit from Google's CDN" >&2
   exit 1
 }
+
+# The GPL travels with every copy.
+cp ../LICENSE build/web/LICENSE
+
+$zip || exit 0
 
 step "Pack"
 rm -f "$output"

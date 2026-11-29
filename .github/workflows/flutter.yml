@@ -57,6 +57,12 @@ jobs:
           echo "CHROME_EXECUTABLE=/opt/chrome/chrome-linux64/chrome" >> "$GITHUB_ENV"
           echo "/opt/chrome/chromedriver-linux64" >> "$GITHUB_PATH"
 
+      # The server plugin's SDK (keep in sync with .devcontainer/Dockerfile,
+      # stage "dotnet").
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.404
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.0   # keep in sync with .devcontainer/Dockerfile
@@ -69,7 +75,8 @@ jobs:
 
       # The release checks: integration tests on an AOT build, then the
       # AppImage (release build, packed, smoke-tested); the web tests on a
-      # build compiled as the release one, then the web zip.
+      # build compiled as the release one, then the web zip; then the server
+      # plugin that serves the web app.
       - run: tool/profile_test.sh
       - run: tool/build_appimage.sh
       - uses: actions/upload-artifact@v4
@@ -83,6 +90,12 @@ jobs:
         with:
           name: web
           path: lighthouse/build/Lighthouse-*-web.zip
+          if-no-files-found: error
+      - run: tool/build_plugin.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jellyfin-plugin
+          path: lighthouse/build/Lighthouse-*-jellyfin-plugin.zip
           if-no-files-found: error
 
       - name: Server log on failure

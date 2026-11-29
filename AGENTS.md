@@ -39,6 +39,7 @@ test/support/     fakes.dart (TestApp and fake repositories), fake HTTP, EPUB he
 integration_test/ the real app on Linux under Xvfb, against the test server;
                   features/ holds its .feature scenarios
 packages/jellyfin_test_server/   sets up the throwaway test server; used by tests only
+plugin/           the Jellyfin server plugin (C#, .NET 10) that serves the web app at <server>/Lighthouse/
 fixtures/media/   generated test library (committed)
 third_party/      vendored, patched media_kit and media_kit_video (see its README); keep as upstream wrote it
 shaders/          page_curl.frag (book page turn)
@@ -76,6 +77,7 @@ Run commands from `lighthouse/`.
 | Web build / run (W1: see "W — Web" in `docs/PLAN.md`) | `flutter build web`, or `flutter run -d web-server --web-port 8090` |
 | Release AppImage | `tool/build_appimage.sh` |
 | Release web zip | `tool/build_web.sh [--base-href /path/]` |
+| Jellyfin plugin zip (serves the web app) | `tool/build_plugin.sh` |
 
 A piece of work is done only when `tool/check.sh` is green. It runs the integration tests in one
 app run (an entry file it makes and removes), which takes a third less time than one app per file;
@@ -107,6 +109,9 @@ the bundle by hand.
 - **Same features on every platform:** a feature built for one platform (Linux, Android) gets its
   counterpart on the others in the same piece of work, adapted to the input (keys and mouse, touch).
   Leave one out only for a real platform limit, and say so in `docs/PLAN.md`.
+- **License:** GPL-3.0-or-later (`LICENSE`). Never copy code from `jellyfin-desktop`: it is GPLv2 only,
+  which cannot go into a GPLv3 program. A new dependency must be GPLv3-compatible (MIT, BSD, Apache 2.0,
+  MPL 2.0, LGPL, GPL).
 - **Commits:** conventional style, e.g. `feat: books L3 - contents, links, type, themes,
   bookmarks`, `fix: reader - ...`, `chore(vscode): ...`, `test: ...`. Commit only when asked.
 

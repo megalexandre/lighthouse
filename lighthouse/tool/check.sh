@@ -40,6 +40,15 @@ step "Analyze"
 flutter analyze
 (cd packages/jellyfin_test_server && dart analyze --fatal-infos)
 
+step "Server plugin (dotnet build)"
+# The plugin that serves the web app from Jellyfin (plugin/,
+# tool/build_plugin.sh): it must compile, warnings included.
+command -v dotnet >/dev/null || {
+  echo "dotnet is not installed: rebuild the dev container" >&2
+  exit 1
+}
+dotnet build plugin/Jellyfin.Plugin.Lighthouse.csproj -c Release --nologo -v quiet
+
 step "Unit and widget tests"
 flutter test --exclude-tags server
 

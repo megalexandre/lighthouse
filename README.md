@@ -1,5 +1,7 @@
 # Lighthouse
 
+Licença: GPL-3.0-or-later (`LICENSE`).
+
 ## Rodar os testes `.feature`
 
 Os cenários de comportamento são arquivos `.feature` (Gherkin). Cada um vira

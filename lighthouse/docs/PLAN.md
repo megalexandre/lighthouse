@@ -717,7 +717,7 @@ Achados no código, que no Android quebram sem erro visível:
   - O `tool/check.sh` continua só Linux: o build Android vai para a CI e para um `tool/check_android.sh`.
   - Release: APKs e AppImage na mesma tag.
 
-**W — Web (W1 a W4 feitas no Chrome, na branch `feat/web`; faltam Firefox e Safari)**
+**W — Web (W1 a W4 feitas no Chrome, na branch `feat/web`; W5, o plugin, começada; faltam Firefox e Safari)**
 
 O mesmo app, compilado para o navegador (`flutter build web`): arquivos estáticos que falam com o servidor pela
 API REST, como no desktop. O servidor 12.4 responde CORS aberto (`Access-Control-Allow-Origin: *`, e o preflight
@@ -825,6 +825,25 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     gravação de notas de voz não funciona (o app diz "Não foi possível gravar"). Os nomes dos arquivos não
     mudam entre versões: o servidor deve revalidar (`Cache-Control: no-cache`).
   - Falta: Firefox e Safari (os testes só rodam no Chrome).
+- **W5, plugin do Jellyfin (começada):** o app web servido pelo próprio servidor, em `<servidor>/Lighthouse/`.
+  - Licença: GPL-3.0-or-later (`LICENSE` na raiz). Tem que ser a v3: o libmpv do APK traz o ffmpeg compilado
+    como versão 3 com x264/x265, e o plugin usa o `Jellyfin.Controller`, declarado `GPL-3.0-only`. O "or later"
+    é o mais aberto dentro da GPL. Código do `jellyfin-desktop` (GPLv2 only) continua fora: portar a lógica.
+  - `plugin/` (C#, .NET 10, `Jellyfin.Controller` 12.4.0): um `BasePlugin` sem configurações e um controller
+    aberto (`[AllowAnonymous]`, como o web client do servidor) que serve a pasta `web/` ao lado da DLL.
+    `/Lighthouse` redireciona para `/Lighthouse/` (os arquivos são relativos à página); caminho fora da pasta é
+    404. Tudo com `Cache-Control: no-cache` e ETag. O `index.html` sai com a base URL do servidor
+    (Networking → Base URL, por exemplo `/jellyfin`) na base href e numa `<meta name="jellyfin-server">`, para o
+    app saber de que servidor veio.
+  - `tool/build_plugin.sh`: o build web com base href `/Lighthouse/`, `dotnet publish`, e o zip no formato que o
+    Jellyfin instala (`build/Lighthouse-<versão>-jellyfin-plugin.zip`: a DLL, `meta.json` com `targetAbi`
+    12.4.0.0, `LICENSE`, `web/`). Imprime o MD5, o checksum do manifesto de um repositório de plugins.
+  - SDK: estágio `dotnet` do `Dockerfile` (tarball oficial, versão e SHA-512 fixos) e `actions/setup-dotnet` no
+    CI, na mesma versão. O `tool/check.sh` compila o plugin; o CI gera o zip e publica como artefato.
+  - Falta: o app ler a `<meta name="jellyfin-server">` e pular a tela do servidor; um teste que instala o plugin
+    no servidor de teste e abre o app por `/Lighthouse/`; o repositório de plugins (`manifest.json` publicado,
+    por exemplo nos releases do GitHub); as licenças de terceiros numa tela do app e o fonte das bibliotecas
+    GPL empacotadas (libmpv, ffmpeg) em cada release.
 - **Plataforma:** o que o web não faz, por limite real: janela flutuante, temas numa pasta, log em arquivo.
 
 **F5+ — Pós-MVP (planejar em detalhe ao chegar)**

@@ -112,9 +112,30 @@ with no internet.
   }
   ```
 
+### Jellyfin plugin
+
+```sh
+tool/build_plugin.sh   # → build/Lighthouse-<version>-jellyfin-plugin.zip (needs dotnet)
+```
+
+A server plugin (`plugin/`, C#) that serves the web app from Jellyfin
+itself, at `<server>/Lighthouse/` (under the server's base URL, if it has
+one): no web server of its own, and the page shares the server's address.
+The zip is what Jellyfin installs: the DLL, `meta.json`, `LICENSE` and
+`web/`. By hand, unzip it into `<config>/plugins/Lighthouse_<version>/`
+and restart the server. Built for 12.4 (`targetAbi`); the script prints
+the MD5 a plugin repository's manifest lists.
+
 What a browser does not have, the web app leaves out: a floating window,
 themes in a folder, a log file (it logs to the browser's console). See
 "W — Web" in `docs/PLAN.md`.
+
+## License
+
+GPL-3.0-or-later (`../LICENSE`). It has to be the GPL: the Linux and
+Android builds bundle libmpv and ffmpeg built as GPL (v3 on Android), and
+the server plugin links against Jellyfin's GPL libraries. Code from
+jellyfin-desktop (GPLv2 only) cannot come in: port its logic, not its code.
 
 ## Code generation
 
@@ -182,6 +203,7 @@ test/           unit + widget tests; test/server/ talks to the test server;
                 test/scenarios/ the .feature scenarios, against fakes
 integration_test/   real app on Linux against the test server
 packages/jellyfin_test_server/   test server setup, used by the tests only
+plugin/         the Jellyfin server plugin that serves the web app (C#)
 fixtures/media/ generated test library
-tool/           check.sh, gen_fixtures.sh
+tool/           check.sh, gen_fixtures.sh, build_web.sh, build_plugin.sh
 ```
