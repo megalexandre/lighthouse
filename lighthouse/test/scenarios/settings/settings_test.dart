@@ -42,6 +42,8 @@ import './step/i_open_an_episode.dart';
 import './step/the_screen_is.dart';
 import './step/i_play_the_episode.dart';
 import './step/the_player_is.dart';
+import './step/i_open_the_open_source_licenses.dart';
+import './step/the_licenses_page_is_for.dart';
 
 void main() {
   setUpAll(() async {
@@ -292,6 +294,27 @@ void main() {
       } finally {
         await afterEach(
           '''The player stays dark in light mode''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The licenses of what the app is built with''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''The licenses of what the app is built with''');
+        await bddSetUp(tester);
+        await iOpenSettings(tester);
+        await iSee(
+            tester, 'Free software under the GNU GPL, version 3 or later.');
+        await iOpenTheOpenSourceLicenses(tester);
+        await theLicensesPageIsFor(tester, 'Lighthouse');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The licenses of what the app is built with''',
           success,
         );
       }

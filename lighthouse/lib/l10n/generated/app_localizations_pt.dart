@@ -360,6 +360,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get account => 'Conta';
 
   @override
+  String get about => 'Sobre';
+
+  @override
+  String get appLicense =>
+      'Software livre sob a GNU GPL, versão 3 ou posterior.';
+
+  @override
+  String get openSourceLicenses => 'Licenças de código aberto';
+
+  @override
   String get audioLanguage => 'Idioma do áudio';
 
   @override

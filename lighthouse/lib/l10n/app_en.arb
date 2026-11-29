@@ -507,6 +507,18 @@
   "@account": {
     "description": "Settings heading."
   },
+  "about": "About",
+  "@about": {
+    "description": "Settings heading: the app's version and licenses."
+  },
+  "appLicense": "Free software under the GNU GPL, version 3 or later.",
+  "@appLicense": {
+    "description": "Settings, About: under the app's name and version; also on the licenses page."
+  },
+  "openSourceLicenses": "Open source licenses",
+  "@openSourceLicenses": {
+    "description": "Settings, About: opens the list of the licenses of everything the app is built with."
+  },
   "audioLanguage": "Audio language",
   "@audioLanguage": {
     "description": "Settings: preferred audio language."

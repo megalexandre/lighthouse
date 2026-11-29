@@ -359,6 +359,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get account => 'Account';
 
   @override
+  String get about => 'About';
+
+  @override
+  String get appLicense =>
+      'Free software under the GNU GPL, version 3 or later.';
+
+  @override
+  String get openSourceLicenses => 'Open source licenses';
+
+  @override
   String get audioLanguage => 'Audio language';
 
   @override

@@ -863,7 +863,14 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     administrador adiciona é `…/releases/latest/download/manifest.json`, que segue o último release. A mensagem
     da tag anotada vira o changelog. O `tool/plugin_test.sh` usa o mesmo gerador: o servidor de teste aceita o
     manifesto que um release publica. O repositório precisa ser público.
-  - Falta: as licenças de terceiros numa tela do app e o fonte das bibliotecas
+  - Licenças no app: Configurações → Sobre (versão, "software livre sob a GNU GPL") → "Licenças de código
+    aberto", a página do próprio Flutter (`showLicensePage`), em todas as plataformas. Ela lista sozinha os pacotes
+    Dart e o motor (CanvasKit incluído); `lib/core/licenses.dart` acrescenta o que ela não acha, de
+    `assets/licenses/` (o `LICENSE` do Lighthouse, hls.js, PDFium e o que vai dentro dele) e das fontes (OFL).
+    `test/core/licenses_test.dart` confere que cada texto carrega como UTF-8 (o do FreeType veio em Latin-1 e
+    quebrava a página) e que nenhum arquivo fica de fora. Isso cobre tudo o que o web e o plugin levam. Os avisos
+    das bibliotecas nativas do AppImage e do APK (mpv, FFmpeg, mimalloc...) vão com o passo do fonte delas.
+  - Falta: o fonte das bibliotecas
     GPL empacotadas (libmpv, ffmpeg) em cada release.
 - **Plataforma:** o que o web não faz, por limite real: janela flutuante, temas numa pasta, log em arquivo.
 

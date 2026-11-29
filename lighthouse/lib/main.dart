@@ -9,6 +9,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'app.dart';
 import 'core/config.dart';
+import 'core/licenses.dart';
 import 'core/log.dart';
 import 'core/platform.dart';
 import 'core/theme/theme_catalog.dart';
@@ -37,6 +38,7 @@ Future<void> main() async {
   };
 
   MediaKit.ensureInitialized();
+  registerBundledLicenses(rootBundle);
   // Read before the first frame, so it already has its theme.
   final themes = await loadBuiltInThemes(rootBundle);
   runApp(

@@ -687,6 +687,24 @@ abstract class AppLocalizations {
   /// **'Account'**
   String get account;
 
+  /// Settings heading: the app's version and licenses.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get about;
+
+  /// Settings, About: under the app's name and version; also on the licenses page.
+  ///
+  /// In en, this message translates to:
+  /// **'Free software under the GNU GPL, version 3 or later.'**
+  String get appLicense;
+
+  /// Settings, About: opens the list of the licenses of everything the app is built with.
+  ///
+  /// In en, this message translates to:
+  /// **'Open source licenses'**
+  String get openSourceLicenses;
+
   /// Settings: preferred audio language.
   ///
   /// In en, this message translates to:

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../api/models/culture_dto.dart';
 import '../../../api/models/user_configuration.dart';
+import '../../../core/config.dart';
 import '../../../core/failure.dart';
 import '../../../core/log.dart';
 import '../../../core/platform.dart';
@@ -24,7 +25,8 @@ import '../data/settings_repository.dart';
 /// Playback settings: quality (this device), audio and subtitle languages,
 /// when subtitles show, next episode autoplay (the user's, on the server);
 /// on touch, the player's swipes (this device);
-/// the app's look (theme and mode, this device; docs/THEMES.md).
+/// the app's look (theme and mode, this device; docs/THEMES.md); the
+/// app's version and licenses.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -40,6 +42,7 @@ class SettingsScreen extends ConsumerWidget {
   static Key modeChoice(ThemeMode mode) => Key('settings.mode.${mode.name}');
   static const themesFolder = Key('settings.themesFolder');
   static const themeIssues = Key('settings.themeIssues');
+  static const licensesButton = Key('settings.licenses');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -91,6 +94,26 @@ class SettingsScreen extends ConsumerWidget {
                 subtitle: Text(session.server.name),
               ),
             ],
+            _Heading(context.l10n.about),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: const Text('$clientName $appVersion'),
+              subtitle: Text(context.l10n.appLicense),
+            ),
+            ListTile(
+              key: licensesButton,
+              leading: const Icon(Icons.description_outlined),
+              title: Text(context.l10n.openSourceLicenses),
+              trailing: const Icon(Icons.chevron_right),
+              // Flutter's own page: the Dart packages and the engine, and
+              // what lib/core/licenses.dart adds.
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: clientName,
+                applicationVersion: appVersion,
+                applicationLegalese: context.l10n.appLicense,
+              ),
+            ),
           ],
         ),
       ),

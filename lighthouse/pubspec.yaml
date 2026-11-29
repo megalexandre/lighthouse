@@ -98,6 +98,14 @@ flutter:
     - assets/themes/
     # The reader's paper sounds (tool/gen_page_sounds.py).
     - assets/sounds/
+    # Licenses Flutter does not find by itself, shown in Settings
+    # (assets/licenses/README.md); the fonts' come from assets/fonts/.
+    - assets/licenses/
+    - assets/licenses/pdfium/
+    - assets/fonts/OFL.txt
+    - assets/fonts/Inter-OFL.txt
+    - assets/fonts/Literata-OFL.txt
+    - assets/fonts/AtkinsonHyperlegible-OFL.txt
   # The faces the built-in themes name (assets/fonts/README.md).
   fonts:
     - family: Noto Sans

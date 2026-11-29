@@ -93,3 +93,9 @@ Feature: Settings
     Then the screen is {'light'}
     When I play the episode
     Then the player is {'dark'}
+
+  Scenario: The licenses of what the app is built with
+    When I open Settings
+    Then I see {'Free software under the GNU GPL, version 3 or later.'}
+    When I open the open source licenses
+    Then the licenses page is for {'Lighthouse'}
