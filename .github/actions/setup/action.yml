@@ -8,6 +8,12 @@ inputs:
   linux:
     description: The Linux desktop toolchain, libmpv and Xvfb (Linux app builds and tests).
     default: 'false'
+  native:
+    description: >-
+      Only what the Dart packages' build hooks compile with (a C compiler,
+      pkg-config, GTK 3 with X11 and Xi): `flutter test` runs them too, for
+      the host. Implied by linux.
+    default: 'false'
   chrome:
     description: Chrome for Testing and its chromedriver (the web tests).
     default: 'false'
@@ -32,6 +38,16 @@ runs:
         --add-host=host.docker.internal:host-gateway
         -v "$GITHUB_WORKSPACE/lighthouse/fixtures/media:/media:ro"
         jellyfin/jellyfin:12.4
+
+    # cnativeapi (a transitive dependency) builds C against GTK, X11 and Xi
+    # in its hook, even for unit tests; libgtk-3-dev brings the X11 and Xi
+    # headers.
+    - name: System packages (build hooks)
+      if: inputs.native == 'true' && inputs.linux != 'true'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends clang pkg-config libgtk-3-dev
 
     - name: System packages
       if: inputs.linux == 'true'
