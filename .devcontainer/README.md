@@ -130,6 +130,23 @@ volume, under `~/.claude/skills/`:
   Fixes are applied only when asked ("review and fix"). Commits are in
   each skill's `SOURCE.txt`.
 
+## GitHub CLI
+
+`gh` comes with the image (CI runs, releases, pull requests). Git itself
+goes over ssh with the host's forwarded agent; `gh` talks to GitHub's API,
+which takes a token, not an ssh key, so it needs a login of its own:
+
+```sh
+gh auth login --hostname github.com --git-protocol ssh --web --insecure-storage
+```
+
+`--insecure-storage` keeps the token in `~/.config/gh/hosts.yml` (readable
+by dev only), in the `gh-config` volume, so it survives **Rebuild
+Container**. Without it the token goes to the container's keyring, which a
+rebuild empties (see "Keyring"). To sign out for good: `gh auth logout`, or
+`docker volume rm jellyfin-dev_gh-config`; revoke it on GitHub under
+Settings → Applications.
+
 ## Android
 
 The image has what `flutter build apk` needs: Java 17, the Android SDK in

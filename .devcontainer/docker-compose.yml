@@ -41,6 +41,8 @@ services:
       - android-home:/home/dev/.android
       # Claude Code: login, settings and session history survive rebuilds.
       - claude-config:/home/dev/.claude
+      # GitHub CLI: the `gh auth login` survives rebuilds.
+      - gh-config:/home/dev/.config/gh
       # Display and audio sockets from the host, so the app window opens
       # on your screen and sound plays on your speakers.
       #   X11:                /tmp/.X11-unix
@@ -126,5 +128,6 @@ volumes:
   gradle-cache:
   android-home:
   claude-config:
+  gh-config:
   jellyfin-config:
   jellyfin-cache:

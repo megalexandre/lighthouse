@@ -197,6 +197,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         # AppImage packing (lighthouse/tool/build_appimage.sh):
         # appimagetool calls `file`
         file \
+        # GitHub from the terminal: CI runs, releases, pull requests (the
+        # login is kept in the gh-config volume, see README.md)
+        gh \
         # Runs the validators of the security-audit Claude Code skill
         # (installed in ~/.claude/skills, see .devcontainer/README.md)
         nodejs
@@ -232,7 +235,8 @@ RUN userdel --remove ubuntu \
     # Mount points for the named volumes in docker-compose.yml. A new volume
     # copies the owner of the folder it mounts over; without these folders
     # it would be owned by root and dev could not write to it.
-    && install -d -o dev -g dev /home/dev/.pub-cache /home/dev/.gradle /home/dev/.claude /home/dev/.android
+    && install -d -o dev -g dev /home/dev/.pub-cache /home/dev/.gradle /home/dev/.claude /home/dev/.android \
+        /home/dev/.config /home/dev/.config/gh
 
 # --- Flutter SDK ------------------------------------------------------------
 # Copied from stage 1, owned by dev in the same step. Why it matters: each
