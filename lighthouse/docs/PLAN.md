@@ -846,8 +846,17 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     se o da página não responde, a tela de conexão abre com o endereço dele preenchido. "Trocar servidor" volta
     à tela de conexão; ao recarregar a página, o app volta ao servidor dela. Só existe no web: no desktop e no
     Android nenhuma página serve o app (limite real da plataforma).
-  - Falta: um teste que instala o plugin
-    no servidor de teste e abre o app por `/Lighthouse/`; o repositório de plugins (`manifest.json` publicado,
+  - `tool/plugin_test.sh` (último passo do `tool/check.sh`, sozinho): instala o plugin no servidor de teste como
+    um administrador, de um repositório de plugins servido daqui (`manifest.json` + zip), e reinicia. Confere a
+    lista de plugins (Active), o que `/Lighthouse/` serve (redirecionamento, base href, a `<meta>`, `no-cache`,
+    `application/wasm`, 304, 206, HEAD, 404, `../`), e que o web client e a API do servidor seguem respondendo. Depois
+    o mesmo sob a base URL `/System`, e volta à raiz (também se falhar). Base URL vale no reinício, mas redireciona
+    na hora tudo o que está fora dela: só `/System` deixa o `POST /System/Restart` dentro dela. Cada execução instala
+    a versão seguinte à instalada (a DLL leva a mesma versão: é a que o servidor mostra), então a segunda já
+    testa a atualização. No CI o servidor baixa de `host.docker.internal`.
+  - O teste achou: com `BasePlugin` sem configuração, o 12.4 não grava o caminho da DLL, e a lista de plugins do
+    painel, desinstalar e atualizar davam 500 (`CanUninstall`). O plugin é `BasePlugin<BasePluginConfiguration>`.
+  - Falta: o repositório de plugins (`manifest.json` publicado,
     por exemplo nos releases do GitHub); as licenças de terceiros numa tela do app e o fonte das bibliotecas
     GPL empacotadas (libmpv, ffmpeg) em cada release.
 - **Plataforma:** o que o web não faz, por limite real: janela flutuante, temas numa pasta, log em arquivo.

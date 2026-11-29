@@ -116,6 +116,7 @@ with no internet.
 
 ```sh
 tool/build_plugin.sh   # → build/Lighthouse-<version>-jellyfin-plugin.zip (needs dotnet)
+tool/plugin_test.sh    # installs it on the test server from a repository, and checks it
 ```
 
 A server plugin (`plugin/`, C#) that serves the web app from Jellyfin
@@ -125,6 +126,13 @@ The zip is what Jellyfin installs: the DLL, `meta.json`, `LICENSE` and
 `web/`. By hand, unzip it into `<config>/plugins/Lighthouse_<version>/`
 and restart the server. Built for 12.4 (`targetAbi`); the script prints
 the MD5 a plugin repository's manifest lists.
+
+`tool/plugin_test.sh` (the last step of `tool/check.sh`) installs it the
+way an admin does: from a plugin repository it serves from here, then a
+restart. It checks the plugin list, what `/Lighthouse/` serves, that the
+server's own web client and API still answer, and all of it again under
+a base URL. Each run installs the next version, so the second run on a
+server checks an update too.
 
 What a browser does not have, the web app leaves out: a floating window,
 themes in a folder, a log file (it logs to the browser's console). See

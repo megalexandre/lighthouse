@@ -78,6 +78,7 @@ Run commands from `lighthouse/`.
 | Release AppImage | `tool/build_appimage.sh` |
 | Release web zip | `tool/build_web.sh [--base-href /path/]` |
 | Jellyfin plugin zip (serves the web app) | `tool/build_plugin.sh` |
+| The plugin end to end on the test server (installs, restarts it) | `tool/plugin_test.sh` |
 
 A piece of work is done only when `tool/check.sh` is green. It runs the integration tests in one
 app run (an entry file it makes and removes), which takes a third less time than one app per file;

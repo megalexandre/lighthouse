@@ -16,6 +16,9 @@ jobs:
         working-directory: lighthouse
     env:
       JELLYFIN_TEST_URL: http://localhost:8096
+      # Where the test server downloads the plugin from (tool/plugin_test.sh
+      # serves a plugin repository on this runner).
+      JELLYFIN_TEST_CALLBACK_HOST: host.docker.internal
     steps:
       - uses: actions/checkout@v4
 
@@ -25,6 +28,7 @@ jobs:
         run: >
           docker run -d --name jellyfin-test -p 8096:8096
           --tmpfs /config --tmpfs /cache
+          --add-host=host.docker.internal:host-gateway
           -v "$PWD/fixtures/media:/media:ro"
           jellyfin/jellyfin:12.4
 

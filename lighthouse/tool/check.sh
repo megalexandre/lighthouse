@@ -96,4 +96,9 @@ xvfb-run -a flutter test "$all" -d linux
 step "Integration tests (web, Chrome)"
 tool/web_test.sh
 
+step "Jellyfin plugin, end to end (test server)"
+# Last and alone: it restarts the test server three times and puts it
+# under a base URL for a while, which every other server test would trip on.
+tool/plugin_test.sh
+
 step "OK"

@@ -17,8 +17,10 @@ command -v dotnet >/dev/null || {
 }
 
 version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
-# Jellyfin compares plugin versions as System.Version: four parts.
-plugin_version=$version.0
+# Jellyfin compares plugin versions as System.Version: four parts. The
+# DLL's version is the one the server shows once it loads it, so it must
+# be the one a repository lists; tool/plugin_test.sh sets its own.
+plugin_version=${LIGHTHOUSE_PLUGIN_VERSION:-$version.0}
 # The server version the plugin is built against (plugin/*.csproj); older
 # servers will not load it.
 target_abi=12.4.0.0
