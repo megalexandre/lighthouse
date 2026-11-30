@@ -40,7 +40,7 @@ void main() {
     return painter(tester).shouldRepaint(before);
   }
 
-  testWidgets('loading, the arc goes round, and says so', (tester) async {
+  testWidgets('loading, the beam goes round, and says so', (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(app(const LoadingRing()));
     expect(await moves(tester), isTrue);
@@ -48,7 +48,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('with animations off, the arc stands still', (tester) async {
+  testWidgets('with animations off, the beam stands still', (tester) async {
     await tester.pumpWidget(app(const LoadingRing(), still: true));
     expect(await moves(tester), isFalse);
   });
