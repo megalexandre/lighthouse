@@ -63,17 +63,13 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(
-      String title,
-      bool success, [
-      List<String>? tags,
-    ]) async {
+    Future<void> afterEach(String title, bool success,
+        [List<String>? tags]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
-    testWidgets('''An album plays through with the screen off''', (
-      tester,
-    ) async {
+    testWidgets('''An album plays through with the screen off''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''An album plays through with the screen off''');
@@ -97,9 +93,8 @@ void main() {
         );
       }
     });
-    testWidgets('''After the last song the notification goes''', (
-      tester,
-    ) async {
+    testWidgets('''After the last song the notification goes''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''After the last song the notification goes''');
@@ -139,12 +134,14 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''The notification changes songs''', success);
+        await afterEach(
+          '''The notification changes songs''',
+          success,
+        );
       }
     });
-    testWidgets('''Previous restarts a song that is under way''', (
-      tester,
-    ) async {
+    testWidgets('''Previous restarts a song that is under way''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''Previous restarts a song that is under way''');
@@ -181,45 +178,44 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''The notification pauses and plays''', success);
+        await afterEach(
+          '''The notification pauses and plays''',
+          success,
+        );
       }
     });
     testWidgets(
-      '''Dismissing the notification pauses; it comes back with the music''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''Dismissing the notification pauses; it comes back with the music''',
-          );
-          await bddSetUp(tester);
-          await iPlay(tester, 'album-1');
-          await iDismissTheNotification(tester);
-          await itIsPaused(tester);
-          await thereIsNoNotification(tester);
-          await otherAppsCanPlay(tester);
-          await iTapTheButton(tester, 'play/pause');
-          await itIsPlaying(tester);
-          await theNotificationShows(tester, 'Track 1');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''Dismissing the notification pauses; it comes back with the music''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''Leaving the player takes the notification with it''', (
-      tester,
-    ) async {
+        '''Dismissing the notification pauses; it comes back with the music''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''Leaving the player takes the notification with it''',
+            '''Dismissing the notification pauses; it comes back with the music''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'album-1');
+        await iDismissTheNotification(tester);
+        await itIsPaused(tester);
+        await thereIsNoNotification(tester);
+        await otherAppsCanPlay(tester);
+        await iTapTheButton(tester, 'play/pause');
+        await itIsPlaying(tester);
+        await theNotificationShows(tester, 'Track 1');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Dismissing the notification pauses; it comes back with the music''',
+          success,
         );
+      }
+    });
+    testWidgets('''Leaving the player takes the notification with it''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Leaving the player takes the notification with it''');
         await bddSetUp(tester);
         await iPlay(tester, 'album-1');
         await iUseThePhonesBack(tester);
@@ -236,14 +232,12 @@ void main() {
         );
       }
     });
-    testWidgets('''A song that cannot be reached can be tried again''', (
-      tester,
-    ) async {
+    testWidgets('''A song that cannot be reached can be tried again''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A song that cannot be reached can be tried again''',
-        );
+            '''A song that cannot be reached can be tried again''');
         await bddSetUp(tester);
         await iPlay(tester, 'album-1');
         await theNextSongCannotBeReached(tester);
@@ -274,12 +268,14 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''Video has no notification''', success);
+        await afterEach(
+          '''Video has no notification''',
+          success,
+        );
       }
     });
-    testWidgets('''A call pauses the music, which goes on after it''', (
-      tester,
-    ) async {
+    testWidgets('''A call pauses the music, which goes on after it''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''A call pauses the music, which goes on after it''');
@@ -299,9 +295,8 @@ void main() {
         );
       }
     });
-    testWidgets('''Music paused by hand during a call stays paused''', (
-      tester,
-    ) async {
+    testWidgets('''Music paused by hand during a call stays paused''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''Music paused by hand during a call stays paused''');
@@ -321,9 +316,8 @@ void main() {
         );
       }
     });
-    testWidgets('''Music that was paused stays so after a call''', (
-      tester,
-    ) async {
+    testWidgets('''Music that was paused stays so after a call''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''Music that was paused stays so after a call''');
@@ -343,9 +337,8 @@ void main() {
         );
       }
     });
-    testWidgets('''Another app's music stops this one for good''', (
-      tester,
-    ) async {
+    testWidgets('''Another app's music stops this one for good''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''Another app's music stops this one for good''');
@@ -377,7 +370,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''Unplugging the headphones pauses''', success);
+        await afterEach(
+          '''Unplugging the headphones pauses''',
+          success,
+        );
       }
     });
     testWidgets('''During a call nothing starts playing''', (tester) async {
@@ -392,34 +388,34 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''During a call nothing starts playing''', success);
+        await afterEach(
+          '''During a call nothing starts playing''',
+          success,
+        );
       }
     });
-    testWidgets(
-      '''A video paused by a call does not play in the background''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A video paused by a call does not play in the background''',
-          );
-          await bddSetUp(tester);
-          await iPlay(tester, 'movie-1');
-          await aCallComesIn(tester);
-          await theScreenGoesOff(tester);
-          await theCallEnds(tester);
-          await itIsPaused(tester);
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A video paused by a call does not play in the background''',
-            success,
-          );
-        }
-      },
-    );
+    testWidgets('''A video paused by a call does not play in the background''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A video paused by a call does not play in the background''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'movie-1');
+        await aCallComesIn(tester);
+        await theScreenGoesOff(tester);
+        await theCallEnds(tester);
+        await itIsPaused(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A video paused by a call does not play in the background''',
+          success,
+        );
+      }
+    });
     testWidgets('''The next episode keeps the sound''', (tester) async {
       var success = true;
       try {
@@ -434,36 +430,36 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''The next episode keeps the sound''', success);
+        await afterEach(
+          '''The next episode keeps the sound''',
+          success,
+        );
       }
     });
-    testWidgets(
-      '''A video plays sideways and full screen, until it is left''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A video plays sideways and full screen, until it is left''',
-          );
-          await bddSetUp(tester);
-          await iPlay(tester, 'movie-1');
-          await thePhoneIsHeldSideways(tester);
-          await thePlayerIsFullScreen(tester);
-          await iUseThePhonesBack(tester);
-          await thePlayerIsClosed(tester);
-          await thePhoneTurnsFreely(tester);
-          await theWindowIsNotFullScreen(tester);
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A video plays sideways and full screen, until it is left''',
-            success,
-          );
-        }
-      },
-    );
+    testWidgets('''A video plays sideways and full screen, until it is left''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A video plays sideways and full screen, until it is left''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'movie-1');
+        await thePhoneIsHeldSideways(tester);
+        await thePlayerIsFullScreen(tester);
+        await iUseThePhonesBack(tester);
+        await thePlayerIsClosed(tester);
+        await thePhoneTurnsFreely(tester);
+        await theWindowIsNotFullScreen(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A video plays sideways and full screen, until it is left''',
+          success,
+        );
+      }
+    });
     testWidgets('''The next episode stays sideways''', (tester) async {
       var success = true;
       try {
@@ -478,7 +474,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''The next episode stays sideways''', success);
+        await afterEach(
+          '''The next episode stays sideways''',
+          success,
+        );
       }
     });
     testWidgets('''Music leaves the phone as it is held''', (tester) async {
@@ -493,7 +492,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''Music leaves the phone as it is held''', success);
+        await afterEach(
+          '''Music leaves the phone as it is held''',
+          success,
+        );
       }
     });
   });

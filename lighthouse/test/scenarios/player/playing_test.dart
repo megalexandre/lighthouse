@@ -57,11 +57,8 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(
-      String title,
-      bool success, [
-      List<String>? tags,
-    ]) async {
+    Future<void> afterEach(String title, bool success,
+        [List<String>? tags]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
@@ -105,9 +102,8 @@ void main() {
         );
       }
     });
-    testWidgets('''Back saves the place and returns to the page''', (
-      tester,
-    ) async {
+    testWidgets('''Back saves the place and returns to the page''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''Back saves the place and returns to the page''');
@@ -141,7 +137,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''Esc leaves too''', success);
+        await afterEach(
+          '''Esc leaves too''',
+          success,
+        );
       }
     });
     testWidgets('''The button and Space pause and play''', (tester) async {
@@ -162,17 +161,18 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''The button and Space pause and play''', success);
+        await afterEach(
+          '''The button and Space pause and play''',
+          success,
+        );
       }
     });
-    testWidgets('''The arrows seek 10 seconds, never before the start''', (
-      tester,
-    ) async {
+    testWidgets('''The arrows seek 10 seconds, never before the start''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''The arrows seek 10 seconds, never before the start''',
-        );
+            '''The arrows seek 10 seconds, never before the start''');
         await bddSetUp(tester);
         await iPlay(tester, 'movie-1');
         await iPress(tester, 'Right');
@@ -191,14 +191,12 @@ void main() {
         );
       }
     });
-    testWidgets('''The controls hide while playing, and stay while paused''', (
-      tester,
-    ) async {
+    testWidgets('''The controls hide while playing, and stay while paused''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''The controls hide while playing, and stay while paused''',
-        );
+            '''The controls hide while playing, and stay while paused''');
         await bddSetUp(tester);
         await iPlay(tester, 'movie-1');
         await theControlsAreShown(tester);
@@ -218,30 +216,27 @@ void main() {
         );
       }
     });
-    testWidgets(
-      '''Played to the end, the player closes and the server knows''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''Played to the end, the player closes and the server knows''',
-          );
-          await bddSetUp(tester);
-          await iPlay(tester, 'movie-1');
-          await itPlaysToItsEnd(tester);
-          await thePlayerIsClosed(tester);
-          await theServerIsToldStoppedAtSeconds(tester, 'movie-1', 600);
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''Played to the end, the player closes and the server knows''',
-            success,
-          );
-        }
-      },
-    );
+    testWidgets('''Played to the end, the player closes and the server knows''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Played to the end, the player closes and the server knows''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'movie-1');
+        await itPlaysToItsEnd(tester);
+        await thePlayerIsClosed(tester);
+        await theServerIsToldStoppedAtSeconds(tester, 'movie-1', 600);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Played to the end, the player closes and the server knows''',
+          success,
+        );
+      }
+    });
     testWidgets('''What cannot be played says why''', (tester) async {
       var success = true;
       try {
@@ -257,17 +252,18 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''What cannot be played says why''', success);
+        await afterEach(
+          '''What cannot be played says why''',
+          success,
+        );
       }
     });
-    testWidgets('''A stream the server cannot give can be asked for again''', (
-      tester,
-    ) async {
+    testWidgets('''A stream the server cannot give can be asked for again''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A stream the server cannot give can be asked for again''',
-        );
+            '''A stream the server cannot give can be asked for again''');
         await bddSetUp(tester);
         await theServerStopsAnswering(tester);
         await iPlay(tester, 'movie-1');
@@ -297,7 +293,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''Marking as watched tells the server''', success);
+        await afterEach(
+          '''Marking as watched tells the server''',
+          success,
+        );
       }
     });
     testWidgets('''Series have no Play button''', (tester) async {
@@ -311,7 +310,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''Series have no Play button''', success);
+        await afterEach(
+          '''Series have no Play button''',
+          success,
+        );
       }
     });
   });

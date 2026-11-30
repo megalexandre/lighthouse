@@ -46,72 +46,64 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(
-      String title,
-      bool success, [
-      List<String>? tags,
-    ]) async {
+    Future<void> afterEach(String title, bool success,
+        [List<String>? tags]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
     testWidgets(
-      '''A tap hides the controls and another shows them, and neither pauses''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A tap hides the controls and another shows them, and neither pauses''',
-          );
-          await bddSetUp(tester);
-          await iPlay(tester, 'movie-1');
-          await theControlsAreShown(tester);
-          await iTapTheVideo(tester);
-          await theControlsAreHidden(tester);
-          await itIsPlaying(tester);
-          await iTapTheVideo(tester);
-          await theControlsAreShown(tester);
-          await itIsPlaying(tester);
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A tap hides the controls and another shows them, and neither pauses''',
-            success,
-          );
-        }
-      },
-    );
+        '''A tap hides the controls and another shows them, and neither pauses''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A tap hides the controls and another shows them, and neither pauses''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'movie-1');
+        await theControlsAreShown(tester);
+        await iTapTheVideo(tester);
+        await theControlsAreHidden(tester);
+        await itIsPlaying(tester);
+        await iTapTheVideo(tester);
+        await theControlsAreShown(tester);
+        await itIsPlaying(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A tap hides the controls and another shows them, and neither pauses''',
+          success,
+        );
+      }
+    });
     testWidgets(
-      '''A double tap on the right goes on 10 seconds, on the left back''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A double tap on the right goes on 10 seconds, on the left back''',
-          );
-          await bddSetUp(tester);
-          await iPlay(tester, 'movie-1');
-          await secondsHavePlayed(tester, 30);
-          await iDoubletapTheOfTheVideo(tester, 'right');
-          await itIsAtSeconds(tester, 40);
-          await iDoubletapTheOfTheVideo(tester, 'left');
-          await itIsAtSeconds(tester, 30);
-          await itIsPlaying(tester);
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A double tap on the right goes on 10 seconds, on the left back''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''No volume button: the phone has keys for it''', (
-      tester,
-    ) async {
+        '''A double tap on the right goes on 10 seconds, on the left back''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A double tap on the right goes on 10 seconds, on the left back''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'movie-1');
+        await secondsHavePlayed(tester, 30);
+        await iDoubletapTheOfTheVideo(tester, 'right');
+        await itIsAtSeconds(tester, 40);
+        await iDoubletapTheOfTheVideo(tester, 'left');
+        await itIsAtSeconds(tester, 30);
+        await itIsPlaying(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A double tap on the right goes on 10 seconds, on the left back''',
+          success,
+        );
+      }
+    });
+    testWidgets('''No volume button: the phone has keys for it''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''No volume button: the phone has keys for it''');
@@ -128,14 +120,12 @@ void main() {
         );
       }
     });
-    testWidgets('''The seek bar's preview goes when the finger lifts''', (
-      tester,
-    ) async {
+    testWidgets('''The seek bar's preview goes when the finger lifts''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''The seek bar's preview goes when the finger lifts''',
-        );
+            '''The seek bar's preview goes when the finger lifts''');
         await bddSetUp(tester);
         await iPlay(tester, 'movie-1');
         await iSlideAFingerAlongTheSeekBar(tester);
@@ -153,35 +143,33 @@ void main() {
       }
     });
     testWidgets(
-      '''Back goes up the settings panel, closes it, then leaves the player''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''Back goes up the settings panel, closes it, then leaves the player''',
-          );
-          await bddSetUp(tester);
-          await iPlay(tester, 'movie-1');
-          await secondsHavePlayed(tester, 42);
-          await iOpenTheSubtitlesInTheSettingsPanel(tester);
-          await iUseThePhonesBack(tester);
-          await theSettingsPanelShowsItsList(tester);
-          await iUseThePhonesBack(tester);
-          await theSettingsPanelIsClosed(tester);
-          await thePlayerIsStillOpen(tester);
-          await iUseThePhonesBack(tester);
-          await thePlayerIsClosed(tester);
-          await theServerIsToldStoppedAtSeconds(tester, 'movie-1', 42);
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''Back goes up the settings panel, closes it, then leaves the player''',
-            success,
-          );
-        }
-      },
-    );
+        '''Back goes up the settings panel, closes it, then leaves the player''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Back goes up the settings panel, closes it, then leaves the player''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'movie-1');
+        await secondsHavePlayed(tester, 42);
+        await iOpenTheSubtitlesInTheSettingsPanel(tester);
+        await iUseThePhonesBack(tester);
+        await theSettingsPanelShowsItsList(tester);
+        await iUseThePhonesBack(tester);
+        await theSettingsPanelIsClosed(tester);
+        await thePlayerIsStillOpen(tester);
+        await iUseThePhonesBack(tester);
+        await thePlayerIsClosed(tester);
+        await theServerIsToldStoppedAtSeconds(tester, 'movie-1', 42);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Back goes up the settings panel, closes it, then leaves the player''',
+          success,
+        );
+      }
+    });
   });
 }

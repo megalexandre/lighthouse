@@ -41,45 +41,40 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(
-      String title,
-      bool success, [
-      List<String>? tags,
-    ]) async {
+    Future<void> afterEach(String title, bool success,
+        [List<String>? tags]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
     testWidgets(
-      '''Paused a while, the pause screen shows, and playing takes it away''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''Paused a while, the pause screen shows, and playing takes it away''',
-          );
-          await bddSetUp(tester);
-          await iPlay(tester, 'episode-1');
-          await iPress(tester, 'Space');
-          await thereIsNoPauseScreen(tester);
-          await iWait(tester, '6 seconds');
-          await iSeeThePauseScreen(tester);
-          await iSee(tester, 'Test Show');
-          await iSee(tester, 'Episode 1');
-          await theControlsAreHidden(tester);
-          await iPress(tester, 'Space');
-          await thereIsNoPauseScreen(tester);
-          await itIsPlaying(tester);
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''Paused a while, the pause screen shows, and playing takes it away''',
-            success,
-          );
-        }
-      },
-    );
+        '''Paused a while, the pause screen shows, and playing takes it away''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Paused a while, the pause screen shows, and playing takes it away''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'episode-1');
+        await iPress(tester, 'Space');
+        await thereIsNoPauseScreen(tester);
+        await iWait(tester, '6 seconds');
+        await iSeeThePauseScreen(tester);
+        await iSee(tester, 'Test Show');
+        await iSee(tester, 'Episode 1');
+        await theControlsAreHidden(tester);
+        await iPress(tester, 'Space');
+        await thereIsNoPauseScreen(tester);
+        await itIsPlaying(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Paused a while, the pause screen shows, and playing takes it away''',
+          success,
+        );
+      }
+    });
     testWidgets('''It offers the episodes after this one''', (tester) async {
       var success = true;
       try {
@@ -95,17 +90,18 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''It offers the episodes after this one''', success);
+        await afterEach(
+          '''It offers the episodes after this one''',
+          success,
+        );
       }
     });
-    testWidgets('''The last episode of a season offers the next season's''', (
-      tester,
-    ) async {
+    testWidgets('''The last episode of a season offers the next season's''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''The last episode of a season offers the next season's''',
-        );
+            '''The last episode of a season offers the next season's''');
         await bddSetUp(tester);
         await theSeriesHasASecondSeasonWith(tester, 'Episode 4');
         await iPlay(tester, 'episode-3');
@@ -122,14 +118,12 @@ void main() {
         );
       }
     });
-    testWidgets('''A movie with chapter marks offers its next chapters''', (
-      tester,
-    ) async {
+    testWidgets('''A movie with chapter marks offers its next chapters''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A movie with chapter marks offers its next chapters''',
-        );
+            '''A movie with chapter marks offers its next chapters''');
         await bddSetUp(tester);
         await hasAChapterFromMinute(tester, 'movie-1', 'Storm', 5);
         await iPlay(tester, 'movie-1');
@@ -150,9 +144,8 @@ void main() {
         );
       }
     });
-    testWidgets('''Past its last chapter, a movie offers none''', (
-      tester,
-    ) async {
+    testWidgets('''Past its last chapter, a movie offers none''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''Past its last chapter, a movie offers none''');
@@ -175,34 +168,31 @@ void main() {
       }
     });
     testWidgets(
-      '''A movie without chapter marks offers nothing, only its overview''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A movie without chapter marks offers nothing, only its overview''',
-          );
-          await bddSetUp(tester);
-          await iPlay(tester, 'movie-1');
-          await iPress(tester, 'Space');
-          await iWait(tester, '6 seconds');
-          await iSeeThePauseScreen(tester);
-          await iSee(tester, 'A movie made for tests.');
-          await thePauseScreenOffers(tester, '');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A movie without chapter marks offers nothing, only its overview''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''The mouse brings the controls back over it''', (
-      tester,
-    ) async {
+        '''A movie without chapter marks offers nothing, only its overview''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A movie without chapter marks offers nothing, only its overview''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'movie-1');
+        await iPress(tester, 'Space');
+        await iWait(tester, '6 seconds');
+        await iSeeThePauseScreen(tester);
+        await iSee(tester, 'A movie made for tests.');
+        await thePauseScreenOffers(tester, '');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A movie without chapter marks offers nothing, only its overview''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The mouse brings the controls back over it''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''The mouse brings the controls back over it''');
