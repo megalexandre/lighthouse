@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../widgets/focus_ring.dart';
+import '../../../../widgets/player_glyph.dart';
 
 /// A round icon button over the video (the design system's ControlButton):
 /// 44 px, the icon in `osd-ink`; hover `osd-hover`; focus the ring in
@@ -20,7 +21,7 @@ class ControlButton extends StatelessWidget {
     this.iconSize = 24,
   });
 
-  final IconData icon;
+  final PlayerGlyph icon;
 
   /// What it does ("Subtitles"), for the tooltip and screen readers.
   final String label;
@@ -46,7 +47,7 @@ class ControlButton extends StatelessWidget {
             : context.l10n.withShortcut(label, shortcut!),
         onPressed: onPressed,
         iconSize: iconSize,
-        icon: Icon(icon),
+        icon: GlyphIcon(icon),
         style: ButtonStyle(
           fixedSize: WidgetStatePropertyAll(Size.square(size)),
           minimumSize: WidgetStatePropertyAll(Size.square(size)),
@@ -85,7 +86,7 @@ class CenterSeekButton extends StatelessWidget {
     required this.onPressed,
   });
 
-  final IconData icon;
+  final PlayerGlyph icon;
   final String label;
   final String shortcut;
   final VoidCallback onPressed;
@@ -101,7 +102,7 @@ class CenterSeekButton extends StatelessWidget {
         tooltip: context.l10n.withShortcut(label, shortcut),
         onPressed: onPressed,
         iconSize: 32,
-        icon: Icon(icon),
+        icon: GlyphIcon(icon),
         style: ButtonStyle(
           fixedSize: const WidgetStatePropertyAll(Size.square(56)),
           shape: WidgetStatePropertyAll(
@@ -122,8 +123,9 @@ class CenterSeekButton extends StatelessWidget {
   }
 }
 
-/// The big play button in the middle of a paused video: a 72 px disc in
-/// `osd-accent`.
+/// The big play button in the middle of a paused video: an 80 px disc of
+/// `osd-surface`, see-through so the picture shows, that turns
+/// `osd-accent` under the mouse.
 class CenterPlayButton extends StatelessWidget {
   const CenterPlayButton({super.key, required this.onPressed});
 
@@ -143,19 +145,28 @@ class CenterPlayButton extends StatelessWidget {
         ),
         onPressed: onPressed,
         iconSize: 40,
-        icon: const Icon(Icons.play_arrow),
+        icon: const GlyphIcon(PlayerGlyph.play),
         style: ButtonStyle(
-          fixedSize: const WidgetStatePropertyAll(Size.square(72)),
+          fixedSize: const WidgetStatePropertyAll(Size.square(80)),
           shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(borderRadius: pill),
           ),
-          foregroundColor: WidgetStatePropertyAll(tokens.osdAccentInk),
-          backgroundColor: WidgetStatePropertyAll(tokens.osdAccent),
-          overlayColor: WidgetStatePropertyAll(
-            tokens.osdAccentInk.withValues(alpha: 0.08),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => _lit(states) ? tokens.osdAccentInk : tokens.osdInk,
           ),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => _lit(states)
+                ? tokens.osdAccent
+                : tokens.osdSurface.withValues(alpha: 0.6),
+          ),
+          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         ),
       ),
     );
   }
 }
+
+bool _lit(Set<WidgetState> states) =>
+    states.contains(WidgetState.hovered) ||
+    states.contains(WidgetState.focused) ||
+    states.contains(WidgetState.pressed);

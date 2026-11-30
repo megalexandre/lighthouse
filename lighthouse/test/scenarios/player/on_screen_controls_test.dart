@@ -34,9 +34,14 @@ import './step/is_playing.dart';
 import './step/the_player_is_closed.dart';
 import './step/i_do_not_see_the_big_play_button.dart';
 import './step/it_is_playing.dart';
+import './step/i_see_the_big_play_button.dart';
 import './step/there_is_no_button.dart';
+import './step/the_app_runs_on_a.dart';
 import './step/i_see_the_button.dart';
 import './step/it_is_paused.dart';
+import './step/the_position_reads.dart';
+import './step/the_time_left_reads.dart';
+import './step/the_movie_plays_as_a_transcode.dart';
 import './step/the_subtitles_are_lifted_above_the_controls.dart';
 import './step/i_wait.dart';
 import './step/the_subtitles_are_at_the_bottom.dart';
@@ -60,42 +65,49 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
     testWidgets(
-        '''The seek bar names the chapter under the mouse, and a click seeks there''',
-        (tester) async {
+      '''The seek bar names the chapter under the mouse, and a click seeks there''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''The seek bar names the chapter under the mouse, and a click seeks there''',
+          );
+          await bddSetUp(tester);
+          await hasAChapterFromMinute(tester, 'movie-1', 'Storm', 5);
+          await iPlay(tester, 'movie-1');
+          await iHoverThreeQuartersAlongTheSeekBar(tester);
+          await iSee(tester, '7:30');
+          await iSee(tester, 'Storm');
+          await iClickThere(tester);
+          await itIsAtSeconds(tester, 450);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''The seek bar names the chapter under the mouse, and a click seeks there''',
+            success,
+          );
+        }
+      },
+    );
+    testWidgets('''Dragging the seek bar seeks once, where it is let go''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''The seek bar names the chapter under the mouse, and a click seeks there''');
-        await bddSetUp(tester);
-        await hasAChapterFromMinute(tester, 'movie-1', 'Storm', 5);
-        await iPlay(tester, 'movie-1');
-        await iHoverThreeQuartersAlongTheSeekBar(tester);
-        await iSee(tester, '7:30');
-        await iSee(tester, 'Storm');
-        await iClickThere(tester);
-        await itIsAtSeconds(tester, 450);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''The seek bar names the chapter under the mouse, and a click seeks there''',
-          success,
+          '''Dragging the seek bar seeks once, where it is let go''',
         );
-      }
-    });
-    testWidgets('''Dragging the seek bar seeks once, where it is let go''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''Dragging the seek bar seeks once, where it is let go''');
         await bddSetUp(tester);
         await iPlay(tester, 'movie-1');
         await iDragTheSeekBarFromAQuarterToHalfway(tester);
@@ -111,27 +123,29 @@ void main() {
       }
     });
     testWidgets(
-        '''The seek bar shows the picture of the moment under the mouse''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''The seek bar shows the picture of the moment under the mouse''');
-        await bddSetUp(tester);
-        await hasTrickplayPictures(tester, 'movie-1');
-        await iPlay(tester, 'movie-1');
-        await iHoverThreeQuartersAlongTheSeekBar(tester);
-        await iSeeThePictureOfThatMoment(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''The seek bar shows the picture of the moment under the mouse''',
-          success,
-        );
-      }
-    });
+      '''The seek bar shows the picture of the moment under the mouse''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''The seek bar shows the picture of the moment under the mouse''',
+          );
+          await bddSetUp(tester);
+          await hasTrickplayPictures(tester, 'movie-1');
+          await iPlay(tester, 'movie-1');
+          await iHoverThreeQuartersAlongTheSeekBar(tester);
+          await iSeeThePictureOfThatMoment(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''The seek bar shows the picture of the moment under the mouse''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets('''Dragging the volume all the way down''', (tester) async {
       var success = true;
       try {
@@ -144,18 +158,17 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''Dragging the volume all the way down''',
-          success,
-        );
+        await afterEach('''Dragging the volume all the way down''', success);
       }
     });
-    testWidgets('''The player shows the resolution, <badge> (2160, '4K')''',
-        (tester) async {
+    testWidgets('''The player shows the resolution, <badge> (2160, '4K')''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''The player shows the resolution, <badge> (2160, '4K')''');
+          '''The player shows the resolution, <badge> (2160, '4K')''',
+        );
         await bddSetUp(tester);
         await theVideoIsPixelsHigh(tester, 2160);
         await iPlay(tester, 'movie-1');
@@ -170,32 +183,37 @@ void main() {
         );
       }
     });
-    testWidgets('''The player shows the resolution, <badge> (1080, '1080P')''',
-        (tester) async {
+    testWidgets(
+      '''The player shows the resolution, <badge> (1080, '1080P')''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''The player shows the resolution, <badge> (1080, '1080P')''',
+          );
+          await bddSetUp(tester);
+          await theVideoIsPixelsHigh(tester, 1080);
+          await iPlay(tester, 'movie-1');
+          await thePlayerShowsTheBadge(tester, '1080P');
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''The player shows the resolution, <badge> (1080, '1080P')''',
+            success,
+          );
+        }
+      },
+    );
+    testWidgets('''The player shows the resolution, <badge> (720, '720P')''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''The player shows the resolution, <badge> (1080, '1080P')''');
-        await bddSetUp(tester);
-        await theVideoIsPixelsHigh(tester, 1080);
-        await iPlay(tester, 'movie-1');
-        await thePlayerShowsTheBadge(tester, '1080P');
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''The player shows the resolution, <badge> (1080, '1080P')''',
-          success,
+          '''The player shows the resolution, <badge> (720, '720P')''',
         );
-      }
-    });
-    testWidgets('''The player shows the resolution, <badge> (720, '720P')''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''The player shows the resolution, <badge> (720, '720P')''');
         await bddSetUp(tester);
         await theVideoIsPixelsHigh(tester, 720);
         await iPlay(tester, 'movie-1');
@@ -210,8 +228,9 @@ void main() {
         );
       }
     });
-    testWidgets('''The buttons skip 10 seconds back and forth''',
-        (tester) async {
+    testWidgets('''The buttons skip 10 seconds back and forth''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''The buttons skip 10 seconds back and forth''');
@@ -247,62 +266,64 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''The speed, from the settings panel''',
-          success,
-        );
-      }
-    });
-    testWidgets('''The subtitles in the settings panel, and back to its list''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''The subtitles in the settings panel, and back to its list''');
-        await bddSetUp(tester);
-        await iPlay(tester, 'movie-1');
-        await iOpenTheSubtitlesInTheSettingsPanel(tester);
-        await iSee(tester, 'Off');
-        await iGoBackInTheSettingsPanel(tester);
-        await theSettingsPanelShowsItsList(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''The subtitles in the settings panel, and back to its list''',
-          success,
-        );
+        await afterEach('''The speed, from the settings panel''', success);
       }
     });
     testWidgets(
-        '''Esc closes the settings panel a level at a time, then leaves''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''Esc closes the settings panel a level at a time, then leaves''');
-        await bddSetUp(tester);
-        await iPlay(tester, 'movie-1');
-        await iTapTheButton(tester, 'settings');
-        await iOpenTheSpeedList(tester);
-        await iPress(tester, 'Esc');
-        await theSettingsPanelShowsItsList(tester);
-        await iPress(tester, 'Esc');
-        await theSettingsPanelIsClosed(tester);
-        await isPlaying(tester, 'movie-1');
-        await iPress(tester, 'Esc');
-        await thePlayerIsClosed(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''Esc closes the settings panel a level at a time, then leaves''',
-          success,
-        );
-      }
-    });
+      '''The subtitles in the settings panel, and back to its list''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''The subtitles in the settings panel, and back to its list''',
+          );
+          await bddSetUp(tester);
+          await iPlay(tester, 'movie-1');
+          await iOpenTheSubtitlesInTheSettingsPanel(tester);
+          await iSee(tester, 'Off');
+          await iGoBackInTheSettingsPanel(tester);
+          await theSettingsPanelShowsItsList(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''The subtitles in the settings panel, and back to its list''',
+            success,
+          );
+        }
+      },
+    );
+    testWidgets(
+      '''Esc closes the settings panel a level at a time, then leaves''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''Esc closes the settings panel a level at a time, then leaves''',
+          );
+          await bddSetUp(tester);
+          await iPlay(tester, 'movie-1');
+          await iTapTheButton(tester, 'settings');
+          await iOpenTheSpeedList(tester);
+          await iPress(tester, 'Esc');
+          await theSettingsPanelShowsItsList(tester);
+          await iPress(tester, 'Esc');
+          await theSettingsPanelIsClosed(tester);
+          await isPlaying(tester, 'movie-1');
+          await iPress(tester, 'Esc');
+          await thePlayerIsClosed(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''Esc closes the settings panel a level at a time, then leaves''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets('''Paused, a big play button plays''', (tester) async {
       var success = true;
       try {
@@ -318,41 +339,131 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''Paused, a big play button plays''',
-          success,
-        );
+        await afterEach('''Paused, a big play button plays''', success);
       }
     });
-    testWidgets('''Paused, the middle skips 10 seconds back and on''',
-        (tester) async {
+    testWidgets(
+      '''With a mouse, paused, the middle has only the big play button''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''With a mouse, paused, the middle has only the big play button''',
+          );
+          await bddSetUp(tester);
+          await iPlay(tester, 'movie-1');
+          await iPress(tester, 'Space');
+          await iSeeTheBigPlayButton(tester);
+          await thereIsNoButton(tester, 'middle -10 s');
+          await thereIsNoButton(tester, 'middle +10 s');
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''With a mouse, paused, the middle has only the big play button''',
+            success,
+          );
+        }
+      },
+    );
+    testWidgets(
+      '''On touch, paused, the middle skips 10 seconds back and on''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''On touch, paused, the middle skips 10 seconds back and on''',
+          );
+          await bddSetUp(tester);
+          await theAppRunsOnA(tester, 'phone on its side');
+          await iPlay(tester, 'movie-1');
+          await secondsHavePlayed(tester, 30);
+          await thereIsNoButton(tester, 'middle +10 s');
+          await iPress(tester, 'Space');
+          await iSeeTheButton(tester, 'middle -10 s');
+          await iSeeTheButton(tester, 'middle +10 s');
+          await iTapTheButton(tester, 'middle -10 s');
+          await itIsAtSeconds(tester, 20);
+          await itIsPaused(tester);
+          await iTapTheButton(tester, 'middle +10 s');
+          await itIsAtSeconds(tester, 30);
+          await iTapTheButton(tester, 'big play');
+          await thereIsNoButton(tester, 'middle -10 s');
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''On touch, paused, the middle skips 10 seconds back and on''',
+            success,
+          );
+        }
+      },
+    );
+    testWidgets(
+      '''The time played and the time left, at the seek bar's ends''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''The time played and the time left, at the seek bar's ends''',
+          );
+          await bddSetUp(tester);
+          await iPlay(tester, 'movie-1');
+          await secondsHavePlayed(tester, 30);
+          await thePositionReads(tester, '0:30');
+          await theTimeLeftReads(tester, '−9:30');
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''The time played and the time left, at the seek bar's ends''',
+            success,
+          );
+        }
+      },
+    );
+    testWidgets('''The settings panel tells a transcode''', (tester) async {
       var success = true;
       try {
-        await beforeEach('''Paused, the middle skips 10 seconds back and on''');
+        await beforeEach('''The settings panel tells a transcode''');
         await bddSetUp(tester);
+        await theMoviePlaysAsATranscode(tester);
         await iPlay(tester, 'movie-1');
-        await secondsHavePlayed(tester, 30);
-        await thereIsNoButton(tester, 'middle +10 s');
-        await iPress(tester, 'Space');
-        await iSeeTheButton(tester, 'middle -10 s');
-        await iSeeTheButton(tester, 'middle +10 s');
-        await iTapTheButton(tester, 'middle -10 s');
-        await itIsAtSeconds(tester, 20);
-        await itIsPaused(tester);
-        await iTapTheButton(tester, 'middle +10 s');
-        await itIsAtSeconds(tester, 30);
-        await iTapTheButton(tester, 'big play');
-        await thereIsNoButton(tester, 'middle -10 s');
+        await iTapTheButton(tester, 'settings');
+        await iSee(tester, 'Transcoding');
       } catch (_) {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''Paused, the middle skips 10 seconds back and on''',
-          success,
-        );
+        await afterEach('''The settings panel tells a transcode''', success);
       }
     });
+    testWidgets(
+      '''The title bar leads with the episode's name, the series under it''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''The title bar leads with the episode's name, the series under it''',
+          );
+          await bddSetUp(tester);
+          await iPlay(tester, 'episode-1');
+          await iSee(tester, 'Episode 1');
+          await iSee(tester, 'Test Show · S1:E1');
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''The title bar leads with the episode's name, the series under it''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets('''Subtitles rise while the controls are up''', (tester) async {
       var success = true;
       try {
@@ -384,10 +495,7 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''A double click goes full screen''',
-          success,
-        );
+        await afterEach('''A double click goes full screen''', success);
       }
     });
   });

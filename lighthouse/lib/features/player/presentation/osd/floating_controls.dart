@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../../widgets/player_glyph.dart';
 import '../../data/player_engine.dart';
 import '../player_screen.dart';
 import 'control_button.dart';
@@ -97,14 +98,14 @@ class _FloatingControlsState extends State<FloatingControls> {
               children: [
                 ControlButton(
                   key: PlayerScreen.floatingExpand,
-                  icon: Icons.open_in_full,
+                  icon: PlayerGlyph.expand,
                   label: context.l10n.backToWindow,
                   shortcut: 'I',
                   onPressed: widget.onExpand,
                 ),
                 ControlButton(
                   key: PlayerScreen.floatingClose,
-                  icon: Icons.close,
+                  icon: PlayerGlyph.close,
                   label: context.l10n.close,
                   shortcut: 'X',
                   onPressed: widget.onClose,
@@ -118,7 +119,7 @@ class _FloatingControlsState extends State<FloatingControls> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ControlButton(
-                icon: Icons.replay_10,
+                icon: PlayerGlyph.back10,
                 label: context.l10n.back10,
                 shortcut: '←',
                 onPressed: () =>
@@ -126,7 +127,7 @@ class _FloatingControlsState extends State<FloatingControls> {
               ),
               ControlButton(
                 key: PlayerScreen.floatingPlayPause,
-                icon: playing ? Icons.pause : Icons.play_arrow,
+                icon: playing ? PlayerGlyph.pause : PlayerGlyph.play,
                 label: playing ? context.l10n.pause : context.l10n.play,
                 shortcut: context.l10n.keySpace,
                 size: 52,
@@ -134,7 +135,7 @@ class _FloatingControlsState extends State<FloatingControls> {
                 onPressed: () => unawaited(engine.playOrPause()),
               ),
               ControlButton(
-                icon: Icons.forward_10,
+                icon: PlayerGlyph.forward10,
                 label: context.l10n.forward10,
                 shortcut: '→',
                 onPressed: () =>

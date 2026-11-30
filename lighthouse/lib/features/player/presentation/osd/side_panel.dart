@@ -11,6 +11,7 @@ import '../../../../core/ticks.dart';
 import '../../../../core/touch.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../widgets/error_retry.dart';
+import '../../../../widgets/player_glyph.dart';
 import '../../../../widgets/skeleton.dart';
 import '../../../library/presentation/item_card.dart';
 import '../../application/play_queue.dart';
@@ -118,7 +119,7 @@ class PlayerSidePanel extends StatelessWidget {
                               ),
                               ControlButton(
                                 key: PlayerScreen.sidePanelClose,
-                                icon: Icons.close,
+                                icon: PlayerGlyph.close,
                                 label: context.l10n.close,
                                 shortcut: 'Esc',
                                 onPressed: onClose,

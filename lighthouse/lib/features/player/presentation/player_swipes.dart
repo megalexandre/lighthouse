@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/device_levels.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/ticks.dart';
+import '../../../widgets/player_glyph.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../settings/data/settings_repository.dart';
 import '../data/player_engine.dart';
@@ -304,14 +305,13 @@ class _Feedback extends StatelessWidget {
         (_, final double level) => Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              kind == _Kind.brightness
-                  ? Icons.brightness_6
-                  : level == 0
-                  ? Icons.volume_off
-                  : Icons.volume_up,
-              color: tokens.osdInk,
-            ),
+            if (kind == _Kind.brightness)
+              Icon(Icons.brightness_6, color: tokens.osdInk)
+            else
+              GlyphIcon(
+                level == 0 ? PlayerGlyph.mute : PlayerGlyph.volume,
+                color: tokens.osdInk,
+              ),
             SizedBox(width: tokens.space(3)),
             SizedBox(
               width: 120,

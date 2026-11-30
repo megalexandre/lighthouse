@@ -135,3 +135,32 @@ Future<void> holdFor(WidgetTester tester, num seconds) async {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
+
+/// The pause screen's coming episodes or chapters, as their names, left
+/// to right.
+List<String> pauseScreenOffers() {
+  final cards = find.byWidgetPredicate(
+    (w) => switch (w.key) {
+      ValueKey<String>(:final value) =>
+        value.startsWith('player.pause.episode.') ||
+            value.startsWith('player.pause.chapter.'),
+      _ => false,
+    },
+  );
+  final shown = [
+    for (final card in cards.evaluate())
+      (
+        x: tester.getTopLeft(find.byWidget(card.widget)).dx,
+        name: tester
+            .widgetList<Text>(
+              find.descendant(
+                of: find.byWidget(card.widget),
+                matching: find.byType(Text),
+              ),
+            )
+            .last
+            .data!,
+      ),
+  ]..sort((a, b) => a.x.compareTo(b.x));
+  return [for (final c in shown) c.name];
+}

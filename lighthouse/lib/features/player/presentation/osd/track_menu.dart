@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../api/models/playback_report.dart';
 import '../../../../l10n/l10n.dart';
 import '../../application/player_controller.dart';
 import '../../data/tracks.dart';
@@ -71,6 +72,11 @@ class TrackMenu extends StatelessWidget {
       ),
       rate: engine.rate,
       onRate: (r) => unawaited(engine.setRate(r)),
+      playMethod: switch (session.plan.method) {
+        PlayMethod.directPlay => context.l10n.directPlay,
+        PlayMethod.directStream => context.l10n.directStream,
+        PlayMethod.transcode => context.l10n.transcoding,
+      },
       onClose: onClose,
     );
   }

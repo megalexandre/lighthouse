@@ -5,6 +5,7 @@ import '../../../core/failure.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/ticks.dart';
 import '../../../l10n/l10n.dart';
+import '../../../widgets/player_glyph.dart';
 import '../../library/presentation/item_card.dart';
 import 'player_screen.dart';
 
@@ -26,7 +27,7 @@ class PlayerMessage extends StatelessWidget {
         child: IconButton(
           key: PlayerScreen.backButton,
           color: context.tokens.osdInk,
-          icon: const Icon(Icons.arrow_back),
+          icon: const GlyphIcon(PlayerGlyph.back),
           onPressed: onBack,
         ),
       ),
@@ -148,7 +149,7 @@ class _InterruptedNoticeState extends State<InterruptedNotice> {
                   FilledButton.icon(
                     key: PlayerScreen.resumeAfterBreak,
                     onPressed: _resuming ? null : _resume,
-                    icon: const Icon(Icons.play_arrow),
+                    icon: const GlyphIcon(PlayerGlyph.play),
                     label: Text(
                       context.l10n.resumeFrom(formatPosition(widget.at)),
                     ),

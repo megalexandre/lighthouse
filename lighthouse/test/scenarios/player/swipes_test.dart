@@ -46,74 +46,86 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
     testWidgets(
-        '''Up on the right half raises the phone's volume, down lowers it''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''Up on the right half raises the phone's volume, down lowers it''');
-        await bddSetUp(tester);
-        await theAppRunsOnA(tester, 'phone');
-        await thePhonesVolumeIsSetToPercent(tester, 20);
-        await iPlay(tester, 'movie-1');
-        await iSwipeUpPercentOfTheVideoOnItsHalf(tester, 30, 'right');
-        await thePhonesVolumeIsPercent(tester, 70);
-        await iSwipeDownPercentOfTheVideoOnItsHalf(tester, 60, 'right');
-        await thePhonesVolumeIsPercent(tester, 0);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''Up on the right half raises the phone's volume, down lowers it''',
-          success,
-        );
-      }
-    });
+      '''Up on the right half raises the phone's volume, down lowers it''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''Up on the right half raises the phone's volume, down lowers it''',
+          );
+          await bddSetUp(tester);
+          await theAppRunsOnA(tester, 'phone');
+          await thePhonesVolumeIsSetToPercent(tester, 20);
+          await iPlay(tester, 'movie-1');
+          await iSwipeUpPercentOfTheVideoOnItsHalf(tester, 30, 'right');
+          await thePhonesVolumeIsPercent(tester, 70);
+          await iSwipeDownPercentOfTheVideoOnItsHalf(tester, 60, 'right');
+          await thePhonesVolumeIsPercent(tester, 0);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''Up on the right half raises the phone's volume, down lowers it''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets(
-        '''Up on the left half brightens the screen until the player closes''',
-        (tester) async {
+      '''Up on the left half brightens the screen until the player closes''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''Up on the left half brightens the screen until the player closes''',
+          );
+          await bddSetUp(tester);
+          await theAppRunsOnA(tester, 'phone');
+          await theScreensBrightnessIsSetToPercent(tester, 50);
+          await iPlay(tester, 'movie-1');
+          await iSwipeUpPercentOfTheVideoOnItsHalf(tester, 15, 'left');
+          await theScreensBrightnessIsPercent(tester, 75);
+          await iUseThePhonesBack(tester);
+          await thePlayerIsClosed(tester);
+          await theScreenIsBackToItsOwnBrightness(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''Up on the left half brightens the screen until the player closes''',
+            success,
+          );
+        }
+      },
+    );
+    testWidgets('''Sideways seeks when the finger lifts, showing where to''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''Up on the left half brightens the screen until the player closes''');
-        await bddSetUp(tester);
-        await theAppRunsOnA(tester, 'phone');
-        await theScreensBrightnessIsSetToPercent(tester, 50);
-        await iPlay(tester, 'movie-1');
-        await iSwipeUpPercentOfTheVideoOnItsHalf(tester, 15, 'left');
-        await theScreensBrightnessIsPercent(tester, 75);
-        await iUseThePhonesBack(tester);
-        await thePlayerIsClosed(tester);
-        await theScreenIsBackToItsOwnBrightness(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''Up on the left half brightens the screen until the player closes''',
-          success,
+          '''Sideways seeks when the finger lifts, showing where to''',
         );
-      }
-    });
-    testWidgets('''Sideways seeks when the finger lifts, showing where to''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''Sideways seeks when the finger lifts, showing where to''');
         await bddSetUp(tester);
         await theAppRunsOnA(tester, 'phone');
         await iPlay(tester, 'movie-1');
         await secondsHavePlayed(tester, 30);
         await iPutAFingerDownAndSlideItPercentOfTheVideoToThe(
-            tester, 50, 'right');
+          tester,
+          50,
+          'right',
+        );
         await theSwipeShows(tester, '+1:00');
         await itIsAtSeconds(tester, 30);
         await iLiftTheFinger(tester);
@@ -130,8 +142,9 @@ void main() {
         );
       }
     });
-    testWidgets('''A swipe from an edge is left to the system''',
-        (tester) async {
+    testWidgets('''A swipe from an edge is left to the system''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''A swipe from an edge is left to the system''');
@@ -151,8 +164,9 @@ void main() {
         );
       }
     });
-    testWidgets('''Turned off in Settings, the swipes do nothing''',
-        (tester) async {
+    testWidgets('''Turned off in Settings, the swipes do nothing''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''Turned off in Settings, the swipes do nothing''');
@@ -177,27 +191,30 @@ void main() {
         );
       }
     });
-    testWidgets('''With a mouse, the wheel over the video changes the volume''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''With a mouse, the wheel over the video changes the volume''');
-        await bddSetUp(tester);
-        await iPlay(tester, 'movie-1');
-        await iScrollDownOverTheVideo(tester);
-        await theVolumeIs(tester, 95);
-        await iScrollUpOverTheVideo(tester);
-        await theVolumeIs(tester, 100);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''With a mouse, the wheel over the video changes the volume''',
-          success,
-        );
-      }
-    });
+    testWidgets(
+      '''With a mouse, the wheel over the video changes the volume''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''With a mouse, the wheel over the video changes the volume''',
+          );
+          await bddSetUp(tester);
+          await iPlay(tester, 'movie-1');
+          await iScrollDownOverTheVideo(tester);
+          await theVolumeIs(tester, 95);
+          await iScrollUpOverTheVideo(tester);
+          await theVolumeIs(tester, 100);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''With a mouse, the wheel over the video changes the volume''',
+            success,
+          );
+        }
+      },
+    );
   });
 }

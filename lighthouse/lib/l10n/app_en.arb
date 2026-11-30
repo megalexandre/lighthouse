@@ -747,7 +747,53 @@
   },
   "transcoding": "Transcoding",
   "@transcoding": {
-    "description": "Badge: the server converts the stream."
+    "description": "Player settings panel, how the stream comes: the server converts it."
+  },
+  "directPlay": "Direct play",
+  "@directPlay": {
+    "description": "Player settings panel, how the stream comes: the file as it is."
+  },
+  "directStream": "Direct stream",
+  "@directStream": {
+    "description": "Player settings panel, how the stream comes: repackaged by the server, not converted."
+  },
+  "playMethod": "Playback",
+  "@playMethod": {
+    "description": "Player settings panel: the row that says how the stream comes (direct play, transcoding)."
+  },
+  "pausedLabel": "Paused",
+  "@pausedLabel": {
+    "description": "Player pause screen (a while after pausing): the label above the title."
+  },
+  "timeLeft": "{time} left",
+  "@timeLeft": {
+    "description": "Player pause screen: how much of the video is left, e.g. '14m left'.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "comingUp": "Up next",
+  "@comingUp": {
+    "description": "Player pause screen: heading of the row of the episodes after this one."
+  },
+  "allEpisodes": "All episodes",
+  "@allEpisodes": {
+    "description": "Player pause screen: opens the side panel with every episode."
+  },
+  "allChapters": "All chapters",
+  "@allChapters": {
+    "description": "Player pause screen, on a movie: opens the side panel with every chapter."
+  },
+  "nextEpisodeNumber": "Next · {number}",
+  "@nextEpisodeNumber": {
+    "description": "Player pause screen: over the first of what comes next, an episode ('Next · S1:E2') or a chapter ('Next · 12:30').",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
   },
   "seekPosition": "Position",
   "@seekPosition": {

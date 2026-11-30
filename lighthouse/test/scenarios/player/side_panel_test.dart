@@ -45,17 +45,22 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
-    testWidgets('''An episode's panel lists the series and plays another''',
-        (tester) async {
+    testWidgets('''An episode's panel lists the series and plays another''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''An episode's panel lists the series and plays another''');
+          '''An episode's panel lists the series and plays another''',
+        );
         await bddSetUp(tester);
         await hasBeenWatched(tester, 'episode-1');
         await iPlay(tester, 'episode-2');
@@ -76,8 +81,9 @@ void main() {
         );
       }
     });
-    testWidgets('''The seasons are tabs, the playing one's first''',
-        (tester) async {
+    testWidgets('''The seasons are tabs, the playing one's first''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''The seasons are tabs, the playing one's first''');
@@ -98,12 +104,14 @@ void main() {
         );
       }
     });
-    testWidgets('''A movie's panel lists its chapters and goes to one''',
-        (tester) async {
+    testWidgets('''A movie's panel lists its chapters and goes to one''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''A movie's panel lists its chapters and goes to one''');
+          '''A movie's panel lists its chapters and goes to one''',
+        );
         await bddSetUp(tester);
         await hasAChapterFromMinute(tester, 'movie-1', 'Storm', 5);
         await iPlay(tester, 'movie-1');
@@ -135,10 +143,7 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''A movie without chapters has no panel''',
-          success,
-        );
+        await afterEach('''A movie without chapters has no panel''', success);
       }
     });
     testWidgets('''The tab on the right edge opens it''', (tester) async {
@@ -156,14 +161,12 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''The tab on the right edge opens it''',
-          success,
-        );
+        await afterEach('''The tab on the right edge opens it''', success);
       }
     });
-    testWidgets('''C opens it, Esc closes it and not the player''',
-        (tester) async {
+    testWidgets('''C opens it, Esc closes it and not the player''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''C opens it, Esc closes it and not the player''');
@@ -186,12 +189,14 @@ void main() {
         );
       }
     });
-    testWidgets('''On a phone, Back closes the panel, then the player''',
-        (tester) async {
+    testWidgets('''On a phone, Back closes the panel, then the player''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''On a phone, Back closes the panel, then the player''');
+          '''On a phone, Back closes the panel, then the player''',
+        );
         await bddSetUp(tester);
         await theAppRunsOnA(tester, 'phone');
         await iPlay(tester, 'episode-1');

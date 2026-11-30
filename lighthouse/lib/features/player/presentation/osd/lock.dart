@@ -7,6 +7,7 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/ticks.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../widgets/loading_ring.dart';
+import '../../../../widgets/player_glyph.dart';
 import '../../data/player_engine.dart';
 import '../player_screen.dart';
 import 'control_button.dart';
@@ -20,7 +21,7 @@ class LockButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ControlButton(
     key: PlayerScreen.lockButton,
-    icon: Icons.lock_open,
+    icon: PlayerGlyph.unlock,
     label: context.l10n.lockControls,
     onPressed: onPressed,
   );
@@ -153,7 +154,7 @@ class _UnlockButtonState extends State<UnlockButton>
                               value: _ring.value,
                             ),
                           ),
-                          Icon(Icons.lock, color: tokens.osdInk),
+                          GlyphIcon(PlayerGlyph.lock, color: tokens.osdInk),
                         ],
                       ),
                     ),

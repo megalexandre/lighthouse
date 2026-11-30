@@ -154,7 +154,7 @@ Ficam fora dos tokens:
 | Foco | `FocusRing`: anel de 2 px em `accent`, só na navegação por teclado ou controle | `lib/widgets/focus_ring.dart` |
 | Badge | `MediaBadge`: selos técnicos (4K, HDR10, 5.1, CC) no detalhe e a qualidade sobre o vídeo | `lib/widgets/media_badge.dart` |
 | MediaCard | `ItemCard`: no hover ou foco, escala 1.04, sombra, anel e o disco de reproduzir (que toca na hora); progresso de 4 px; disco de assistido e de não vistos | `lib/features/library/presentation/item_card.dart` |
-| VideoPlayer | Barra de cima, barra de baixo, botão central e fade de 200/400 ms; legendas sobem com os controles; duplo clique alterna a tela cheia; até 720 px some o slider de volume | `lib/features/player/presentation/player_screen.dart` |
+| VideoPlayer | Barra de cima, barra de baixo (tempo nas pontas da barra de progresso), botão central, tela de pausa (`osd-scrim` em degradê, o primeiro episódio seguinte em `osd-accent`) e fade de 200/400 ms; legendas sobem com os controles; duplo clique alterna a tela cheia; até 720 px some o slider de volume | `lib/features/player/presentation/player_screen.dart` |
 | ControlButton | 44 px (Reproduzir 52), hover `osd-hover`, ativo `osd-accent`, tooltip com o atalho | `player/presentation/osd/control_button.dart` |
 | SeekBar | Buffer, cortes de capítulo, thumb e prévia com a miniatura do trickplay, o tempo e o capítulo | `player/presentation/osd/seek_bar.dart` |
 | SettingsMenu | Audio, Subtitles e Speed, cada um num submenu; Esc volta um nível | `player/presentation/osd/settings_menu.dart` |

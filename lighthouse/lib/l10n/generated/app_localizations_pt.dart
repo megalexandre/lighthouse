@@ -551,6 +551,37 @@ class AppLocalizationsPt extends AppLocalizations {
   String get transcoding => 'Convertendo';
 
   @override
+  String get directPlay => 'Reprodução direta';
+
+  @override
+  String get directStream => 'Transmissão direta';
+
+  @override
+  String get playMethod => 'Reprodução';
+
+  @override
+  String get pausedLabel => 'Pausado';
+
+  @override
+  String timeLeft(String time) {
+    return 'Restam $time';
+  }
+
+  @override
+  String get comingUp => 'A seguir';
+
+  @override
+  String get allEpisodes => 'Todos os episódios';
+
+  @override
+  String get allChapters => 'Todos os capítulos';
+
+  @override
+  String nextEpisodeNumber(String number) {
+    return 'Próximo · $number';
+  }
+
+  @override
   String get seekPosition => 'Posição';
 
   @override

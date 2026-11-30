@@ -54,17 +54,22 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
-    testWidgets('''The button floats the video and gives the window back''',
-        (tester) async {
+    testWidgets('''The button floats the video and gives the window back''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''The button floats the video and gives the window back''');
+          '''The button floats the video and gives the window back''',
+        );
         await bddSetUp(tester);
         await iPlay(tester, 'movie-1');
         await iTapTheButton(tester, 'floating window');
@@ -95,18 +100,17 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''The window takes the picture's shape''',
-          success,
-        );
+        await afterEach('''The window takes the picture's shape''', success);
       }
     });
-    testWidgets('''Esc gives the window back and does not leave the player''',
-        (tester) async {
+    testWidgets('''Esc gives the window back and does not leave the player''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''Esc gives the window back and does not leave the player''');
+          '''Esc gives the window back and does not leave the player''',
+        );
         await bddSetUp(tester);
         await iPlay(tester, 'movie-1');
         await iPress(tester, 'I');
@@ -123,8 +127,9 @@ void main() {
         );
       }
     });
-    testWidgets('''Full screen ends to float and comes back after''',
-        (tester) async {
+    testWidgets('''Full screen ends to float and comes back after''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''Full screen ends to float and comes back after''');
@@ -146,32 +151,36 @@ void main() {
         );
       }
     });
-    testWidgets('''A click on the floating window pauses, dragging moves it''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''A click on the floating window pauses, dragging moves it''');
-        await bddSetUp(tester);
-        await iPlay(tester, 'movie-1');
-        await iPress(tester, 'I');
-        await iClickTheFloatingWindow(tester);
-        await itIsPaused(tester);
-        await iDragTheFloatingWindow(tester);
-        await theFloatingWindowHasMoved(tester);
-        await itIsPaused(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''A click on the floating window pauses, dragging moves it''',
-          success,
-        );
-      }
-    });
-    testWidgets('''Closing the floating window leaves the player''',
-        (tester) async {
+    testWidgets(
+      '''A click on the floating window pauses, dragging moves it''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''A click on the floating window pauses, dragging moves it''',
+          );
+          await bddSetUp(tester);
+          await iPlay(tester, 'movie-1');
+          await iPress(tester, 'I');
+          await iClickTheFloatingWindow(tester);
+          await itIsPaused(tester);
+          await iDragTheFloatingWindow(tester);
+          await theFloatingWindowHasMoved(tester);
+          await itIsPaused(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''A click on the floating window pauses, dragging moves it''',
+            success,
+          );
+        }
+      },
+    );
+    testWidgets('''Closing the floating window leaves the player''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''Closing the floating window leaves the player''');
@@ -208,10 +217,7 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''The next episode floats on''',
-          success,
-        );
+        await afterEach('''The next episode floats on''', success);
       }
     });
     testWidgets('''Music does not float''', (tester) async {
@@ -225,18 +231,17 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''Music does not float''',
-          success,
-        );
+        await afterEach('''Music does not float''', success);
       }
     });
-    testWidgets('''On a phone, going Home floats a video that plays''',
-        (tester) async {
+    testWidgets('''On a phone, going Home floats a video that plays''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''On a phone, going Home floats a video that plays''');
+          '''On a phone, going Home floats a video that plays''',
+        );
         await bddSetUp(tester);
         await theAppRunsOnA(tester, 'phone');
         await iPlay(tester, 'movie-1');
@@ -259,12 +264,14 @@ void main() {
         );
       }
     });
-    testWidgets('''On a phone, a paused video stays when going Home''',
-        (tester) async {
+    testWidgets('''On a phone, a paused video stays when going Home''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''On a phone, a paused video stays when going Home''');
+          '''On a phone, a paused video stays when going Home''',
+        );
         await bddSetUp(tester);
         await theAppRunsOnA(tester, 'phone');
         await iPlay(tester, 'movie-1');
@@ -282,58 +289,65 @@ void main() {
       }
     });
     testWidgets(
-        '''On a phone, growing the floating window back brings the controls''',
-        (tester) async {
+      '''On a phone, growing the floating window back brings the controls''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''On a phone, growing the floating window back brings the controls''',
+          );
+          await bddSetUp(tester);
+          await theAppRunsOnA(tester, 'phone');
+          await iPlay(tester, 'movie-1');
+          await iTapTheButton(tester, 'floating window');
+          await thePlayerFloats(tester);
+          await theFloatingWindowGrowsBack(tester);
+          await thePlayerIsBackInItsWindow(tester);
+          await thePlayerIsFullScreen(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''On a phone, growing the floating window back brings the controls''',
+            success,
+          );
+        }
+      },
+    );
+    testWidgets(
+      '''On a phone, closing the floating window leaves the player''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''On a phone, closing the floating window leaves the player''',
+          );
+          await bddSetUp(tester);
+          await theAppRunsOnA(tester, 'phone');
+          await iPlay(tester, 'movie-1');
+          await iGoToThePhonesHome(tester);
+          await theFloatingWindowIsClosed(tester);
+          await thePlayerIsClosed(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''On a phone, closing the floating window leaves the player''',
+            success,
+          );
+        }
+      },
+    );
+    testWidgets('''A phone without picture in picture has no button''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''On a phone, growing the floating window back brings the controls''');
-        await bddSetUp(tester);
-        await theAppRunsOnA(tester, 'phone');
-        await iPlay(tester, 'movie-1');
-        await iTapTheButton(tester, 'floating window');
-        await thePlayerFloats(tester);
-        await theFloatingWindowGrowsBack(tester);
-        await thePlayerIsBackInItsWindow(tester);
-        await thePlayerIsFullScreen(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''On a phone, growing the floating window back brings the controls''',
-          success,
+          '''A phone without picture in picture has no button''',
         );
-      }
-    });
-    testWidgets('''On a phone, closing the floating window leaves the player''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''On a phone, closing the floating window leaves the player''');
-        await bddSetUp(tester);
-        await theAppRunsOnA(tester, 'phone');
-        await iPlay(tester, 'movie-1');
-        await iGoToThePhonesHome(tester);
-        await theFloatingWindowIsClosed(tester);
-        await thePlayerIsClosed(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''On a phone, closing the floating window leaves the player''',
-          success,
-        );
-      }
-    });
-    testWidgets('''A phone without picture in picture has no button''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''A phone without picture in picture has no button''');
         await bddSetUp(tester);
         await theAppRunsOnA(tester, 'phone');
         await thePhoneCannotFloat(tester);

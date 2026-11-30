@@ -638,8 +638,8 @@ Achados no código, que no Android quebram sem erro visível:
   contra toques sem querer (bolso, palma da mão, criança). Cenários em `test/scenarios/player/lock.feature`; no
   app de verdade, `integration_test/features/player_controls.feature` (uma tecla não chega ao mpv, segurar o
   cadeado com o mouse desbloqueia).
-  - Um cadeado aberto na barra de baixo, o primeiro botão à esquerda (como no app Android do Jellyfin), no vídeo e
-    na música; no celular de pé, onde a última linha está cheia, abre a linha do play (centralizado no que sobra). Bloquear fecha o menu e o painel lateral e esconde os controles; na música ficam a capa, o
+  - Um cadeado aberto na barra de baixo: no toque, o primeiro botão à esquerda (como no app Android do Jellyfin);
+    com mouse, o último à direita (lá a esquerda é do play). No vídeo e na música; no celular de pé, onde a última linha está cheia, abre a linha do play (centralizado no que sobra). Bloquear fecha o menu e o painel lateral e esconde os controles; na música ficam a capa, o
     título e o tempo, só de olhar. O Próximo continua sozinho, e o item seguinte abre bloqueado; o cartão do
     Próximo fica escondido.
   - Bloqueado, um toque no vídeo (ou mover o mouse, ou qualquer tecla) mostra só um cadeado fechado por uns 3 s,
@@ -675,9 +675,27 @@ Achados no código, que no Android quebram sem erro visível:
   - Conferir no aparelho: o voltar por gesto, a palma da mão sobre o vídeo, as teclas de volume, a notificação da
     música com a tela apagada e o fone Bluetooth.
 - **Pausado, o centro pula e retoma (feito):** pedido depois de usar o app. Pausado, o meio da tela mostra
-  −10 s, o play grande e +10 s (`CenterSeekButton`: discos de 56 px em `osd-surface`, ao lado do de 72 px em
-  `osd-accent`); tocando, somem. A barra de baixo continua igual. Igual no desktop e no Android. Cenário em
+  o play grande (80 px, `osd-surface` translúcido, `osd-accent` sob o mouse); no toque, −10 s e +10 s ao lado
+  (`CenterSeekButton`: discos de 56 px em `osd-surface`), embaixo do dedo. Com mouse eles já estão na barra, e
+  repetir no meio só cobria a imagem. Tocando, somem. Cenários em
   `test/scenarios/player/on_screen_controls.feature`.
+- **Player redesenhado (feito):** protótipo aprovado antes. Ícones próprios (`lib/widgets/player_glyph.dart`:
+  grade de 24, traço de 1,75 com pontas redondas, cheios só os de reprodução), desenhados em código, sem
+  dependência nova. O tempo nas pontas da barra de progresso (o que passou à esquerda, o que falta à direita, com
+  "−"). Com mouse o play vem primeiro e maior, depois anterior, −10, +10, próximo e o volume; no toque a ordem
+  simétrica fica, o play no meio. Só o selo da resolução na barra: como o stream vem (reprodução direta,
+  transmissão direta, convertendo) foi para o painel de configurações, onde não assusta. O botão de legendas
+  aparece também com só faixas de áudio para escolher (abre o áudio). Na barra de cima o nome do episódio vem
+  primeiro, maior; "Série · T1:E3" embaixo.
+- **Tela de pausa (feito):** pausado por 5 s (`PauseScreen.after`), a imagem escurece e aparece o que está
+  tocando: série, nome, número, ano, duração, quanto falta e a sinopse; num episódio, os 3 seguintes da série
+  (passando para a temporada seguinte; no último, nada) e "Todos os episódios", que abre o painel lateral. Num
+  filme com marcas de capítulo (duas ou mais), os 3 capítulos seguintes, com a imagem do trickplay do começo de
+  cada um, e "Todos os capítulos"; escolher um vai até ele e volta a tocar. Sem capítulos (ou depois do último),
+  só o texto. Os controles somem por cima dela e voltam com o mouse (ou um toque), sem tirá-la; tocar de
+  novo tira. Não aparece com menu ou painel abertos, bloqueado ou flutuando. Janela baixa (celular deitado):
+  sem a sinopse e sem a fileira. Igual no desktop e no Android. Cenários em
+  `test/scenarios/player/pause_screen.feature`.
 - **Janela flutuante do player (código feito; falta conferir à mão):** o vídeo encolhe para uma janela pequena por
   cima das outras, só com a imagem ("picture in picture"), e volta. Cenários em
   `test/scenarios/player/floating.feature`.

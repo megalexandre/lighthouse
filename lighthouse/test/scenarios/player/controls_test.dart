@@ -55,39 +55,47 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
-    testWidgets('''It starts with the server's default audio and no subtitle''',
-        (tester) async {
+    testWidgets(
+      '''It starts with the server's default audio and no subtitle''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''It starts with the server's default audio and no subtitle''',
+          );
+          await bddSetUp(tester);
+          await iPlay(tester, 'movie-1');
+          await theAudioTrackPlays(tester, 'English');
+          await noSubtitleIsShown(tester);
+          await theServerIsToldTheAudioTrack(tester, 'English');
+          await theServerIsToldNoSubtitle(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''It starts with the server's default audio and no subtitle''',
+            success,
+          );
+        }
+      },
+    );
+    testWidgets('''A subtitle the server suggests shows from the start''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''It starts with the server's default audio and no subtitle''');
-        await bddSetUp(tester);
-        await iPlay(tester, 'movie-1');
-        await theAudioTrackPlays(tester, 'English');
-        await noSubtitleIsShown(tester);
-        await theServerIsToldTheAudioTrack(tester, 'English');
-        await theServerIsToldNoSubtitle(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''It starts with the server's default audio and no subtitle''',
-          success,
+          '''A subtitle the server suggests shows from the start''',
         );
-      }
-    });
-    testWidgets('''A subtitle the server suggests shows from the start''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''A subtitle the server suggests shows from the start''');
         await bddSetUp(tester);
         await theServerSuggestsTheSubtitle(tester, 'English');
         await iPlay(tester, 'movie-1');
@@ -116,18 +124,17 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''An audio track picked from the menu''',
-          success,
-        );
+        await afterEach('''An audio track picked from the menu''', success);
       }
     });
-    testWidgets('''A subtitle picked from the menu, then turned off''',
-        (tester) async {
+    testWidgets('''A subtitle picked from the menu, then turned off''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''A subtitle picked from the menu, then turned off''');
+          '''A subtitle picked from the menu, then turned off''',
+        );
         await bddSetUp(tester);
         await iPlay(tester, 'movie-1');
         await iPickTheSubtitleFromTheMenu(tester, 'Portuguese');
@@ -160,10 +167,7 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''A cycles the audio''',
-          success,
-        );
+        await afterEach('''A cycles the audio''', success);
       }
     });
     testWidgets('''Ctrl+A cycles the audio the other way''', (tester) async {
@@ -180,43 +184,43 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''Ctrl+A cycles the audio the other way''',
-          success,
-        );
+        await afterEach('''Ctrl+A cycles the audio the other way''', success);
       }
     });
     testWidgets(
-        '''L cycles the subtitles through off; S shows and hides them''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''L cycles the subtitles through off; S shows and hides them''');
-        await bddSetUp(tester);
-        await iPlay(tester, 'movie-1');
-        await iPress(tester, 'L');
-        await theSubtitleIsShown(tester, 'Portuguese');
-        await iPress(tester, 'L');
-        await theSubtitleIsShown(tester, 'English');
-        await iPress(tester, 'L');
-        await noSubtitleIsShown(tester);
-        await iPress(tester, 'S');
-        await theSubtitleIsShown(tester, 'English');
-        await iPress(tester, 'S');
-        await noSubtitleIsShown(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''L cycles the subtitles through off; S shows and hides them''',
-          success,
-        );
-      }
-    });
-    testWidgets('''Ctrl+L cycles the subtitles the other way''',
-        (tester) async {
+      '''L cycles the subtitles through off; S shows and hides them''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''L cycles the subtitles through off; S shows and hides them''',
+          );
+          await bddSetUp(tester);
+          await iPlay(tester, 'movie-1');
+          await iPress(tester, 'L');
+          await theSubtitleIsShown(tester, 'Portuguese');
+          await iPress(tester, 'L');
+          await theSubtitleIsShown(tester, 'English');
+          await iPress(tester, 'L');
+          await noSubtitleIsShown(tester);
+          await iPress(tester, 'S');
+          await theSubtitleIsShown(tester, 'English');
+          await iPress(tester, 'S');
+          await noSubtitleIsShown(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''L cycles the subtitles through off; S shows and hides them''',
+            success,
+          );
+        }
+      },
+    );
+    testWidgets('''Ctrl+L cycles the subtitles the other way''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''Ctrl+L cycles the subtitles the other way''');
@@ -239,116 +243,130 @@ void main() {
       }
     });
     testWidgets(
-        '''The volume, from the arrows and mute, and what the server is told''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''The volume, from the arrows and mute, and what the server is told''');
-        await bddSetUp(tester);
-        await iPlay(tester, 'movie-1');
-        await iPress(tester, 'Down');
-        await iPress(tester, 'Down');
-        await theVolumeIs(tester, 90);
-        await iPress(tester, 'Up');
-        await theVolumeIs(tester, 95);
-        await iTapTheButton(tester, 'mute');
-        await theVolumeIsMuted(tester, 95);
-        await iSeeAButton(tester, 'Unmute (M)');
-        await iPress(tester, 'Up');
-        await theVolumeIs(tester, 100);
-        await iPress(tester, 'M');
-        await iTapTheButton(tester, 'play/pause');
-        await theServerIsToldTheVolumeIsMuted(tester, 100);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''The volume, from the arrows and mute, and what the server is told''',
-          success,
-        );
-      }
-    });
+      '''The volume, from the arrows and mute, and what the server is told''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''The volume, from the arrows and mute, and what the server is told''',
+          );
+          await bddSetUp(tester);
+          await iPlay(tester, 'movie-1');
+          await iPress(tester, 'Down');
+          await iPress(tester, 'Down');
+          await theVolumeIs(tester, 90);
+          await iPress(tester, 'Up');
+          await theVolumeIs(tester, 95);
+          await iTapTheButton(tester, 'mute');
+          await theVolumeIsMuted(tester, 95);
+          await iSeeAButton(tester, 'Unmute (M)');
+          await iPress(tester, 'Up');
+          await theVolumeIs(tester, 100);
+          await iPress(tester, 'M');
+          await iTapTheButton(tester, 'play/pause');
+          await theServerIsToldTheVolumeIsMuted(tester, 100);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''The volume, from the arrows and mute, and what the server is told''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets(
-        '''Full screen from F11, the button and F; leaving gives the window back''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''Full screen from F11, the button and F; leaving gives the window back''');
-        await bddSetUp(tester);
-        await iPlay(tester, 'movie-1');
-        await iPress(tester, 'F11');
-        await thePlayerIsFullScreen(tester);
-        await iSeeAButton(tester, 'Exit full screen (F)');
-        await iTapTheButton(tester, 'full screen');
-        await theWindowIsNotFullScreen(tester);
-        await iPress(tester, 'F');
-        await thePlayerIsFullScreen(tester);
-        await iPress(tester, 'Esc');
-        await theWindowIsNotFullScreen(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''Full screen from F11, the button and F; leaving gives the window back''',
-          success,
-        );
-      }
-    });
+      '''Full screen from F11, the button and F; leaving gives the window back''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''Full screen from F11, the button and F; leaving gives the window back''',
+          );
+          await bddSetUp(tester);
+          await iPlay(tester, 'movie-1');
+          await iPress(tester, 'F11');
+          await thePlayerIsFullScreen(tester);
+          await iSeeAButton(tester, 'Exit full screen (F)');
+          await iTapTheButton(tester, 'full screen');
+          await theWindowIsNotFullScreen(tester);
+          await iPress(tester, 'F');
+          await thePlayerIsFullScreen(tester);
+          await iPress(tester, 'Esc');
+          await theWindowIsNotFullScreen(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''Full screen from F11, the button and F; leaving gives the window back''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets(
-        '''In a transcode, another audio track is a new stream from the same place''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''In a transcode, another audio track is a new stream from the same place''');
-        await bddSetUp(tester);
-        await theMoviePlaysAsATranscode(tester);
-        await iPlay(tester, 'movie-1');
-        await secondsHavePlayed(tester, 30);
-        await iPickTheAudioTrackFromTheMenu(tester, 'Portuguese');
-        await theServerIsAskedForANewStreamFromSecondsWithTheAudioTrack(
-            tester, 30, 'Portuguese');
-        await itStartedAtSeconds(tester, 30);
-        await theServerIsToldStoppedAtSeconds(tester, 'movie-1', 30);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''In a transcode, another audio track is a new stream from the same place''',
-          success,
-        );
-      }
-    });
+      '''In a transcode, another audio track is a new stream from the same place''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''In a transcode, another audio track is a new stream from the same place''',
+          );
+          await bddSetUp(tester);
+          await theMoviePlaysAsATranscode(tester);
+          await iPlay(tester, 'movie-1');
+          await secondsHavePlayed(tester, 30);
+          await iPickTheAudioTrackFromTheMenu(tester, 'Portuguese');
+          await theServerIsAskedForANewStreamFromSecondsWithTheAudioTrack(
+            tester,
+            30,
+            'Portuguese',
+          );
+          await itStartedAtSeconds(tester, 30);
+          await theServerIsToldStoppedAtSeconds(tester, 'movie-1', 30);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''In a transcode, another audio track is a new stream from the same place''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets(
-        '''In a transcode, a subtitle inside the file is a new stream from the same place''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''In a transcode, a subtitle inside the file is a new stream from the same place''');
-        await bddSetUp(tester);
-        await theMoviePlaysAsATranscode(tester);
-        await iPlay(tester, 'movie-1');
-        await secondsHavePlayed(tester, 30);
-        await iPickTheSubtitleFromTheMenu(tester, 'English');
-        await theServerIsAskedForANewStreamFromSecondsWithTheSubtitle(
-            tester, 30, 'English');
-        await itStartedAtSeconds(tester, 30);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''In a transcode, a subtitle inside the file is a new stream from the same place''',
-          success,
-        );
-      }
-    });
+      '''In a transcode, a subtitle inside the file is a new stream from the same place''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''In a transcode, a subtitle inside the file is a new stream from the same place''',
+          );
+          await bddSetUp(tester);
+          await theMoviePlaysAsATranscode(tester);
+          await iPlay(tester, 'movie-1');
+          await secondsHavePlayed(tester, 30);
+          await iPickTheSubtitleFromTheMenu(tester, 'English');
+          await theServerIsAskedForANewStreamFromSecondsWithTheSubtitle(
+            tester,
+            30,
+            'English',
+          );
+          await itStartedAtSeconds(tester, 30);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''In a transcode, a subtitle inside the file is a new stream from the same place''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets('''A stream mpv cannot open says so''', (tester) async {
       var success = true;
       try {
@@ -361,39 +379,38 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''A stream mpv cannot open says so''',
-          success,
-        );
+        await afterEach('''A stream mpv cannot open says so''', success);
       }
     });
     testWidgets(
-        '''In a transcode, a stream the server cannot give leaves the old one playing''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''In a transcode, a stream the server cannot give leaves the old one playing''');
-        await bddSetUp(tester);
-        await theMoviePlaysAsATranscode(tester);
-        await iPlay(tester, 'movie-1');
-        await secondsHavePlayed(tester, 30);
-        await theServerStopsAnswering(tester);
-        await iPickTheAudioTrackFromTheMenu(tester, 'Portuguese');
-        await iSeeTheMessage(tester, 'The server answered with error 503.');
-        await onlyOneStreamWasOpened(tester);
-        await secondsHavePlayed(tester, 10);
-        await iPress(tester, 'Esc');
-        await theServerIsToldStoppedAtSeconds(tester, 'movie-1', 40);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''In a transcode, a stream the server cannot give leaves the old one playing''',
-          success,
-        );
-      }
-    });
+      '''In a transcode, a stream the server cannot give leaves the old one playing''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''In a transcode, a stream the server cannot give leaves the old one playing''',
+          );
+          await bddSetUp(tester);
+          await theMoviePlaysAsATranscode(tester);
+          await iPlay(tester, 'movie-1');
+          await secondsHavePlayed(tester, 30);
+          await theServerStopsAnswering(tester);
+          await iPickTheAudioTrackFromTheMenu(tester, 'Portuguese');
+          await iSeeTheMessage(tester, 'The server answered with error 503.');
+          await onlyOneStreamWasOpened(tester);
+          await secondsHavePlayed(tester, 10);
+          await iPress(tester, 'Esc');
+          await theServerIsToldStoppedAtSeconds(tester, 'movie-1', 40);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''In a transcode, a stream the server cannot give leaves the old one playing''',
+            success,
+          );
+        }
+      },
+    );
   });
 }

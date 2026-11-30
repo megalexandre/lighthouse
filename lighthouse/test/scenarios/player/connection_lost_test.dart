@@ -38,17 +38,22 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
-    testWidgets('''Playback that breaks off offers to resume where it was''',
-        (tester) async {
+    testWidgets('''Playback that breaks off offers to resume where it was''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''Playback that breaks off offers to resume where it was''');
+          '''Playback that breaks off offers to resume where it was''',
+        );
         await bddSetUp(tester);
         await iPlay(tester, 'movie-1');
         await secondsHavePlayed(tester, 30);
@@ -69,12 +74,14 @@ void main() {
         );
       }
     });
-    testWidgets('''Resuming while the server is still away says why''',
-        (tester) async {
+    testWidgets('''Resuming while the server is still away says why''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''Resuming while the server is still away says why''');
+          '''Resuming while the server is still away says why''',
+        );
         await bddSetUp(tester);
         await iPlay(tester, 'movie-1');
         await secondsHavePlayed(tester, 30);
@@ -94,29 +101,31 @@ void main() {
       }
     });
     testWidgets(
-        '''Where it stopped while the server was away reaches it later''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''Where it stopped while the server was away reaches it later''');
-        await bddSetUp(tester);
-        await iPlay(tester, 'movie-1');
-        await secondsHavePlayed(tester, 42);
-        await theServerCannotBeToldPlaybackStopped(tester);
-        await iPress(tester, 'Esc');
-        await theServerHasNotBeenToldWhereItStopped(tester);
-        await theServerIsBack(tester);
-        await theServerIsToldStoppedAtSeconds(tester, 'movie-1', 42);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''Where it stopped while the server was away reaches it later''',
-          success,
-        );
-      }
-    });
+      '''Where it stopped while the server was away reaches it later''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''Where it stopped while the server was away reaches it later''',
+          );
+          await bddSetUp(tester);
+          await iPlay(tester, 'movie-1');
+          await secondsHavePlayed(tester, 42);
+          await theServerCannotBeToldPlaybackStopped(tester);
+          await iPress(tester, 'Esc');
+          await theServerHasNotBeenToldWhereItStopped(tester);
+          await theServerIsBack(tester);
+          await theServerIsToldStoppedAtSeconds(tester, 'movie-1', 42);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''Where it stopped while the server was away reaches it later''',
+            success,
+          );
+        }
+      },
+    );
   });
 }

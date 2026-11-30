@@ -1,9 +1,12 @@
 Feature: On-screen controls
 
   The seek bar names the chapter under the mouse, shows the picture of
-  that moment, and seeks where it is clicked or let go; buttons skip 10 seconds; the settings panel sets the speed, and
-  Esc closes it a level at a time before it leaves the player. Paused, the
-  middle shows −10 s, a big play button and +10 s. Subtitles rise above the controls.
+  that moment, and seeks where it is clicked or let go; the time played is
+  at its left end, the time left at its right. Buttons skip 10 seconds; the
+  settings panel sets the speed, tells how the stream comes, and Esc closes
+  it a level at a time before it leaves the player. Paused, the middle
+  shows a big play button, and on touch −10 s and +10 s beside it. The title
+  bar leads with an episode's own name. Subtitles rise above the controls.
 
   Background:
     Given the app is signed in
@@ -87,7 +90,15 @@ Feature: On-screen controls
     Then it is playing
     And I do not see the big play button
 
-  Scenario: Paused, the middle skips 10 seconds back and on
+  Scenario: With a mouse, paused, the middle has only the big play button
+    When I play {'movie-1'}
+    And I press {'Space'}
+    Then I see the big play button
+    And there is no {'middle -10 s'} button
+    And there is no {'middle +10 s'} button
+
+  Scenario: On touch, paused, the middle skips 10 seconds back and on
+    Given the app runs on a {'phone on its side'}
     When I play {'movie-1'}
     And {30} seconds have played
     Then there is no {'middle +10 s'} button
@@ -101,6 +112,23 @@ Feature: On-screen controls
     Then it is at {30} seconds
     When I tap the {'big play'} button
     Then there is no {'middle -10 s'} button
+
+  Scenario: The time played and the time left, at the seek bar's ends
+    When I play {'movie-1'}
+    And {30} seconds have played
+    Then the position reads {'0:30'}
+    And the time left reads {'−9:30'}
+
+  Scenario: The settings panel tells a transcode
+    Given the movie plays as a transcode
+    When I play {'movie-1'}
+    And I tap the {'settings'} button
+    Then I see {'Transcoding'}
+
+  Scenario: The title bar leads with the episode's name, the series under it
+    When I play {'episode-1'}
+    Then I see {'Episode 1'}
+    And I see {'Test Show · S1:E1'}
 
   Scenario: Subtitles rise while the controls are up
     When I play {'movie-1'}

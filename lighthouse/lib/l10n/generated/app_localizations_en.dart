@@ -550,6 +550,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transcoding => 'Transcoding';
 
   @override
+  String get directPlay => 'Direct play';
+
+  @override
+  String get directStream => 'Direct stream';
+
+  @override
+  String get playMethod => 'Playback';
+
+  @override
+  String get pausedLabel => 'Paused';
+
+  @override
+  String timeLeft(String time) {
+    return '$time left';
+  }
+
+  @override
+  String get comingUp => 'Up next';
+
+  @override
+  String get allEpisodes => 'All episodes';
+
+  @override
+  String get allChapters => 'All chapters';
+
+  @override
+  String nextEpisodeNumber(String number) {
+    return 'Next · $number';
+  }
+
+  @override
   String get seekPosition => 'Position';
 
   @override

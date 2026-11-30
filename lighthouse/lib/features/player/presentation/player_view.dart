@@ -21,6 +21,7 @@ import '../data/playback_repository.dart';
 import '../data/player_engine.dart';
 import 'osd/floating_controls.dart';
 import 'osd/lock.dart';
+import 'osd/pause_screen.dart';
 import 'osd/player_osd.dart';
 import 'osd/seek_bar.dart';
 import 'osd/settings_menu.dart';
@@ -84,6 +85,14 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   static double _touchRoom(BuildContext context) =>
       isTouch(context) ? touchTarget - 16 : 0;
 
+  /// How high the bottom controls reach, and a little room above them:
+  /// what the "Up next" card and the pause screen keep clear of. On a
+  /// phone they have a second row, on touch a taller seek bar.
+  static double _controlsHeight(BuildContext context) =>
+      136 +
+      (WindowSize.of(context) == WindowSize.compact ? 52 : 0) +
+      _touchRoom(context);
+
   PlayerEngine get engine => widget.session.engine;
 
   /// Music: a cover instead of a picture, and the OSD stays up.
@@ -91,6 +100,10 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
 
   bool _osdVisible = true;
   Timer? _hideTimer;
+
+  /// Paused a while: the pause screen is up (see [PauseScreen]).
+  bool _pauseScreen = false;
+  Timer? _pauseTimer;
   StreamSubscription<bool>? _playing;
   StreamSubscription<FloatingEvent>? _floatingEvents;
 
@@ -149,7 +162,13 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     );
     // Paused: keep the OSD up. Playing: hide it after a while.
     _playing = engine.playingStream.listen((playing) {
-      playing ? _scheduleHide() : _show(hide: false);
+      if (playing) {
+        _leavePauseScreen();
+        _scheduleHide();
+      } else {
+        _show(hide: false);
+        _armPauseScreen();
+      }
       _offerFloating();
     });
     _floatingEvents = ref
@@ -181,6 +200,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     _unlockFocus.dispose();
     _unlockTimer?.cancel();
     _hideTimer?.cancel();
+    _pauseTimer?.cancel();
     unawaited(_playing?.cancel());
     _thumbnails?.dispose();
     super.dispose();
@@ -225,6 +245,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       return;
     }
     // Nothing of the controls fits in there.
+    _leavePauseScreen();
     setState(() {
       _menu = null;
       _panelOpen = false;
@@ -272,11 +293,39 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     _hideTimer?.cancel();
     if (_isAudio) return;
     _hideTimer = Timer(hideAfter, () {
-      // Not while a menu is open: the user is choosing.
-      if (mounted && engine.playing && _menu == null && !_panelOpen) {
+      // Not while a menu is open: the user is choosing. Paused, only over
+      // the pause screen.
+      if (mounted &&
+          (engine.playing || _pauseScreen) &&
+          _menu == null &&
+          !_panelOpen) {
         _setOsd(false);
       }
     });
+  }
+
+  /// Paused: the pause screen in a while, unless something else is up
+  /// by then (a menu, the panel, the lock, the floating window).
+  void _armPauseScreen() {
+    _pauseTimer?.cancel();
+    if (_isAudio) return;
+    _pauseTimer = Timer(PauseScreen.after, () {
+      if (!mounted ||
+          engine.playing ||
+          _locked ||
+          _floating ||
+          _menu != null ||
+          _panelOpen) {
+        return;
+      }
+      setState(() => _pauseScreen = true);
+      _setOsd(false);
+    });
+  }
+
+  void _leavePauseScreen() {
+    _pauseTimer?.cancel();
+    if (_pauseScreen) setState(() => _pauseScreen = false);
   }
 
   Future<void> _seekBy(Duration delta) async {
@@ -304,6 +353,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
 
   void _lock() {
     _hideTimer?.cancel();
+    _leavePauseScreen();
     setState(() {
       _menu = null;
       _panelOpen = false;
@@ -358,6 +408,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   }
 
   void _openMenu(SettingsPage page) {
+    _leavePauseScreen();
     setState(() {
       _menu = page;
       _panelOpen = false;
@@ -368,6 +419,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   void _togglePanel() {
     if (_panelContents == null) return;
     if (_panelOpen) return _closePanel();
+    _leavePauseScreen();
     setState(() {
       _panelOpen = true;
       _menu = null;
@@ -380,12 +432,14 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     setState(() => _panelOpen = false);
     _focus.requestFocus();
     _scheduleHide();
+    if (!engine.playing) _armPauseScreen();
   }
 
   void _closeMenu() {
     if (_menu == null) return;
     setState(() => _menu = null);
     _scheduleHide();
+    if (!engine.playing) _armPauseScreen();
   }
 
   /// Esc or the system's Back: in the menu one level up, then closed (not
@@ -580,6 +634,19 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
         ),
       ),
     _Buffering(engine: engine),
+    if (_pauseScreen && !locked)
+      PauseScreen(
+        item: session.item,
+        engine: engine,
+        bottomRoom: _controlsHeight(context),
+        onPlay: (episode) => widget.onPlay?.call(episode),
+        chapters: _chapters,
+        mediaSourceId: session.plan.source.id,
+        // Picking a chapter goes there and plays on.
+        onSeek: (start) =>
+            unawaited(engine.seek(start).then((_) => engine.play())),
+        onAll: _panelContents == null ? null : _togglePanel,
+      ),
     AnimatedOpacity(
       opacity: _osdVisible ? 1 : 0,
       // In quickly, out slowly.
@@ -599,7 +666,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
           onBack: widget.onBack,
           onInteract: _show,
           onMenu: _openMenu,
-          showCenterPlay: !_isAudio,
+          showCenterPlay: !_isAudio && !_pauseScreen,
+          showTitle: !_pauseScreen,
           panel: _panelContents,
           onPanel: _togglePanel,
           onFloating:
@@ -612,7 +680,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     ),
     if (widget.upNext case final BaseItemDto next
         // The panel lists what comes next anyway.
-        when !_upNextHidden && !_panelOpen && !locked)
+        when !_upNextHidden && !_panelOpen && !locked && !_pauseScreen)
       _UpNextLayer(
         engine: engine,
         next: next,
@@ -760,9 +828,7 @@ class _UpNextLayer extends StatelessWidget {
           // Above the controls while they are up: on a phone they have a
           // second row, on touch a taller seek bar.
           bottom: raised
-              ? 136 +
-                    (WindowSize.of(context) == WindowSize.compact ? 52 : 0) +
-                    _PlayerViewState._touchRoom(context)
+              ? _PlayerViewState._controlsHeight(context)
               : tokens.space(6),
           child: UpNextCard(
             next: next,

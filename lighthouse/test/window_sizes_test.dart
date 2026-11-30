@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lighthouse/api/models/playback_report.dart';
 import 'package:lighthouse/features/player/presentation/osd/player_osd.dart';
 import 'package:lighthouse/features/player/presentation/player_screen.dart';
 import 'package:lighthouse/features/settings/presentation/settings_screen.dart';
@@ -66,8 +65,8 @@ void main() {
         tester.getCenter(find.byKey(key)).dy;
 
     Future<TestApp> play(WidgetTester tester, Size window) async {
-      // A transcode: the player shows a TRANSCODING badge.
-      final app = TestApp()..playback.method = PlayMethod.transcode;
+      // A 1080p video: the player shows its badge.
+      final app = TestApp()..playback.videoHeight = 1080;
       await app.open(tester, '/play/movie-1', window: window);
       return app;
     }

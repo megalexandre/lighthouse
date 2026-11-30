@@ -30,6 +30,7 @@ class SettingsMenu extends StatefulWidget {
     required this.rate,
     required this.onRate,
     required this.onClose,
+    this.playMethod,
     this.initialPage = SettingsPage.root,
   });
 
@@ -37,6 +38,7 @@ class SettingsMenu extends StatefulWidget {
   static const audioRow = Key('player.audio');
   static const subtitlesRow = Key('player.settings.subtitles');
   static const speedRow = Key('player.settings.speed');
+  static const playMethodRow = Key('player.settings.playMethod');
   static const backRow = Key('player.settings.back');
   static Key speedItem(double rate) => Key('player.speed.$rate');
 
@@ -56,6 +58,10 @@ class SettingsMenu extends StatefulWidget {
   final void Function(double rate) onRate;
   final VoidCallback onClose;
   final SettingsPage initialPage;
+
+  /// How the stream comes ("Transcoding"), shown under the choices; null:
+  /// not shown.
+  final String? playMethod;
 
   @override
   State<SettingsMenu> createState() => SettingsMenuState();
@@ -155,6 +161,15 @@ class SettingsMenuState extends State<SettingsMenu> {
       autofocus: widget.audio.length <= 1 && widget.subtitles.length <= 1,
       onTap: () => setState(() => _page = SettingsPage.speed),
     ),
+    if (widget.playMethod case final String method) ...[
+      Divider(height: 1, color: context.tokens.osdHover),
+      _Row(
+        key: SettingsMenu.playMethodRow,
+        label: context.l10n.playMethod,
+        value: method,
+        chevron: false,
+      ),
+    ],
   ];
 
   List<Widget> _choices<T>(
@@ -201,7 +216,7 @@ class _Row extends StatelessWidget {
   const _Row({
     super.key,
     required this.label,
-    required this.onTap,
+    this.onTap,
     this.value,
     this.leading,
     this.chevron = true,
@@ -215,7 +230,9 @@ class _Row extends StatelessWidget {
   final bool chevron;
   final bool selected;
   final bool autofocus;
-  final VoidCallback onTap;
+
+  /// Null: a row that only tells (how the stream comes).
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

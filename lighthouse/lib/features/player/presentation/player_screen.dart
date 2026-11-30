@@ -36,6 +36,12 @@ class PlayerScreen extends ConsumerWidget {
   static const playPauseButton = Key('player.playPause');
   static const seekBar = Key('player.seek');
   static const positionText = Key('player.position');
+
+  /// At the seek bar's right end: "−14:36".
+  static const remainingText = Key('player.remaining');
+
+  /// The title bar's name: the episode's own, or the movie's.
+  static const title = Key('player.title');
   static const muteButton = Key('player.mute');
   static const volumeSlider = Key('player.volume');
 
@@ -79,6 +85,13 @@ class PlayerScreen extends ConsumerWidget {
   static Key panelEpisode(String id) => Key('player.panel.episode.$id');
   static Key panelWatched(String id) => Key('player.panel.watched.$id');
   static Key panelChapter(int index) => Key('player.panel.chapter.$index');
+
+  /// A while paused: the pause screen, its coming episodes or chapters and
+  /// the link to all of them.
+  static const pauseScreen = Key('player.pauseScreen');
+  static const pauseAll = Key('player.pause.all');
+  static Key pauseEpisode(String id) => Key('player.pause.episode.$id');
+  static Key pauseChapter(int index) => Key('player.pause.chapter.$index');
   static Key audioItem(int index) => Key('player.audio.$index');
   static Key subtitleItem(int index) => Key('player.subtitle.$index');
 

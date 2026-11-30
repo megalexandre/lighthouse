@@ -4,13 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../api/models/base_item_dto.dart';
 import '../../../../api/models/media_stream.dart';
-import '../../../../api/models/playback_report.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/ticks.dart';
 import '../../../../core/touch.dart';
 import '../../../../core/window_size.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../widgets/media_badge.dart';
+import '../../../../widgets/player_glyph.dart';
 import '../../../library/presentation/item_card.dart';
 import '../../application/player_controller.dart';
 import '../../application/trickplay.dart';
@@ -41,6 +41,7 @@ class PlayerOsd extends StatelessWidget {
     required this.onInteract,
     required this.onMenu,
     required this.showCenterPlay,
+    this.showTitle = true,
     this.panel,
     this.onPanel,
     this.onFloating,
@@ -60,6 +61,9 @@ class PlayerOsd extends StatelessWidget {
   final VoidCallback onInteract;
   final void Function(SettingsPage page) onMenu;
   final bool showCenterPlay;
+
+  /// False under the pause screen, which names the item itself.
+  final bool showTitle;
 
   /// The side panel this item has, and what opens or closes it; null:
   /// none, and no button.
@@ -84,7 +88,12 @@ class PlayerOsd extends StatelessWidget {
       children: [
         Column(
           children: [
-            _TitleBar(item: session.item, margin: margin, onBack: onBack),
+            _TitleBar(
+              item: session.item,
+              margin: margin,
+              onBack: onBack,
+              showTitle: showTitle,
+            ),
             const Spacer(),
             _ControlBar(
               osd: this,
@@ -163,17 +172,22 @@ VoidCallback _keepingUp(
 };
 
 /// Top: back and title, over a gradient so they read on any frame. An
-/// episode shows its series, with "S1:E3 · Name" under it.
+/// episode leads with its own name, "Series · S1:E3" under it: the name
+/// is what changes from one to the next.
 class _TitleBar extends StatelessWidget {
   const _TitleBar({
     required this.item,
     required this.margin,
     required this.onBack,
+    required this.showTitle,
   });
 
   final BaseItemDto item;
   final double margin;
   final VoidCallback onBack;
+
+  /// False under the pause screen, which names the item itself.
+  final bool showTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -181,14 +195,14 @@ class _TitleBar extends StatelessWidget {
     final tokens = context.tokens;
     final (title, subtitle) = switch (item) {
       BaseItemDto(type: BaseItemKind.episode, :final seriesName?) => (
-        seriesName,
-        [?episodeNumber(item, context.l10n), item.name].join(' · '),
+        item.name,
+        [seriesName, ?episodeNumber(item, context.l10n)].join(' · '),
       ),
       _ => (item.name, cardSubtitle(item, context.l10n)),
     };
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: tokens.scrim(from: Alignment.topCenter),
+        gradient: showTitle ? tokens.scrim(from: Alignment.topCenter) : null,
       ),
       child: SafeArea(
         child: Padding(
@@ -202,36 +216,38 @@ class _TitleBar extends StatelessWidget {
             children: [
               ControlButton(
                 key: PlayerScreen.backButton,
-                icon: Icons.arrow_back,
+                icon: PlayerGlyph.back,
                 label: context.l10n.back,
                 shortcut: 'Esc',
                 onPressed: onBack,
               ),
               SizedBox(width: tokens.space(2)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: tokens.osdInk,
-                      ),
-                    ),
-                    if (subtitle != null && subtitle.isNotEmpty)
+              if (showTitle)
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        subtitle,
+                        title,
+                        key: PlayerScreen.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: tokens.osdInkMuted,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: tokens.osdInk,
                         ),
                       ),
-                  ],
+                      if (subtitle != null && subtitle.isNotEmpty)
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: tokens.osdInkMuted,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -240,8 +256,12 @@ class _TitleBar extends StatelessWidget {
   }
 }
 
-/// Bottom: the seek bar, and under it the transport buttons and time on
-/// the left, the volume, badges and menus on the right.
+/// Bottom: the seek bar with the time at its ends (elapsed, what is
+/// left), and under it the buttons. With a mouse the play button leads,
+/// bigger, then the rest of the transport and the volume; the quality,
+/// the menus and full screen on the right, the padlock last. On touch the
+/// padlock leads (as in Jellyfin's Android app) and the transport keeps
+/// its symmetric order, play in the middle under the thumb.
 class _ControlBar extends StatelessWidget {
   const _ControlBar({
     required this.osd,
@@ -261,6 +281,8 @@ class _ControlBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final engine = osd.session.engine;
+    final touch = isTouch(context);
+    final lock = osd.onLock;
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: tokens.scrim(from: Alignment.bottomCenter),
@@ -276,22 +298,31 @@ class _ControlBar extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SeekBar(
-                key: PlayerScreen.seekBar,
-                engine: engine,
-                chapters: osd.chapters,
-                thumbnails: osd.thumbnails,
-                onInteract: osd.onInteract,
+              Row(
+                children: [
+                  _Time(engine: engine),
+                  SizedBox(width: tokens.space(3)),
+                  Expanded(
+                    child: SeekBar(
+                      key: PlayerScreen.seekBar,
+                      engine: engine,
+                      chapters: osd.chapters,
+                      thumbnails: osd.thumbnails,
+                      onInteract: osd.onInteract,
+                    ),
+                  ),
+                  SizedBox(width: tokens.space(3)),
+                  _Time(engine: engine, left: true),
+                ],
               ),
-              SizedBox(height: tokens.space(2)),
+              SizedBox(height: tokens.space(1)),
               if (compact) ...[
                 // The bottom row is full: the lock leads the transport's
                 // row instead, the transport centred in what is left (no
                 // room to balance the lock on the right).
                 Row(
                   children: [
-                    if (osd.onLock case final VoidCallback onLock)
-                      LockButton(onPressed: onLock),
+                    if (lock != null) LockButton(onPressed: lock),
                     Expanded(
                       child: Center(child: _Transport(osd: osd)),
                     ),
@@ -301,28 +332,25 @@ class _ControlBar extends StatelessWidget {
               ],
               Row(
                 children: [
-                  // First on the left, as in Jellyfin's Android app.
-                  if (osd.onLock case final VoidCallback onLock
-                      when !compact) ...[
-                    LockButton(onPressed: onLock),
+                  if (lock != null && touch && !compact) ...[
+                    LockButton(onPressed: lock),
                     SizedBox(width: tokens.space(2)),
                   ],
-                  if (!compact) ...[
-                    _Transport(osd: osd),
-                    SizedBox(width: tokens.space(2)),
-                  ],
-                  _Time(engine: engine, showLength: !narrow),
-                  const Spacer(),
+                  if (!compact) _Transport(osd: osd, playFirst: !touch),
                   // A phone's volume is its keys'.
-                  if (!isTouch(context))
+                  if (!touch) ...[
+                    const _Divider(),
                     _Volume(
                       engine: engine,
                       controller: osd.controller,
                       onInteract: osd.onInteract,
                       slider: !narrow,
                     ),
-                  // No room for the quality badges on a phone.
+                  ],
+                  const Spacer(),
+                  // No room for the quality badge on a phone.
                   _Extras(osd: osd, badges: !compact),
+                  if (lock != null && !touch) LockButton(onPressed: lock),
                 ],
               ),
             ],
@@ -333,72 +361,99 @@ class _ControlBar extends StatelessWidget {
   }
 }
 
-/// Previous, −10 s, play / pause, +10 s, and Next when there is one.
+/// A thin upright line between groups of buttons.
+class _Divider extends StatelessWidget {
+  const _Divider();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 1,
+    height: 20,
+    margin: EdgeInsets.symmetric(horizontal: context.tokens.space(2)),
+    color: context.tokens.osdHover,
+  );
+}
+
+/// Play / pause, previous, −10 s, +10 s and Next when there is one; on
+/// touch ([playFirst] false) play sits in the middle instead.
 class _Transport extends StatelessWidget {
-  const _Transport({required this.osd});
+  const _Transport({required this.osd, this.playFirst = false});
 
   final PlayerOsd osd;
+  final bool playFirst;
 
   @override
   Widget build(BuildContext context) {
     final engine = osd.session.engine;
+    final tokens = context.tokens;
     VoidCallback tap(FutureOr<void> Function() action) =>
         _keepingUp(action, osd.onInteract);
+    final play = StreamBuilder<bool>(
+      stream: engine.playingStream,
+      initialData: engine.playing,
+      builder: (_, snap) {
+        final playing = snap.data ?? false;
+        return ControlButton(
+          key: PlayerScreen.playPauseButton,
+          icon: playing ? PlayerGlyph.pause : PlayerGlyph.play,
+          label: playing ? context.l10n.pause : context.l10n.play,
+          shortcut: context.l10n.keySpace,
+          size: 52,
+          iconSize: 30,
+          onPressed: tap(engine.playOrPause),
+        );
+      },
+    );
+    final previous = ControlButton(
+      key: PlayerScreen.previousButton,
+      icon: PlayerGlyph.previous,
+      label: context.l10n.previous,
+      shortcut: 'Shift+P',
+      onPressed: tap(osd.onPrevious),
+    );
+    final back = ControlButton(
+      key: PlayerScreen.seekBackButton,
+      icon: PlayerGlyph.back10,
+      label: context.l10n.back10,
+      shortcut: '←',
+      onPressed: tap(() => osd.onSeekBy(const Duration(seconds: -10))),
+    );
+    final forward = ControlButton(
+      key: PlayerScreen.seekForwardButton,
+      icon: PlayerGlyph.forward10,
+      label: context.l10n.forward10,
+      shortcut: '→',
+      onPressed: tap(() => osd.onSeekBy(const Duration(seconds: 10))),
+    );
+    final next = switch (osd.onNext) {
+      final next? => ControlButton(
+        key: PlayerScreen.nextButton,
+        icon: PlayerGlyph.next,
+        label: context.l10n.next,
+        shortcut: 'Shift+N',
+        onPressed: tap(next),
+      ),
+      null => null,
+    };
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        ControlButton(
-          key: PlayerScreen.previousButton,
-          icon: Icons.skip_previous,
-          label: context.l10n.previous,
-          shortcut: 'Shift+P',
-          onPressed: tap(osd.onPrevious),
-        ),
-        ControlButton(
-          key: PlayerScreen.seekBackButton,
-          icon: Icons.replay_10,
-          label: context.l10n.back10,
-          shortcut: '←',
-          onPressed: tap(() => osd.onSeekBy(const Duration(seconds: -10))),
-        ),
-        StreamBuilder<bool>(
-          stream: engine.playingStream,
-          initialData: engine.playing,
-          builder: (_, snap) {
-            final playing = snap.data ?? false;
-            return ControlButton(
-              key: PlayerScreen.playPauseButton,
-              icon: playing ? Icons.pause : Icons.play_arrow,
-              label: playing ? context.l10n.pause : context.l10n.play,
-              shortcut: context.l10n.keySpace,
-              size: 52,
-              iconSize: 32,
-              onPressed: tap(engine.playOrPause),
-            );
-          },
-        ),
-        ControlButton(
-          key: PlayerScreen.seekForwardButton,
-          icon: Icons.forward_10,
-          label: context.l10n.forward10,
-          shortcut: '→',
-          onPressed: tap(() => osd.onSeekBy(const Duration(seconds: 10))),
-        ),
-        if (osd.onNext case final next?)
-          ControlButton(
-            key: PlayerScreen.nextButton,
-            icon: Icons.skip_next,
-            label: context.l10n.next,
-            shortcut: 'Shift+N',
-            onPressed: tap(next),
-          ),
-      ],
+      children: playFirst
+          ? [
+              play,
+              SizedBox(width: tokens.space(1)),
+              previous,
+              back,
+              forward,
+              ?next,
+            ]
+          : [previous, back, play, forward, ?next],
     );
   }
 }
 
-/// The quality badges, then subtitles (when the item has some), the
-/// settings panel and full screen.
+/// The quality badge, then audio and subtitles (when there is a choice),
+/// the side panel, the settings panel, the floating window and full
+/// screen.
 class _Extras extends StatelessWidget {
   const _Extras({required this.osd, required this.badges});
 
@@ -413,20 +468,28 @@ class _Extras extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (badges)
-          for (final b in qualityBadges(session, context.l10n))
+          for (final b in qualityBadges(session))
             Padding(
               padding: EdgeInsets.only(left: tokens.space(1)),
               child: MediaBadge(b, onVideo: true),
             ),
         SizedBox(width: tokens.space(1)),
-        if (session.plan.subtitleStreams.isNotEmpty)
+        // Subtitles first when there are some, else the audio tracks.
+        if (session.plan.subtitleStreams.isNotEmpty ||
+            session.plan.audioStreams.length > 1)
           ControlButton(
             key: PlayerScreen.subtitleMenu,
-            icon: Icons.subtitles,
-            label: context.l10n.subtitles,
+            icon: PlayerGlyph.subtitles,
+            label: session.plan.subtitleStreams.isNotEmpty
+                ? context.l10n.subtitles
+                : context.l10n.audio,
             shortcut: 'S',
             active: session.subtitleStreamIndex != null,
-            onPressed: () => osd.onMenu(SettingsPage.subtitles),
+            onPressed: () => osd.onMenu(
+              session.plan.subtitleStreams.isNotEmpty
+                  ? SettingsPage.subtitles
+                  : SettingsPage.audio,
+            ),
           ),
         if ((osd.panel, osd.onPanel) case (
           final PanelContents panel,
@@ -435,8 +498,8 @@ class _Extras extends StatelessWidget {
           ControlButton(
             key: PlayerScreen.sidePanelButton,
             icon: panel == PanelContents.episodes
-                ? Icons.video_library
-                : Icons.format_list_bulleted,
+                ? PlayerGlyph.episodes
+                : PlayerGlyph.chapters,
             label: panel == PanelContents.episodes
                 ? context.l10n.episodes
                 : context.l10n.chapters,
@@ -445,21 +508,23 @@ class _Extras extends StatelessWidget {
           ),
         ControlButton(
           key: PlayerScreen.settingsButton,
-          icon: Icons.settings,
+          icon: PlayerGlyph.settings,
           label: context.l10n.settings,
           onPressed: () => osd.onMenu(SettingsPage.root),
         ),
         if (osd.onFloating case final onFloating?)
           ControlButton(
             key: PlayerScreen.floatingButton,
-            icon: Icons.picture_in_picture_alt,
+            icon: PlayerGlyph.floating,
             label: context.l10n.floatingWindow,
             shortcut: 'I',
             onPressed: onFloating,
           ),
         ControlButton(
           key: PlayerScreen.fullscreenButton,
-          icon: osd.fullscreen ? Icons.fullscreen_exit : Icons.fullscreen,
+          icon: osd.fullscreen
+              ? PlayerGlyph.exitFullscreen
+              : PlayerGlyph.fullscreen,
           label: osd.fullscreen
               ? context.l10n.exitFullScreen
               : context.l10n.fullScreen,
@@ -471,8 +536,8 @@ class _Extras extends StatelessWidget {
   }
 }
 
-/// Paused: in the middle, −10 s, the big play button and +10 s, where
-/// the eye (and the thumb) already is.
+/// Paused: the big play button in the middle; on touch −10 s and +10 s
+/// beside it, under the thumb. With a mouse those are in the bar already.
 class _CenterPlay extends StatelessWidget {
   const _CenterPlay({
     required this.engine,
@@ -490,13 +555,20 @@ class _CenterPlay extends StatelessWidget {
     initialData: engine.playing,
     builder: (_, snap) => (snap.data ?? false)
         ? const SizedBox.shrink()
+        : !isTouch(context)
+        ? Center(
+            child: CenterPlayButton(
+              key: PlayerScreen.centerPlayButton,
+              onPressed: _keepingUp(engine.play, onInteract),
+            ),
+          )
         : Center(
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 CenterSeekButton(
                   key: PlayerScreen.centerSeekBackButton,
-                  icon: Icons.replay_10,
+                  icon: PlayerGlyph.back10,
                   label: context.l10n.back10,
                   shortcut: '←',
                   onPressed: _keepingUp(
@@ -512,7 +584,7 @@ class _CenterPlay extends StatelessWidget {
                 SizedBox(width: context.tokens.space(8)),
                 CenterSeekButton(
                   key: PlayerScreen.centerSeekForwardButton,
-                  icon: Icons.forward_10,
+                  icon: PlayerGlyph.forward10,
                   label: context.l10n.forward10,
                   shortcut: '→',
                   onPressed: _keepingUp(
@@ -526,9 +598,9 @@ class _CenterPlay extends StatelessWidget {
   );
 }
 
-/// What is shown over the video about the stream: its resolution, and
-/// TRANSCODING when the server converts it.
-List<String> qualityBadges(PlayerSession session, AppLocalizations l10n) {
+/// What is shown over the video about the stream: its resolution. Whether
+/// the server converts it is told in the settings panel.
+List<String> qualityBadges(PlayerSession session) {
   final video = session.plan.source.mediaStreams
       .where((s) => s.type == MediaStreamType.video)
       .firstOrNull;
@@ -540,22 +612,21 @@ List<String> qualityBadges(PlayerSession session, AppLocalizations l10n) {
       '1080P'
     else if (height >= 700)
       '720P',
-    if (session.plan.method == PlayMethod.transcode) l10n.transcoding,
   ];
 }
 
-/// "0:01 / 1:52:07": elapsed and length, in fixed-width digits so the row
-/// does not jiggle as it runs.
+/// At the seek bar's ends: the time played ("0:01"), or with [left] what
+/// is left ("−1:52:06"), in fixed-width digits so they do not jiggle as
+/// they run.
 class _Time extends StatelessWidget {
-  const _Time({required this.engine, required this.showLength});
+  const _Time({required this.engine, this.left = false});
 
   final PlayerEngine engine;
-  final bool showLength;
+  final bool left;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final style = tokens.timecode.copyWith(color: tokens.osdInk);
     return StreamBuilder<Duration>(
       stream: engine.durationStream,
       initialData: engine.duration,
@@ -564,21 +635,16 @@ class _Time extends StatelessWidget {
         initialData: engine.position,
         builder: (_, positionSnap) {
           final duration = durationSnap.data ?? Duration.zero;
-          final position = positionSnap.data ?? Duration.zero;
-          return Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                formatPosition(position > duration ? duration : position),
-                key: PlayerScreen.positionText,
-                style: style,
-              ),
-              if (showLength)
-                Text(
-                  ' / ${formatPosition(duration)}',
-                  style: style.copyWith(color: tokens.osdInkMuted),
-                ),
-            ],
+          final raw = positionSnap.data ?? Duration.zero;
+          final position = raw > duration ? duration : raw;
+          return Text(
+            left
+                ? '−${formatPosition(duration - position)}'
+                : formatPosition(position),
+            key: left ? PlayerScreen.remainingText : PlayerScreen.positionText,
+            style: tokens.timecode.copyWith(
+              color: left ? tokens.osdInkMuted : tokens.osdInk,
+            ),
           );
         },
       ),
@@ -617,8 +683,8 @@ class _Volume extends StatelessWidget {
             ControlButton(
               key: PlayerScreen.muteButton,
               icon: muted || volume == 0
-                  ? Icons.volume_off
-                  : (volume < 50 ? Icons.volume_down : Icons.volume_up),
+                  ? PlayerGlyph.mute
+                  : (volume < 50 ? PlayerGlyph.volumeLow : PlayerGlyph.volume),
               label: muted ? context.l10n.unmute : context.l10n.mute,
               shortcut: 'M',
               active: false,

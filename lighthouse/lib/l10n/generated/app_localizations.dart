@@ -1011,11 +1011,65 @@ abstract class AppLocalizations {
   /// **'Unmute'**
   String get unmute;
 
-  /// Badge: the server converts the stream.
+  /// Player settings panel, how the stream comes: the server converts it.
   ///
   /// In en, this message translates to:
   /// **'Transcoding'**
   String get transcoding;
+
+  /// Player settings panel, how the stream comes: the file as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct play'**
+  String get directPlay;
+
+  /// Player settings panel, how the stream comes: repackaged by the server, not converted.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct stream'**
+  String get directStream;
+
+  /// Player settings panel: the row that says how the stream comes (direct play, transcoding).
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get playMethod;
+
+  /// Player pause screen (a while after pausing): the label above the title.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get pausedLabel;
+
+  /// Player pause screen: how much of the video is left, e.g. '14m left'.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String timeLeft(String time);
+
+  /// Player pause screen: heading of the row of the episodes after this one.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get comingUp;
+
+  /// Player pause screen: opens the side panel with every episode.
+  ///
+  /// In en, this message translates to:
+  /// **'All episodes'**
+  String get allEpisodes;
+
+  /// Player pause screen, on a movie: opens the side panel with every chapter.
+  ///
+  /// In en, this message translates to:
+  /// **'All chapters'**
+  String get allChapters;
+
+  /// Player pause screen: over the first of what comes next, an episode ('Next · S1:E2') or a chapter ('Next · 12:30').
+  ///
+  /// In en, this message translates to:
+  /// **'Next · {number}'**
+  String nextEpisodeNumber(String number);
 
   /// Seek bar, for screen readers.
   ///
