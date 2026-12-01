@@ -108,7 +108,9 @@ the bundle by hand.
 - **Dependencies:** pinned to an exact version when new or risky, with a comment saying why the
   package is there. Prefer versions with a few weeks of use.
 - **Generated files** (`*.g.dart`, `*.freezed.dart`, the `x_test.dart` made from `x.feature`) are
-  committed and never edited by hand; `check.sh` regenerates them first.
+  committed and never edited by hand, nor run through `dart format`: format only the files you
+  wrote, never `dart format .`. `check.sh` deletes and regenerates them first; CI fails when the
+  result differs from what is committed.
 - **Same features on every platform:** a feature built for one platform (Linux, Android) gets its
   counterpart on the others in the same piece of work, adapted to the input (keys and mouse, touch).
   Leave one out only for a real platform limit, and say so in `docs/PLAN.md`.

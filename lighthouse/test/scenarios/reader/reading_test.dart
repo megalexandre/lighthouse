@@ -65,11 +65,8 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(
-      String title,
-      bool success, [
-      List<String>? tags,
-    ]) async {
+    Future<void> afterEach(String title, bool success,
+        [List<String>? tags]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
@@ -87,7 +84,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A new book opens on its first page''', success);
+        await afterEach(
+          '''A new book opens on its first page''',
+          success,
+        );
       }
     });
     testWidgets('''A started book opens where it was left''', (tester) async {
@@ -104,12 +104,14 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A started book opens where it was left''', success);
+        await afterEach(
+          '''A started book opens where it was left''',
+          success,
+        );
       }
     });
-    testWidgets('''A swipe turns the page, and the place is saved''', (
-      tester,
-    ) async {
+    testWidgets('''A swipe turns the page, and the place is saved''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''A swipe turns the page, and the place is saved''');
@@ -144,69 +146,66 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A swipe back brings the previous page''', success);
+        await afterEach(
+          '''A swipe back brings the previous page''',
+          success,
+        );
       }
     });
     testWidgets(
-      '''Pages turned quickly are saved once, where the reader stops''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''Pages turned quickly are saved once, where the reader stops''',
-          );
-          await bddSetUp(tester);
-          await iRead(tester, 'book-comic');
-          await iTurnTwoPagesInARowWithTheRightArrowKey(tester);
-          await theServerHasNotBeenToldThePlace(tester);
-          await iStopAMoment(tester);
-          await theReaderShows(tester, 'Page 3 of 5');
-          await theServerIsToldOnlyPageOf(tester, 3, 'book-comic');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''Pages turned quickly are saved once, where the reader stops''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets(
-      '''Keys and the screen's edges turn pages; Home and End jump''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''Keys and the screen's edges turn pages; Home and End jump''',
-          );
-          await bddSetUp(tester);
-          await iRead(tester, 'book-comic');
-          await iTurnThePageWithTheRightArrowKey(tester);
-          await theReaderShows(tester, 'Page 2 of 5');
-          await iPress(tester, 'End');
-          await theReaderShows(tester, 'Page 5 of 5');
-          await iPress(tester, 'Home');
-          await theReaderShows(tester, 'Page 1 of 5');
-          await iTapTheEdge(tester, 'right');
-          await theReaderShows(tester, 'Page 2 of 5');
-          await iTapTheEdge(tester, 'left');
-          await theReaderShows(tester, 'Page 1 of 5');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''Keys and the screen's edges turn pages; Home and End jump''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''The mouse wheel turns pages, one per notch''', (
-      tester,
-    ) async {
+        '''Pages turned quickly are saved once, where the reader stops''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Pages turned quickly are saved once, where the reader stops''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-comic');
+        await iTurnTwoPagesInARowWithTheRightArrowKey(tester);
+        await theServerHasNotBeenToldThePlace(tester);
+        await iStopAMoment(tester);
+        await theReaderShows(tester, 'Page 3 of 5');
+        await theServerIsToldOnlyPageOf(tester, 3, 'book-comic');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Pages turned quickly are saved once, where the reader stops''',
+          success,
+        );
+      }
+    });
+    testWidgets('''Keys and the screen's edges turn pages; Home and End jump''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Keys and the screen's edges turn pages; Home and End jump''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-comic');
+        await iTurnThePageWithTheRightArrowKey(tester);
+        await theReaderShows(tester, 'Page 2 of 5');
+        await iPress(tester, 'End');
+        await theReaderShows(tester, 'Page 5 of 5');
+        await iPress(tester, 'Home');
+        await theReaderShows(tester, 'Page 1 of 5');
+        await iTapTheEdge(tester, 'right');
+        await theReaderShows(tester, 'Page 2 of 5');
+        await iTapTheEdge(tester, 'left');
+        await theReaderShows(tester, 'Page 1 of 5');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Keys and the screen's edges turn pages; Home and End jump''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The mouse wheel turns pages, one per notch''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''The mouse wheel turns pages, one per notch''');
@@ -229,43 +228,39 @@ void main() {
       }
     });
     testWidgets(
-      '''A swipe of two fingers on a touchpad turns one page, the page never dragged about''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A swipe of two fingers on a touchpad turns one page, the page never dragged about''',
-          );
-          await bddSetUp(tester);
-          await iRead(tester, 'book-epub');
-          await iSwipeTwoFingersOnTheTouchpad(tester, 'up');
-          await theReaderShows(tester, 'Page 2 of 3');
-          await thePageDidNotFollowTheFingers(tester);
-          await iSwipeTwoFingersOnTheTouchpad(tester, 'left');
-          await theReaderShows(tester, 'Page 3 of 3');
-          await iSwipeTwoFingersOnTheTouchpad(tester, 'right');
-          await theReaderShows(tester, 'Page 2 of 3');
-          await thePageDidNotFollowTheFingers(tester);
-          await iDoNotSee(tester, 'Copy');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A swipe of two fingers on a touchpad turns one page, the page never dragged about''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''A burst of small wheel scrolls turns a single page''', (
-      tester,
-    ) async {
+        '''A swipe of two fingers on a touchpad turns one page, the page never dragged about''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A burst of small wheel scrolls turns a single page''',
+            '''A swipe of two fingers on a touchpad turns one page, the page never dragged about''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-epub');
+        await iSwipeTwoFingersOnTheTouchpad(tester, 'up');
+        await theReaderShows(tester, 'Page 2 of 3');
+        await thePageDidNotFollowTheFingers(tester);
+        await iSwipeTwoFingersOnTheTouchpad(tester, 'left');
+        await theReaderShows(tester, 'Page 3 of 3');
+        await iSwipeTwoFingersOnTheTouchpad(tester, 'right');
+        await theReaderShows(tester, 'Page 2 of 3');
+        await thePageDidNotFollowTheFingers(tester);
+        await iDoNotSee(tester, 'Copy');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A swipe of two fingers on a touchpad turns one page, the page never dragged about''',
+          success,
         );
+      }
+    });
+    testWidgets('''A burst of small wheel scrolls turns a single page''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A burst of small wheel scrolls turns a single page''');
         await bddSetUp(tester);
         await iRead(tester, 'book-comic');
         await iScrollTheWheelInABurst(tester, 'down');
@@ -292,12 +287,14 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''The page bar goes to a page''', success);
+        await afterEach(
+          '''The page bar goes to a page''',
+          success,
+        );
       }
     });
-    testWidgets('''A tap in the middle hides and shows the bars''', (
-      tester,
-    ) async {
+    testWidgets('''A tap in the middle hides and shows the bars''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''A tap in the middle hides and shows the bars''');
@@ -332,17 +329,18 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''The last page marks the book read''', success);
+        await afterEach(
+          '''The last page marks the book read''',
+          success,
+        );
       }
     });
-    testWidgets('''Leaving saves at once, and returns to the book's page''', (
-      tester,
-    ) async {
+    testWidgets('''Leaving saves at once, and returns to the book's page''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''Leaving saves at once, and returns to the book's page''',
-        );
+            '''Leaving saves at once, and returns to the book's page''');
         await bddSetUp(tester);
         await iRead(tester, 'book-comic');
         await iTurnThePageWithTheRightArrowKey(tester);
@@ -358,9 +356,8 @@ void main() {
         );
       }
     });
-    testWidgets('''<key> leaves too, and saves at once ('Esc')''', (
-      tester,
-    ) async {
+    testWidgets('''<key> leaves too, and saves at once ('Esc')''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''<key> leaves too, and saves at once ('Esc')''');
@@ -380,14 +377,12 @@ void main() {
         );
       }
     });
-    testWidgets('''<key> leaves too, and saves at once ('Backspace')''', (
-      tester,
-    ) async {
+    testWidgets('''<key> leaves too, and saves at once ('Backspace')''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''<key> leaves too, and saves at once ('Backspace')''',
-        );
+            '''<key> leaves too, and saves at once ('Backspace')''');
         await bddSetUp(tester);
         await iRead(tester, 'book-comic');
         await iTurnThePageWithTheRightArrowKey(tester);
@@ -412,10 +407,8 @@ void main() {
         await theBookCannotBeDownloaded(tester);
         await iOpenThePageOf(tester, 'book-comic');
         await iTap(tester, 'Read');
-        await iSee(
-          tester,
-          'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.',
-        );
+        await iSee(tester,
+            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.');
         await theServerIsBack(tester);
         await iTapRetry(tester);
         await theReaderShows(tester, 'Page 1 of 5');
@@ -442,37 +435,37 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A book can be marked read from its page''', success);
+        await afterEach(
+          '''A book can be marked read from its page''',
+          success,
+        );
       }
     });
     testWidgets(
-      '''The Books library is a grid of books, with how much is read''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''The Books library is a grid of books, with how much is read''',
-          );
-          await bddSetUp(tester);
-          await isPercentRead(tester, 'book-comic', 60);
-          await iOpenTheLibrary(tester, 'view-books');
-          await iSee(tester, 'Test Comic');
-          await iSee(tester, '60% read');
-          await iSee(tester, 'Test Book');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''The Books library is a grid of books, with how much is read''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''Home continues reading, with how much is read''', (
-      tester,
-    ) async {
+        '''The Books library is a grid of books, with how much is read''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The Books library is a grid of books, with how much is read''');
+        await bddSetUp(tester);
+        await isPercentRead(tester, 'book-comic', 60);
+        await iOpenTheLibrary(tester, 'view-books');
+        await iSee(tester, 'Test Comic');
+        await iSee(tester, '60% read');
+        await iSee(tester, 'Test Book');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The Books library is a grid of books, with how much is read''',
+          success,
+        );
+      }
+    });
+    testWidgets('''Home continues reading, with how much is read''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''Home continues reading, with how much is read''');

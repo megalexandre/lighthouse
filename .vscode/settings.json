@@ -12,6 +12,17 @@
     "*.feature": "${capture}_test.dart"
   },
 
+  // Generated files open read-only, so neither a format on save nor a
+  // stray edit changes them: CI regenerates them and fails on any
+  // difference. The generators still write them (this is editor-only).
+  "files.readonlyInclude": {
+    "lighthouse/**/*.g.dart": true,
+    "lighthouse/**/*.freezed.dart": true,
+    "lighthouse/lib/l10n/generated/**": true,
+    "lighthouse/test/scenarios/**/*_test.dart": true,
+    "lighthouse/integration_test/features/*_test.dart": true
+  },
+
   // i18n Ally: shows each `l10n.<key>` text inline and lists the keys
   // app_pt.arb lacks. The usage pattern is in i18n-ally-custom-framework.yml.
   // ARB is JSON, so the JSON parser reads it; its "@key" metadata entries

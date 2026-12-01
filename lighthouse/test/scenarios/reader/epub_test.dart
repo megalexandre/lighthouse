@@ -67,47 +67,41 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(
-      String title,
-      bool success, [
-      List<String>? tags,
-    ]) async {
+    Future<void> afterEach(String title, bool success,
+        [List<String>? tags]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
     testWidgets(
-      '''Laid out a page per chapter; the place kept is the fraction read''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''Laid out a page per chapter; the place kept is the fraction read''',
-          );
-          await bddSetUp(tester);
-          await iRead(tester, 'book-epub');
-          await theReaderShows(tester, 'Page 1 of 3');
-          await iTurnThePageWithTheRightArrowKey(tester);
-          await theReaderShows(tester, 'Page 2 of 3');
-          await iStopAMoment(tester);
-          await theServerKeepsAFractionOf(tester, 'book-epub');
-          await iCloseTheBook(tester);
-          await theServerGivesThatPlaceBack(tester);
-          await iReadItAgain(tester);
-          await theReaderShows(tester, 'Page 2 of 3');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''Laid out a page per chapter; the place kept is the fraction read''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''Left halfway, it opens on the middle chapter''', (
-      tester,
-    ) async {
+        '''Laid out a page per chapter; the place kept is the fraction read''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Laid out a page per chapter; the place kept is the fraction read''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-epub');
+        await theReaderShows(tester, 'Page 1 of 3');
+        await iTurnThePageWithTheRightArrowKey(tester);
+        await theReaderShows(tester, 'Page 2 of 3');
+        await iStopAMoment(tester);
+        await theServerKeepsAFractionOf(tester, 'book-epub');
+        await iCloseTheBook(tester);
+        await theServerGivesThatPlaceBack(tester);
+        await iReadItAgain(tester);
+        await theReaderShows(tester, 'Page 2 of 3');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Laid out a page per chapter; the place kept is the fraction read''',
+          success,
+        );
+      }
+    });
+    testWidgets('''Left halfway, it opens on the middle chapter''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''Left halfway, it opens on the middle chapter''');
@@ -125,38 +119,33 @@ void main() {
         );
       }
     });
-    testWidgets(
-      '''Another window size lays it out again, at the same place''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''Another window size lays it out again, at the same place''',
-          );
-          await bddSetUp(tester);
-          await iRead(tester, 'book-epub');
-          await iTurnThePageWithTheRightArrowKey(tester);
-          await theWindowBecomesBy(tester, 900, 1400);
-          await theReaderShows(tester, 'Page 2 of 3');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''Another window size lays it out again, at the same place''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''The contents list the chapters, and one jumps there''', (
-      tester,
-    ) async {
+    testWidgets('''Another window size lays it out again, at the same place''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''The contents list the chapters, and one jumps there''',
+            '''Another window size lays it out again, at the same place''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-epub');
+        await iTurnThePageWithTheRightArrowKey(tester);
+        await theWindowBecomesBy(tester, 900, 1400);
+        await theReaderShows(tester, 'Page 2 of 3');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Another window size lays it out again, at the same place''',
+          success,
         );
+      }
+    });
+    testWidgets('''The contents list the chapters, and one jumps there''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The contents list the chapters, and one jumps there''');
         await bddSetUp(tester);
         await iRead(tester, 'book-epub');
         await iOpenTheContents(tester);
@@ -189,12 +178,14 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A book without contents says so''', success);
+        await afterEach(
+          '''A book without contents says so''',
+          success,
+        );
       }
     });
-    testWidgets('''A bookmarked page is kept, listed, and removed''', (
-      tester,
-    ) async {
+    testWidgets('''A bookmarked page is kept, listed, and removed''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''A bookmarked page is kept, listed, and removed''');
@@ -226,14 +217,12 @@ void main() {
         );
       }
     });
-    testWidgets('''The bookmark button takes the page's bookmark off again''', (
-      tester,
-    ) async {
+    testWidgets('''The bookmark button takes the page's bookmark off again''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''The bookmark button takes the page's bookmark off again''',
-        );
+            '''The bookmark button takes the page's bookmark off again''');
         await bddSetUp(tester);
         await iRead(tester, 'book-epub');
         await iPress(tester, 'Right');
@@ -253,64 +242,58 @@ void main() {
       }
     });
     testWidgets(
-      '''Bookmarks that cannot be read: the book opens all the same, without them''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''Bookmarks that cannot be read: the book opens all the same, without them''',
-          );
-          await bddSetUp(tester);
-          await theBookmarksCannotBeRead(tester);
-          await iRead(tester, 'book-epub');
-          await theReaderShows(tester, 'Page 1 of 3');
-          await iOpenTheBookmarks(tester);
-          await iSeeALine(tester, 'No bookmarks yet');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''Bookmarks that cannot be read: the book opens all the same, without them''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets(
-      '''A bookmark that cannot be saved still marks the page while the book is open''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A bookmark that cannot be saved still marks the page while the book is open''',
-          );
-          await bddSetUp(tester);
-          await theBookmarksCannotBeSaved(tester);
-          await iRead(tester, 'book-epub');
-          await iPress(tester, 'Right');
-          await iBookmarkThePage(tester);
-          await iSeeAButton(tester, 'Remove bookmark');
-          await hasNoBookmarks(tester, 'book-epub');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A bookmark that cannot be saved still marks the page while the book is open''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''The theme changes the desk and the paper, and is kept''', (
-      tester,
-    ) async {
+        '''Bookmarks that cannot be read: the book opens all the same, without them''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''The theme changes the desk and the paper, and is kept''',
+            '''Bookmarks that cannot be read: the book opens all the same, without them''');
+        await bddSetUp(tester);
+        await theBookmarksCannotBeRead(tester);
+        await iRead(tester, 'book-epub');
+        await theReaderShows(tester, 'Page 1 of 3');
+        await iOpenTheBookmarks(tester);
+        await iSeeALine(tester, 'No bookmarks yet');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Bookmarks that cannot be read: the book opens all the same, without them''',
+          success,
         );
+      }
+    });
+    testWidgets(
+        '''A bookmark that cannot be saved still marks the page while the book is open''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A bookmark that cannot be saved still marks the page while the book is open''');
+        await bddSetUp(tester);
+        await theBookmarksCannotBeSaved(tester);
+        await iRead(tester, 'book-epub');
+        await iPress(tester, 'Right');
+        await iBookmarkThePage(tester);
+        await iSeeAButton(tester, 'Remove bookmark');
+        await hasNoBookmarks(tester, 'book-epub');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A bookmark that cannot be saved still marks the page while the book is open''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The theme changes the desk and the paper, and is kept''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The theme changes the desk and the paper, and is kept''');
         await bddSetUp(tester);
         await iRead(tester, 'book-epub');
         await theDeskIs(tester, 'light');
@@ -331,9 +314,8 @@ void main() {
         );
       }
     });
-    testWidgets('''What was set before applies from the start''', (
-      tester,
-    ) async {
+    testWidgets('''What was set before applies from the start''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''What was set before applies from the start''');
@@ -353,14 +335,12 @@ void main() {
         );
       }
     });
-    testWidgets('''The type is Noto Sans until another font is picked''', (
-      tester,
-    ) async {
+    testWidgets('''The type is Noto Sans until another font is picked''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''The type is Noto Sans until another font is picked''',
-        );
+            '''The type is Noto Sans until another font is picked''');
         await bddSetUp(tester);
         await iRead(tester, 'book-epub');
         await theTypeOfIs(tester, 'book-epub', 'Noto Sans');
@@ -374,14 +354,12 @@ void main() {
         );
       }
     });
-    testWidgets('''Bigger type lays the book out again, at the same place''', (
-      tester,
-    ) async {
+    testWidgets('''Bigger type lays the book out again, at the same place''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''Bigger type lays the book out again, at the same place''',
-        );
+            '''Bigger type lays the book out again, at the same place''');
         await bddSetUp(tester);
         await iRead(tester, 'book-epub');
         await iPress(tester, 'Right');
@@ -415,45 +393,41 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''Another font is laid out at once''', success);
+        await afterEach(
+          '''Another font is laid out at once''',
+          success,
+        );
       }
     });
     testWidgets(
-      '''Line height, letter spacing and alignment are laid out at once''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''Line height, letter spacing and alignment are laid out at once''',
-          );
-          await bddSetUp(tester);
-          await iRead(tester, 'book-epub');
-          await iOpenTheDisplaySettings(tester);
-          await iTapTheButton(tester, 'More space between lines');
-          await theDisplaySettingsShowFor(tester, '115%', 'Line height');
-          await iTapTheButton(tester, 'More space between letters');
-          await theDisplaySettingsShowFor(tester, '1', 'Letter spacing');
-          await iTapTheButton(tester, 'Align left');
-          await theLinesOfArePercentApartTheLettersStepApartFlushLeft(
-            tester,
-            'book-epub',
-            115,
-            1,
-          );
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''Line height, letter spacing and alignment are laid out at once''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''A comic has the themes, but no type settings''', (
-      tester,
-    ) async {
+        '''Line height, letter spacing and alignment are laid out at once''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Line height, letter spacing and alignment are laid out at once''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-epub');
+        await iOpenTheDisplaySettings(tester);
+        await iTapTheButton(tester, 'More space between lines');
+        await theDisplaySettingsShowFor(tester, '115%', 'Line height');
+        await iTapTheButton(tester, 'More space between letters');
+        await theDisplaySettingsShowFor(tester, '1', 'Letter spacing');
+        await iTapTheButton(tester, 'Align left');
+        await theLinesOfArePercentApartTheLettersStepApartFlushLeft(
+            tester, 'book-epub', 115, 1);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Line height, letter spacing and alignment are laid out at once''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A comic has the themes, but no type settings''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''A comic has the themes, but no type settings''');
@@ -490,7 +464,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A link goes to its target, and back''', success);
+        await afterEach(
+          '''A link goes to its target, and back''',
+          success,
+        );
       }
     });
   });

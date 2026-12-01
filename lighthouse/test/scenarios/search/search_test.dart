@@ -39,11 +39,8 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(
-      String title,
-      bool success, [
-      List<String>? tags,
-    ]) async {
+    Future<void> afterEach(String title, bool success,
+        [List<String>? tags]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
@@ -59,7 +56,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''The search button opens search''', success);
+        await afterEach(
+          '''The search button opens search''',
+          success,
+        );
       }
     });
     testWidgets('''Ctrl+F opens search''', (tester) async {
@@ -74,7 +74,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''Ctrl+F opens search''', success);
+        await afterEach(
+          '''Ctrl+F opens search''',
+          success,
+        );
       }
     });
     testWidgets('''Results come in rows by kind''', (tester) async {
@@ -92,12 +95,14 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''Results come in rows by kind''', success);
+        await afterEach(
+          '''Results come in rows by kind''',
+          success,
+        );
       }
     });
-    testWidgets('''Enter searches at once, without the pause''', (
-      tester,
-    ) async {
+    testWidgets('''Enter searches at once, without the pause''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''Enter searches at once, without the pause''');
@@ -127,7 +132,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A search that finds nothing says so''', success);
+        await afterEach(
+          '''A search that finds nothing says so''',
+          success,
+        );
       }
     });
     testWidgets('''A result opens its page''', (tester) async {
@@ -143,7 +151,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A result opens its page''', success);
+        await afterEach(
+          '''A result opens its page''',
+          success,
+        );
       }
     });
     testWidgets('''A search that fails can be tried again''', (tester) async {
@@ -154,10 +165,8 @@ void main() {
         await theServerCannotBeReached(tester);
         await iAmOnTheSearchScreen(tester);
         await iSearchFor(tester, 'test');
-        await iSee(
-          tester,
-          'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.',
-        );
+        await iSee(tester,
+            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.');
         await theServerAnswersAgain(tester);
         await iTapRetry(tester);
         await iSeeAmongThe(tester, 'Test Movie', 'Movies');
@@ -165,7 +174,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A search that fails can be tried again''', success);
+        await afterEach(
+          '''A search that fails can be tried again''',
+          success,
+        );
       }
     });
   });

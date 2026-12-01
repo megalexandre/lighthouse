@@ -52,17 +52,13 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(
-      String title,
-      bool success, [
-      List<String>? tags,
-    ]) async {
+    Future<void> afterEach(String title, bool success,
+        [List<String>? tags]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
-    testWidgets('''Back closes the contents, then leaves the book''', (
-      tester,
-    ) async {
+    testWidgets('''Back closes the contents, then leaves the book''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''Back closes the contents, then leaves the book''');
@@ -97,7 +93,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''The page is the whole screen''', success);
+        await afterEach(
+          '''The page is the whole screen''',
+          success,
+        );
       }
     });
     testWidgets('''A comic's page is the whole screen''', (tester) async {
@@ -112,7 +111,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A comic's page is the whole screen''', success);
+        await afterEach(
+          '''A comic's page is the whole screen''',
+          success,
+        );
       }
     });
     testWidgets('''The page is the whole screen on its side''', (tester) async {
@@ -147,17 +149,18 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A book opens full screen''', success);
+        await afterEach(
+          '''A book opens full screen''',
+          success,
+        );
       }
     });
-    testWidgets('''A tap in the middle shows the bars, another hides them''', (
-      tester,
-    ) async {
+    testWidgets('''A tap in the middle shows the bars, another hides them''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A tap in the middle shows the bars, another hides them''',
-        );
+            '''A tap in the middle shows the bars, another hides them''');
         await bddSetUp(tester);
         await iRead(tester, 'book-epub');
         await iNoteWhereThePageIs(tester);
@@ -179,14 +182,12 @@ void main() {
         );
       }
     });
-    testWidgets('''A book that cannot be opened leaves the phone's bars''', (
-      tester,
-    ) async {
+    testWidgets('''A book that cannot be opened leaves the phone's bars''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A book that cannot be opened leaves the phone's bars''',
-        );
+            '''A book that cannot be opened leaves the phone's bars''');
         await bddSetUp(tester);
         await theBookCannotBeDownloaded(tester);
         await iRead(tester, 'book-comic');
@@ -215,12 +216,14 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''The full screen button hides the bars''', success);
+        await afterEach(
+          '''The full screen button hides the bars''',
+          success,
+        );
       }
     });
-    testWidgets('''Leaving the book gives the phone's bars back''', (
-      tester,
-    ) async {
+    testWidgets('''Leaving the book gives the phone's bars back''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''Leaving the book gives the phone's bars back''');
@@ -260,14 +263,12 @@ void main() {
         );
       }
     });
-    testWidgets('''One page on its side, even when two are asked for''', (
-      tester,
-    ) async {
+    testWidgets('''One page on its side, even when two are asked for''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''One page on its side, even when two are asked for''',
-        );
+            '''One page on its side, even when two are asked for''');
         await bddSetUp(tester);
         await theAppRunsOnA(tester, 'phone on its side');
         await iRead(tester, 'book-comic');
@@ -302,7 +303,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A tablet shows two pages when asked''', success);
+        await afterEach(
+          '''A tablet shows two pages when asked''',
+          success,
+        );
       }
     });
   });

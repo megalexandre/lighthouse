@@ -59,11 +59,8 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(
-      String title,
-      bool success, [
-      List<String>? tags,
-    ]) async {
+    Future<void> afterEach(String title, bool success,
+        [List<String>? tags]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
@@ -81,25 +78,22 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A movie: title, facts and overview''', success);
+        await afterEach(
+          '''A movie: title, facts and overview''',
+          success,
+        );
       }
     });
-    testWidgets('''A movie's rating, genres, studio, director and cast''', (
-      tester,
-    ) async {
+    testWidgets('''A movie's rating, genres, studio, director and cast''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A movie's rating, genres, studio, director and cast''',
-        );
+            '''A movie's rating, genres, studio, director and cast''');
         await bddSetUp(tester);
         await isRatedInAnd(tester, 'Test Movie', 8.6, 'Drama', 'Comedy');
         await comesFromAndIsDirectedBy(
-          tester,
-          'Test Movie',
-          'Test Studio',
-          'Ann Lee',
-        );
+            tester, 'Test Movie', 'Test Studio', 'Ann Lee');
         await playsIn(tester, 'Bob Stone', 'The Hero', 'Test Movie');
         await iOpenThePageOf(tester, 'Test Movie');
         await iSee(tester, '8.6');
@@ -131,17 +125,18 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''More like this''', success);
+        await afterEach(
+          '''More like this''',
+          success,
+        );
       }
     });
-    testWidgets('''More like this that fails to load can be tried again''', (
-      tester,
-    ) async {
+    testWidgets('''More like this that fails to load can be tried again''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''More like this that fails to load can be tried again''',
-        );
+            '''More like this that fails to load can be tried again''');
         await bddSetUp(tester);
         await isLike(tester, 'HEVC Movie', 'Test Movie');
         await theCannotBeLoaded(tester, 'similar');
@@ -161,35 +156,33 @@ void main() {
       }
     });
     testWidgets(
-      '''A series lists its episodes, and an episode links back to it''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A series lists its episodes, and an episode links back to it''',
-          );
-          await bddSetUp(tester);
-          await iOpenThePageOf(tester, 'Test Show');
-          await iSee(tester, 'Season 1');
-          await iSee(tester, '1. Episode 1');
-          await iSee(tester, '2. Episode 2');
-          await iSee(tester, '3. Episode 3');
-          await iOpenTheDetailsOfEpisode(tester, 'Episode 2');
-          await iSeeThePageOf(tester, 'Episode 2');
-          await iSee(tester, 'S1:E2 · 45m');
-          await iOpenTheSeries(tester);
-          await iSeeThePageOf(tester, 'Test Show');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A series lists its episodes, and an episode links back to it''',
-            success,
-          );
-        }
-      },
-    );
+        '''A series lists its episodes, and an episode links back to it''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A series lists its episodes, and an episode links back to it''');
+        await bddSetUp(tester);
+        await iOpenThePageOf(tester, 'Test Show');
+        await iSee(tester, 'Season 1');
+        await iSee(tester, '1. Episode 1');
+        await iSee(tester, '2. Episode 2');
+        await iSee(tester, '3. Episode 3');
+        await iOpenTheDetailsOfEpisode(tester, 'Episode 2');
+        await iSeeThePageOf(tester, 'Episode 2');
+        await iSee(tester, 'S1:E2 · 45m');
+        await iOpenTheSeries(tester);
+        await iSeeThePageOf(tester, 'Test Show');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A series lists its episodes, and an episode links back to it''',
+          success,
+        );
+      }
+    });
     testWidgets('''A season lists its episodes''', (tester) async {
       var success = true;
       try {
@@ -203,17 +196,18 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A season lists its episodes''', success);
+        await afterEach(
+          '''A season lists its episodes''',
+          success,
+        );
       }
     });
-    testWidgets('''A series plays its next episode, from where it was left''', (
-      tester,
-    ) async {
+    testWidgets('''A series plays its next episode, from where it was left''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A series plays its next episode, from where it was left''',
-        );
+            '''A series plays its next episode, from where it was left''');
         await bddSetUp(tester);
         await wasLeftAtSeconds(tester, 'Episode 2', 30);
         await iOpenThePageOf(tester, 'Test Show');
@@ -231,41 +225,37 @@ void main() {
       }
     });
     testWidgets(
-      '''A series opens on its next episode's season, and the others are a chip away''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A series opens on its next episode's season, and the others are a chip away''',
-          );
-          await bddSetUp(tester);
-          await hasASecondSeasonWith(tester, 'Test Show', 'Episode 4');
-          await isNextUp(tester, 'Episode 4');
-          await iOpenThePageOf(tester, 'Test Show');
-          await iSee(tester, '1. Episode 4');
-          await iDoNotSee(tester, '1. Episode 1');
-          await iPickTheSeason(tester, 'Season 1');
-          await iSee(tester, '1. Episode 1');
-          await iDoNotSee(tester, '1. Episode 4');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A series opens on its next episode's season, and the others are a chip away''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''A tap on an episode plays it, from where it was left''', (
-      tester,
-    ) async {
+        '''A series opens on its next episode's season, and the others are a chip away''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A tap on an episode plays it, from where it was left''',
+            '''A series opens on its next episode's season, and the others are a chip away''');
+        await bddSetUp(tester);
+        await hasASecondSeasonWith(tester, 'Test Show', 'Episode 4');
+        await isNextUp(tester, 'Episode 4');
+        await iOpenThePageOf(tester, 'Test Show');
+        await iSee(tester, '1. Episode 4');
+        await iDoNotSee(tester, '1. Episode 1');
+        await iPickTheSeason(tester, 'Season 1');
+        await iSee(tester, '1. Episode 1');
+        await iDoNotSee(tester, '1. Episode 4');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A series opens on its next episode's season, and the others are a chip away''',
+          success,
         );
+      }
+    });
+    testWidgets('''A tap on an episode plays it, from where it was left''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A tap on an episode plays it, from where it was left''');
         await bddSetUp(tester);
         await wasLeftAtSeconds(tester, 'Episode 2', 30);
         await iOpenThePageOf(tester, 'Season 1');
@@ -281,14 +271,12 @@ void main() {
         );
       }
     });
-    testWidgets('''A tap on an episode watched to the end plays it again''', (
-      tester,
-    ) async {
+    testWidgets('''A tap on an episode watched to the end plays it again''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A tap on an episode watched to the end plays it again''',
-        );
+            '''A tap on an episode watched to the end plays it again''');
         await bddSetUp(tester);
         await wasWatched(tester, 'Episode 1');
         await iOpenThePageOf(tester, 'Season 1');
@@ -319,7 +307,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''An album lists its tracks''', success);
+        await afterEach(
+          '''An album lists its tracks''',
+          success,
+        );
       }
     });
     testWidgets('''The picture and the sound show as badges''', (tester) async {
@@ -341,83 +332,77 @@ void main() {
       }
     });
     testWidgets(
-      '''The <section> that fail to load can be tried again, the page still shows ('seasons', 'Test Show', 'Season 1')''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''The <section> that fail to load can be tried again, the page still shows ('seasons', 'Test Show', 'Season 1')''',
-          );
-          await bddSetUp(tester);
-          await theCannotBeLoaded(tester, 'seasons');
-          await iOpenThePageOf(tester, 'Test Show');
-          await iSeeThePageOf(tester, 'Test Show');
-          await theServerAnswersAgain(tester);
-          await iTapRetry(tester);
-          await iSee(tester, 'Season 1');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''The <section> that fail to load can be tried again, the page still shows ('seasons', 'Test Show', 'Season 1')''',
-            success,
-          );
-        }
-      },
-    );
+        '''The <section> that fail to load can be tried again, the page still shows ('seasons', 'Test Show', 'Season 1')''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The <section> that fail to load can be tried again, the page still shows ('seasons', 'Test Show', 'Season 1')''');
+        await bddSetUp(tester);
+        await theCannotBeLoaded(tester, 'seasons');
+        await iOpenThePageOf(tester, 'Test Show');
+        await iSeeThePageOf(tester, 'Test Show');
+        await theServerAnswersAgain(tester);
+        await iTapRetry(tester);
+        await iSee(tester, 'Season 1');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The <section> that fail to load can be tried again, the page still shows ('seasons', 'Test Show', 'Season 1')''',
+          success,
+        );
+      }
+    });
     testWidgets(
-      '''The <section> that fail to load can be tried again, the page still shows ('episodes', 'Season 1', '1. Episode 1')''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''The <section> that fail to load can be tried again, the page still shows ('episodes', 'Season 1', '1. Episode 1')''',
-          );
-          await bddSetUp(tester);
-          await theCannotBeLoaded(tester, 'episodes');
-          await iOpenThePageOf(tester, 'Season 1');
-          await iSeeThePageOf(tester, 'Season 1');
-          await theServerAnswersAgain(tester);
-          await iTapRetry(tester);
-          await iSee(tester, '1. Episode 1');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''The <section> that fail to load can be tried again, the page still shows ('episodes', 'Season 1', '1. Episode 1')''',
-            success,
-          );
-        }
-      },
-    );
+        '''The <section> that fail to load can be tried again, the page still shows ('episodes', 'Season 1', '1. Episode 1')''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The <section> that fail to load can be tried again, the page still shows ('episodes', 'Season 1', '1. Episode 1')''');
+        await bddSetUp(tester);
+        await theCannotBeLoaded(tester, 'episodes');
+        await iOpenThePageOf(tester, 'Season 1');
+        await iSeeThePageOf(tester, 'Season 1');
+        await theServerAnswersAgain(tester);
+        await iTapRetry(tester);
+        await iSee(tester, '1. Episode 1');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The <section> that fail to load can be tried again, the page still shows ('episodes', 'Season 1', '1. Episode 1')''',
+          success,
+        );
+      }
+    });
     testWidgets(
-      '''The <section> that fail to load can be tried again, the page still shows ('tracks', 'Test Album', 'Track 1')''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''The <section> that fail to load can be tried again, the page still shows ('tracks', 'Test Album', 'Track 1')''',
-          );
-          await bddSetUp(tester);
-          await theCannotBeLoaded(tester, 'tracks');
-          await iOpenThePageOf(tester, 'Test Album');
-          await iSeeThePageOf(tester, 'Test Album');
-          await theServerAnswersAgain(tester);
-          await iTapRetry(tester);
-          await iSee(tester, 'Track 1');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''The <section> that fail to load can be tried again, the page still shows ('tracks', 'Test Album', 'Track 1')''',
-            success,
-          );
-        }
-      },
-    );
+        '''The <section> that fail to load can be tried again, the page still shows ('tracks', 'Test Album', 'Track 1')''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The <section> that fail to load can be tried again, the page still shows ('tracks', 'Test Album', 'Track 1')''');
+        await bddSetUp(tester);
+        await theCannotBeLoaded(tester, 'tracks');
+        await iOpenThePageOf(tester, 'Test Album');
+        await iSeeThePageOf(tester, 'Test Album');
+        await theServerAnswersAgain(tester);
+        await iTapRetry(tester);
+        await iSee(tester, 'Track 1');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The <section> that fail to load can be tried again, the page still shows ('tracks', 'Test Album', 'Track 1')''',
+          success,
+        );
+      }
+    });
     testWidgets('''A season without episodes says so''', (tester) async {
       var success = true;
       try {
@@ -430,43 +415,42 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A season without episodes says so''', success);
+        await afterEach(
+          '''A season without episodes says so''',
+          success,
+        );
       }
     });
     testWidgets(
-      '''A season's episodes show which were watched, and what each is about''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A season's episodes show which were watched, and what each is about''',
-          );
-          await bddSetUp(tester);
-          await wasWatched(tester, 'Episode 1');
-          await isAbout(tester, 'Episode 2', 'The second one.');
-          await iOpenThePageOf(tester, 'Season 1');
-          await theEpisodeShowsItWasWatched(tester, 'Episode 1');
-          await theEpisodeDoesNotShowItWasWatched(tester, 'Episode 2');
-          await iSee(tester, 'The second one.');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A season's episodes show which were watched, and what each is about''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''An episode without a number goes by its name alone''', (
-      tester,
-    ) async {
+        '''A season's episodes show which were watched, and what each is about''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''An episode without a number goes by its name alone''',
+            '''A season's episodes show which were watched, and what each is about''');
+        await bddSetUp(tester);
+        await wasWatched(tester, 'Episode 1');
+        await isAbout(tester, 'Episode 2', 'The second one.');
+        await iOpenThePageOf(tester, 'Season 1');
+        await theEpisodeShowsItWasWatched(tester, 'Episode 1');
+        await theEpisodeDoesNotShowItWasWatched(tester, 'Episode 2');
+        await iSee(tester, 'The second one.');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A season's episodes show which were watched, and what each is about''',
+          success,
         );
+      }
+    });
+    testWidgets('''An episode without a number goes by its name alone''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''An episode without a number goes by its name alone''');
         await bddSetUp(tester);
         await hasNoNumber(tester, 'Episode 3');
         await iOpenThePageOf(tester, 'Season 1');
@@ -483,72 +467,61 @@ void main() {
       }
     });
     testWidgets(
-      '''Marking a <kind> <what> when the server cannot save it says so (movie, watched, 'Test Movie', 'Mark as watched')''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''Marking a <kind> <what> when the server cannot save it says so (movie, watched, 'Test Movie', 'Mark as watched')''',
-          );
-          await bddSetUp(tester);
-          await theServerCannotSaveWhatWasWatchedOrRead(tester);
-          await iOpenThePageOf(tester, 'Test Movie');
-          await iTapTheButton(tester, 'Mark as watched');
-          await iSeeAMessage(
-            tester,
-            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.',
-          );
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''Marking a <kind> <what> when the server cannot save it says so (movie, watched, 'Test Movie', 'Mark as watched')''',
-            success,
-          );
-        }
-      },
-    );
+        '''Marking a <kind> <what> when the server cannot save it says so (movie, watched, 'Test Movie', 'Mark as watched')''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Marking a <kind> <what> when the server cannot save it says so (movie, watched, 'Test Movie', 'Mark as watched')''');
+        await bddSetUp(tester);
+        await theServerCannotSaveWhatWasWatchedOrRead(tester);
+        await iOpenThePageOf(tester, 'Test Movie');
+        await iTapTheButton(tester, 'Mark as watched');
+        await iSeeAMessage(tester,
+            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Marking a <kind> <what> when the server cannot save it says so (movie, watched, 'Test Movie', 'Mark as watched')''',
+          success,
+        );
+      }
+    });
     testWidgets(
-      '''Marking a <kind> <what> when the server cannot save it says so (book, read, 'Test Comic', 'Mark as read')''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''Marking a <kind> <what> when the server cannot save it says so (book, read, 'Test Comic', 'Mark as read')''',
-          );
-          await bddSetUp(tester);
-          await theServerCannotSaveWhatWasWatchedOrRead(tester);
-          await iOpenThePageOf(tester, 'Test Comic');
-          await iTapTheButton(tester, 'Mark as read');
-          await iSeeAMessage(
-            tester,
-            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.',
-          );
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''Marking a <kind> <what> when the server cannot save it says so (book, read, 'Test Comic', 'Mark as read')''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''A page that fails to load can be tried again''', (
-      tester,
-    ) async {
+        '''Marking a <kind> <what> when the server cannot save it says so (book, read, 'Test Comic', 'Mark as read')''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Marking a <kind> <what> when the server cannot save it says so (book, read, 'Test Comic', 'Mark as read')''');
+        await bddSetUp(tester);
+        await theServerCannotSaveWhatWasWatchedOrRead(tester);
+        await iOpenThePageOf(tester, 'Test Comic');
+        await iTapTheButton(tester, 'Mark as read');
+        await iSeeAMessage(tester,
+            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Marking a <kind> <what> when the server cannot save it says so (book, read, 'Test Comic', 'Mark as read')''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A page that fails to load can be tried again''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''A page that fails to load can be tried again''');
         await bddSetUp(tester);
         await theItemCannotBeLoaded(tester);
         await iOpenThePageOf(tester, 'Test Movie');
-        await iSee(
-          tester,
-          'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.',
-        );
+        await iSee(tester,
+            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.');
         await theServerAnswersAgain(tester);
         await iTapRetry(tester);
         await iSeeThePageOf(tester, 'Test Movie');

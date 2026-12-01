@@ -38,17 +38,13 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(
-      String title,
-      bool success, [
-      List<String>? tags,
-    ]) async {
+    Future<void> afterEach(String title, bool success,
+        [List<String>? tags]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
-    testWidgets('''A wide window shows two pages, the cover alone''', (
-      tester,
-    ) async {
+    testWidgets('''A wide window shows two pages, the cover alone''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''A wide window shows two pages, the cover alone''');
@@ -72,14 +68,12 @@ void main() {
         );
       }
     });
-    testWidgets('''The right page turns over onto the left, and comes back''', (
-      tester,
-    ) async {
+    testWidgets('''The right page turns over onto the left, and comes back''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''The right page turns over onto the left, and comes back''',
-        );
+            '''The right page turns over onto the left, and comes back''');
         await bddSetUp(tester);
         await theWindowIsBy(tester, 1600, 1000);
         await iRead(tester, 'book-comic');
@@ -120,7 +114,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''The last spread marks the book read''', success);
+        await afterEach(
+          '''The last spread marks the book read''',
+          success,
+        );
       }
     });
     testWidgets('''An EPUB is laid out for half the window''', (tester) async {
@@ -135,7 +132,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''An EPUB is laid out for half the window''', success);
+        await afterEach(
+          '''An EPUB is laid out for half the window''',
+          success,
+        );
       }
     });
     testWidgets('''A narrow window shows one page''', (tester) async {
@@ -152,12 +152,14 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A narrow window shows one page''', success);
+        await afterEach(
+          '''A narrow window shows one page''',
+          success,
+        );
       }
     });
-    testWidgets('''Two pages when asked, however narrow the window''', (
-      tester,
-    ) async {
+    testWidgets('''Two pages when asked, however narrow the window''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''Two pages when asked, however narrow the window''');
@@ -178,14 +180,12 @@ void main() {
         );
       }
     });
-    testWidgets('''One page when asked, however wide the window, and kept''', (
-      tester,
-    ) async {
+    testWidgets('''One page when asked, however wide the window, and kept''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''One page when asked, however wide the window, and kept''',
-        );
+            '''One page when asked, however wide the window, and kept''');
         await bddSetUp(tester);
         await theWindowIsBy(tester, 1600, 1000);
         await iRead(tester, 'book-comic');

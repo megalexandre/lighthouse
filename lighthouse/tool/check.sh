@@ -73,6 +73,13 @@ static_checks() {
   background+=("$dotnet_pid")
 
   step "Code generation (freezed, json_serializable)"
+  # build_runner skips an output whose inputs did not change, even when the
+  # file on disk was edited (by dart format, say): the edit would pass here
+  # and fail CI, which generates from scratch. Removing the outputs first
+  # makes it write them all again, so an edit shows up in git status.
+  find lib test integration_test \( -name '*.g.dart' -o -name '*.freezed.dart' \) -delete
+  find test integration_test -name '*.feature' -print0 \
+    | while IFS= read -r -d '' f; do rm -f "${f%.feature}_test.dart"; done
   dart run build_runner build
 
   step "Texts (flutter gen-l10n): every key translated"

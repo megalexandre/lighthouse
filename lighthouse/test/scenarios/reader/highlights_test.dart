@@ -59,73 +59,66 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(
-      String title,
-      bool success, [
-      List<String>? tags,
-    ]) async {
+    Future<void> afterEach(String title, bool success,
+        [List<String>? tags]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
     testWidgets(
-      '''A word held is selected; a colour highlights it, kept for next time''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A word held is selected; a colour highlights it, kept for next time''',
-          );
-          await bddSetUp(tester);
-          await iRead(tester, 'book-epub');
-          await iHoldTheWord(tester, 'first');
-          await iSee(tester, 'Add note');
-          await iHighlightIt(tester, 'red');
-          await iDoNotSee(tester, 'Add note');
-          await isHighlighted(tester, 'first', 'red');
-          await iCloseTheBook(tester);
-          await iReadItAgain(tester);
-          await iOpenTheNotes(tester);
-          await iSee(tester, 'first');
-          await iSee(tester, 'Page 1');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A word held is selected; a colour highlights it, kept for next time''',
-            success,
-          );
-        }
-      },
-    );
+        '''A word held is selected; a colour highlights it, kept for next time''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A word held is selected; a colour highlights it, kept for next time''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-epub');
+        await iHoldTheWord(tester, 'first');
+        await iSee(tester, 'Add note');
+        await iHighlightIt(tester, 'red');
+        await iDoNotSee(tester, 'Add note');
+        await isHighlighted(tester, 'first', 'red');
+        await iCloseTheBook(tester);
+        await iReadItAgain(tester);
+        await iOpenTheNotes(tester);
+        await iSee(tester, 'first');
+        await iSee(tester, 'Page 1');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A word held is selected; a colour highlights it, kept for next time''',
+          success,
+        );
+      }
+    });
     testWidgets(
-      '''A mouse dragged over text selects it, without turning the page''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A mouse dragged over text selects it, without turning the page''',
-          );
-          await bddSetUp(tester);
-          await iRead(tester, 'book-epub');
-          await iDragTheMouseFromTo(tester, 'first', 'novel');
-          await iSee(tester, 'Copy');
-          await theReaderShows(tester, 'Page 1 of 3');
-          await iCopyIt(tester);
-          await theClipboardHolds(tester, 'first chapter of the test novel');
-          await iSee(tester, 'Text copied');
-          await hasNoHighlights(tester, 'book-epub');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A mouse dragged over text selects it, without turning the page''',
-            success,
-          );
-        }
-      },
-    );
+        '''A mouse dragged over text selects it, without turning the page''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A mouse dragged over text selects it, without turning the page''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-epub');
+        await iDragTheMouseFromTo(tester, 'first', 'novel');
+        await iSee(tester, 'Copy');
+        await theReaderShows(tester, 'Page 1 of 3');
+        await iCopyIt(tester);
+        await theClipboardHolds(tester, 'first chapter of the test novel');
+        await iSee(tester, 'Text copied');
+        await hasNoHighlights(tester, 'book-epub');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A mouse dragged over text selects it, without turning the page''',
+          success,
+        );
+      }
+    });
     testWidgets('''A note highlights the passage in yellow''', (tester) async {
       var success = true;
       try {
@@ -143,17 +136,18 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A note highlights the passage in yellow''', success);
+        await afterEach(
+          '''A note highlights the passage in yellow''',
+          success,
+        );
       }
     });
-    testWidgets('''A tap on a highlight changes its colour, or removes it''', (
-      tester,
-    ) async {
+    testWidgets('''A tap on a highlight changes its colour, or removes it''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A tap on a highlight changes its colour, or removes it''',
-        );
+            '''A tap on a highlight changes its colour, or removes it''');
         await bddSetUp(tester);
         await iRead(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
@@ -175,14 +169,12 @@ void main() {
         );
       }
     });
-    testWidgets('''Esc closes the menu, and the selection goes with it''', (
-      tester,
-    ) async {
+    testWidgets('''Esc closes the menu, and the selection goes with it''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''Esc closes the menu, and the selection goes with it''',
-        );
+            '''Esc closes the menu, and the selection goes with it''');
         await bddSetUp(tester);
         await iRead(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
@@ -199,41 +191,36 @@ void main() {
         );
       }
     });
-    testWidgets(
-      '''A highlight removed from the notes is gone from the page''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A highlight removed from the notes is gone from the page''',
-          );
-          await bddSetUp(tester);
-          await iRead(tester, 'book-epub');
-          await iHoldTheWord(tester, 'first');
-          await iHighlightIt(tester, 'red');
-          await iOpenTheNotes(tester);
-          await iTapTheButton(tester, 'Remove highlight');
-          await iSeeALine(tester, 'No highlights yet');
-          await hasNoHighlights(tester, 'book-epub');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A highlight removed from the notes is gone from the page''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''A comic's pages have no text to select, so no notes''', (
-      tester,
-    ) async {
+    testWidgets('''A highlight removed from the notes is gone from the page''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A comic's pages have no text to select, so no notes''',
+            '''A highlight removed from the notes is gone from the page''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-epub');
+        await iHoldTheWord(tester, 'first');
+        await iHighlightIt(tester, 'red');
+        await iOpenTheNotes(tester);
+        await iTapTheButton(tester, 'Remove highlight');
+        await iSeeALine(tester, 'No highlights yet');
+        await hasNoHighlights(tester, 'book-epub');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A highlight removed from the notes is gone from the page''',
+          success,
         );
+      }
+    });
+    testWidgets('''A comic's pages have no text to select, so no notes''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A comic's pages have no text to select, so no notes''');
         await bddSetUp(tester);
         await iRead(tester, 'book-comic');
         await iOpenTheContents(tester);
@@ -248,14 +235,12 @@ void main() {
         );
       }
     });
-    testWidgets('''A voice note is recorded on a selection, and played''', (
-      tester,
-    ) async {
+    testWidgets('''A voice note is recorded on a selection, and played''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A voice note is recorded on a selection, and played''',
-        );
+            '''A voice note is recorded on a selection, and played''');
         await bddSetUp(tester);
         await iRead(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
@@ -284,37 +269,35 @@ void main() {
       }
     });
     testWidgets(
-      '''A voice note deleted is gone, file and all; the highlight stays''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A voice note deleted is gone, file and all; the highlight stays''',
-          );
-          await bddSetUp(tester);
-          await iRead(tester, 'book-epub');
-          await iHoldTheWord(tester, 'first');
-          await iHighlightIt(tester, 'red');
-          await iTapTheWord(tester, 'first');
-          await iTap(tester, 'Record voice note');
-          await iSaveTheRecording(tester);
-          await iTapTheWord(tester, 'first');
-          await iTapTheButton(tester, 'Delete voice note');
-          await hasNoVoiceNote(tester, 'first');
-          await isHighlighted(tester, 'first', 'red');
-          await theFileOfIsDeleted(tester, 'voice-1.wav');
-          await iSee(tester, 'Record voice note');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A voice note deleted is gone, file and all; the highlight stays''',
-            success,
-          );
-        }
-      },
-    );
+        '''A voice note deleted is gone, file and all; the highlight stays''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A voice note deleted is gone, file and all; the highlight stays''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-epub');
+        await iHoldTheWord(tester, 'first');
+        await iHighlightIt(tester, 'red');
+        await iTapTheWord(tester, 'first');
+        await iTap(tester, 'Record voice note');
+        await iSaveTheRecording(tester);
+        await iTapTheWord(tester, 'first');
+        await iTapTheButton(tester, 'Delete voice note');
+        await hasNoVoiceNote(tester, 'first');
+        await isHighlighted(tester, 'first', 'red');
+        await theFileOfIsDeleted(tester, 'voice-1.wav');
+        await iSee(tester, 'Record voice note');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A voice note deleted is gone, file and all; the highlight stays''',
+          success,
+        );
+      }
+    });
     testWidgets('''A recording cancelled leaves nothing''', (tester) async {
       var success = true;
       try {
@@ -329,7 +312,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''A recording cancelled leaves nothing''', success);
+        await afterEach(
+          '''A recording cancelled leaves nothing''',
+          success,
+        );
       }
     });
     testWidgets('''Without a microphone, the reader says so''', (tester) async {
@@ -354,75 +340,69 @@ void main() {
       }
     });
     testWidgets(
-      '''The notes play their voice notes; a highlight removed takes its voice note along''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''The notes play their voice notes; a highlight removed takes its voice note along''',
-          );
-          await bddSetUp(tester);
-          await iRead(tester, 'book-epub');
-          await iHoldTheWord(tester, 'first');
-          await iTap(tester, 'Record voice note');
-          await iSaveTheRecording(tester);
-          await iOpenTheNotes(tester);
-          await iSee(tester, 'Voice note · 0:07');
-          await iTapTheButton(tester, 'Play voice note');
-          await theVoiceNotePlays(tester, 'voice-1.wav');
-          await iTapTheButton(tester, 'Remove highlight');
-          await hasNoHighlights(tester, 'book-epub');
-          await noVoiceNotePlays(tester);
-          await theFileOfIsDeleted(tester, 'voice-1.wav');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''The notes play their voice notes; a highlight removed takes its voice note along''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets(
-      '''A voice note has a play button on the page, which plays and stops it''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A voice note has a play button on the page, which plays and stops it''',
-          );
-          await bddSetUp(tester);
-          await iRead(tester, 'book-epub');
-          await iHoldTheWord(tester, 'first');
-          await iTap(tester, 'Record voice note');
-          await iSaveTheRecording(tester);
-          await iTapTheVoiceButtonOf(tester, 'first');
-          await theVoiceNotePlays(tester, 'voice-1.wav');
-          await iDoNotSee(tester, 'Copy');
-          await iTapTheVoiceButtonOf(tester, 'first');
-          await noVoiceNotePlays(tester);
-          await iDoNotSee(tester, 'Copy');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A voice note has a play button on the page, which plays and stops it''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''A highlight without a voice note has no play button''', (
-      tester,
-    ) async {
+        '''The notes play their voice notes; a highlight removed takes its voice note along''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A highlight without a voice note has no play button''',
+            '''The notes play their voice notes; a highlight removed takes its voice note along''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-epub');
+        await iHoldTheWord(tester, 'first');
+        await iTap(tester, 'Record voice note');
+        await iSaveTheRecording(tester);
+        await iOpenTheNotes(tester);
+        await iSee(tester, 'Voice note · 0:07');
+        await iTapTheButton(tester, 'Play voice note');
+        await theVoiceNotePlays(tester, 'voice-1.wav');
+        await iTapTheButton(tester, 'Remove highlight');
+        await hasNoHighlights(tester, 'book-epub');
+        await noVoiceNotePlays(tester);
+        await theFileOfIsDeleted(tester, 'voice-1.wav');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The notes play their voice notes; a highlight removed takes its voice note along''',
+          success,
         );
+      }
+    });
+    testWidgets(
+        '''A voice note has a play button on the page, which plays and stops it''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A voice note has a play button on the page, which plays and stops it''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-epub');
+        await iHoldTheWord(tester, 'first');
+        await iTap(tester, 'Record voice note');
+        await iSaveTheRecording(tester);
+        await iTapTheVoiceButtonOf(tester, 'first');
+        await theVoiceNotePlays(tester, 'voice-1.wav');
+        await iDoNotSee(tester, 'Copy');
+        await iTapTheVoiceButtonOf(tester, 'first');
+        await noVoiceNotePlays(tester);
+        await iDoNotSee(tester, 'Copy');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A voice note has a play button on the page, which plays and stops it''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A highlight without a voice note has no play button''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A highlight without a voice note has no play button''');
         await bddSetUp(tester);
         await iRead(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
@@ -440,14 +420,12 @@ void main() {
         );
       }
     });
-    testWidgets('''A voice note deleted takes its play button with it''', (
-      tester,
-    ) async {
+    testWidgets('''A voice note deleted takes its play button with it''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A voice note deleted takes its play button with it''',
-        );
+            '''A voice note deleted takes its play button with it''');
         await bddSetUp(tester);
         await iRead(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');

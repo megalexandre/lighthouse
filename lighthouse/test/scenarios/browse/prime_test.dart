@@ -63,78 +63,68 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(
-      String title,
-      bool success, [
-      List<String>? tags,
-    ]) async {
+    Future<void> afterEach(String title, bool success,
+        [List<String>? tags]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
     testWidgets(
-      '''Home has a tab per library and the carousel, no libraries row''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''Home has a tab per library and the carousel, no libraries row''',
-          );
-          await bddSetUp(tester);
-          await iGoHome(tester);
-          await thereIsATabForEachLibrary(tester);
-          await thereIsNoRow(tester, 'My media');
-          await theCarouselShows(tester, 'Test Movie');
-          await theBarIsSeethrough(tester);
-          await noLibraryTabIsOn(tester);
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''Home has a tab per library and the carousel, no libraries row''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets(
-      '''The carousel moves by its arrows, its dots, and by itself''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''The carousel moves by its arrows, its dots, and by itself''',
-          );
-          await bddSetUp(tester);
-          await iGoHome(tester);
-          await iTapTheArrowOfTheCarousel(tester, 'next');
-          await theCarouselShows(tester, 'HEVC Movie');
-          await iTapTheArrowOfTheCarousel(tester, 'previous');
-          await theCarouselShows(tester, 'Test Movie');
-          await iTapTheDotOfTheCarousel(tester, 3);
-          await theCarouselShows(tester, 'Test Show');
-          await theCarouselOffers(tester, 'Play S1:E1');
-          await iWaitForTheCarouselToMoveOn(tester);
-          await theCarouselShows(tester, 'Test Movie');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''The carousel moves by its arrows, its dots, and by itself''',
-            success,
-          );
-        }
-      },
-    );
-    testWidgets('''A series already started plays on from its next episode''', (
-      tester,
-    ) async {
+        '''Home has a tab per library and the carousel, no libraries row''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''A series already started plays on from its next episode''',
+            '''Home has a tab per library and the carousel, no libraries row''');
+        await bddSetUp(tester);
+        await iGoHome(tester);
+        await thereIsATabForEachLibrary(tester);
+        await thereIsNoRow(tester, 'My media');
+        await theCarouselShows(tester, 'Test Movie');
+        await theBarIsSeethrough(tester);
+        await noLibraryTabIsOn(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Home has a tab per library and the carousel, no libraries row''',
+          success,
         );
+      }
+    });
+    testWidgets('''The carousel moves by its arrows, its dots, and by itself''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The carousel moves by its arrows, its dots, and by itself''');
+        await bddSetUp(tester);
+        await iGoHome(tester);
+        await iTapTheArrowOfTheCarousel(tester, 'next');
+        await theCarouselShows(tester, 'HEVC Movie');
+        await iTapTheArrowOfTheCarousel(tester, 'previous');
+        await theCarouselShows(tester, 'Test Movie');
+        await iTapTheDotOfTheCarousel(tester, 3);
+        await theCarouselShows(tester, 'Test Show');
+        await theCarouselOffers(tester, 'Play S1:E1');
+        await iWaitForTheCarouselToMoveOn(tester);
+        await theCarouselShows(tester, 'Test Movie');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The carousel moves by its arrows, its dots, and by itself''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A series already started plays on from its next episode''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A series already started plays on from its next episode''');
         await bddSetUp(tester);
         await wasStartedWithNext(tester, 'Test Show', 'Episode 2');
         await iGoHome(tester);
@@ -152,9 +142,8 @@ void main() {
         );
       }
     });
-    testWidgets('''A series not started plays its first episode''', (
-      tester,
-    ) async {
+    testWidgets('''A series not started plays its first episode''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''A series not started plays its first episode''');
@@ -174,9 +163,8 @@ void main() {
         );
       }
     });
-    testWidgets('''A series watched to the end opens its episodes''', (
-      tester,
-    ) async {
+    testWidgets('''A series watched to the end opens its episodes''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''A series watched to the end opens its episodes''');
@@ -197,14 +185,12 @@ void main() {
         );
       }
     });
-    testWidgets('''An episode left partway plays on from where it was left''', (
-      tester,
-    ) async {
+    testWidgets('''An episode left partway plays on from where it was left''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach(
-          '''An episode left partway plays on from where it was left''',
-        );
+            '''An episode left partway plays on from where it was left''');
         await bddSetUp(tester);
         await wasLeftAtSeconds(tester, 'Episode 1', 30);
         await iGoHome(tester);
@@ -237,36 +223,37 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''The carousel plays a movie, or opens it''', success);
+        await afterEach(
+          '''The carousel plays a movie, or opens it''',
+          success,
+        );
       }
     });
     testWidgets(
-      '''A tab opens its library under the bar, and Home comes back''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A tab opens its library under the bar, and Home comes back''',
-          );
-          await bddSetUp(tester);
-          await iGoHome(tester);
-          await iTapTheTab(tester, 'Movies');
-          await theTabIsOn(tester, 'Movies');
-          await theBarIsSolid(tester);
-          await iSee(tester, 'Test Movie');
-          await iTapTheTab(tester, 'Home');
-          await theCarouselShows(tester, 'Test Movie');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A tab opens its library under the bar, and Home comes back''',
-            success,
-          );
-        }
-      },
-    );
+        '''A tab opens its library under the bar, and Home comes back''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A tab opens its library under the bar, and Home comes back''');
+        await bddSetUp(tester);
+        await iGoHome(tester);
+        await iTapTheTab(tester, 'Movies');
+        await theTabIsOn(tester, 'Movies');
+        await theBarIsSolid(tester);
+        await iSee(tester, 'Test Movie');
+        await iTapTheTab(tester, 'Home');
+        await theCarouselShows(tester, 'Test Movie');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A tab opens its library under the bar, and Home comes back''',
+          success,
+        );
+      }
+    });
     testWidgets('''The Lighthouse mark goes home''', (tester) async {
       var success = true;
       try {
@@ -280,7 +267,10 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''The Lighthouse mark goes home''', success);
+        await afterEach(
+          '''The Lighthouse mark goes home''',
+          success,
+        );
       }
     });
     testWidgets('''Scrolled down, the bar turns solid''', (tester) async {
@@ -295,12 +285,14 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach('''Scrolled down, the bar turns solid''', success);
+        await afterEach(
+          '''Scrolled down, the bar turns solid''',
+          success,
+        );
       }
     });
-    testWidgets('''Search opens into a field, and Enter searches''', (
-      tester,
-    ) async {
+    testWidgets('''Search opens into a field, and Enter searches''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''Search opens into a field, and Enter searches''');
@@ -319,9 +311,8 @@ void main() {
         );
       }
     });
-    testWidgets('''An empty search closes on a click elsewhere''', (
-      tester,
-    ) async {
+    testWidgets('''An empty search closes on a click elsewhere''',
+        (tester) async {
       var success = true;
       try {
         await beforeEach('''An empty search closes on a click elsewhere''');
@@ -340,61 +331,57 @@ void main() {
       }
     });
     testWidgets(
-      '''The profile menu switches the mode, opens Settings, signs out''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''The profile menu switches the mode, opens Settings, signs out''',
-          );
-          await bddSetUp(tester);
-          await iGoHome(tester);
-          await iPickInTheProfileMenu(tester, 'the other mode');
-          await homeIs(tester, 'light');
-          await iPickInTheProfileMenu(tester, 'Settings');
-          await iSeeSettings(tester);
-          await iGoBack(tester);
-          await iPickInTheProfileMenu(tester, 'Sign out');
-          await iSeeTheLoginScreen(tester);
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''The profile menu switches the mode, opens Settings, signs out''',
-            success,
-          );
-        }
-      },
-    );
+        '''The profile menu switches the mode, opens Settings, signs out''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The profile menu switches the mode, opens Settings, signs out''');
+        await bddSetUp(tester);
+        await iGoHome(tester);
+        await iPickInTheProfileMenu(tester, 'the other mode');
+        await homeIs(tester, 'light');
+        await iPickInTheProfileMenu(tester, 'Settings');
+        await iSeeSettings(tester);
+        await iGoBack(tester);
+        await iPickInTheProfileMenu(tester, 'Sign out');
+        await iSeeTheLoginScreen(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The profile menu switches the mode, opens Settings, signs out''',
+          success,
+        );
+      }
+    });
     testWidgets(
-      '''A long row pages with arrows, each only where there is more''',
-      (tester) async {
-        var success = true;
-        try {
-          await beforeEach(
-            '''A long row pages with arrows, each only where there is more''',
-          );
-          await bddSetUp(tester);
-          await thereAreMovies(tester, 24);
-          await iGoHome(tester);
-          await iScrollToTheRow(tester, 'Latest in Movies');
-          await theRowHasAArrow(tester, 'Latest in Movies', 'next');
-          await theRowHasNoArrow(tester, 'Latest in Movies', 'previous');
-          await iTapTheArrowOfTheRow(tester, 'next', 'Latest in Movies');
-          await theRowHasAArrow(tester, 'Latest in Movies', 'previous');
-          await iTapTheArrowOfTheRow(tester, 'previous', 'Latest in Movies');
-          await theRowHasNoArrow(tester, 'Latest in Movies', 'previous');
-        } catch (_) {
-          success = false;
-          rethrow;
-        } finally {
-          await afterEach(
-            '''A long row pages with arrows, each only where there is more''',
-            success,
-          );
-        }
-      },
-    );
+        '''A long row pages with arrows, each only where there is more''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A long row pages with arrows, each only where there is more''');
+        await bddSetUp(tester);
+        await thereAreMovies(tester, 24);
+        await iGoHome(tester);
+        await iScrollToTheRow(tester, 'Latest in Movies');
+        await theRowHasAArrow(tester, 'Latest in Movies', 'next');
+        await theRowHasNoArrow(tester, 'Latest in Movies', 'previous');
+        await iTapTheArrowOfTheRow(tester, 'next', 'Latest in Movies');
+        await theRowHasAArrow(tester, 'Latest in Movies', 'previous');
+        await iTapTheArrowOfTheRow(tester, 'previous', 'Latest in Movies');
+        await theRowHasNoArrow(tester, 'Latest in Movies', 'previous');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A long row pages with arrows, each only where there is more''',
+          success,
+        );
+      }
+    });
   });
 }
