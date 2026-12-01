@@ -22,6 +22,10 @@ class ItemScreen extends ConsumerWidget {
   static const watchedButton = Key('item.watched');
   static const readButton = Key('item.read');
   static Key episodeKey(String id) => Key('episode.$id');
+
+  /// The button on an episode's row that opens its page (a tap on the row
+  /// plays it).
+  static Key episodeInfoKey(String id) => Key('episodeInfo.$id');
   static Key trackKey(String id) => Key('track.$id');
 
   final String itemId;

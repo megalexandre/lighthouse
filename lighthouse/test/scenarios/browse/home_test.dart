@@ -12,6 +12,12 @@ import './step/there_is_no_row.dart';
 import './step/is_percent_watched.dart';
 import './step/is_next_up.dart';
 import './step/the_row_shows_how_much_is_watched.dart';
+import './step/was_left_at_seconds.dart';
+import './step/i_tap_in_the_row.dart';
+import './step/is_playing_from_seconds.dart';
+import './step/was_left_on_page.dart';
+import './step/the_reader_is_open.dart';
+import './step/i_see_the_page_of.dart';
 import './step/there_is_something_in_every_row.dart';
 import './step/the_row_cannot_be_loaded.dart';
 import './step/the_row_says.dart';
@@ -112,6 +118,85 @@ void main() {
       } finally {
         await afterEach(
           '''What is being watched, and what comes next''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''A card in Continue watching plays on from where it was left''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A card in Continue watching plays on from where it was left''');
+        await bddSetUp(tester);
+        await wasLeftAtSeconds(tester, 'Test Movie', 30);
+        await iGoHome(tester);
+        await iTapInTheRow(tester, 'Test Movie', 'Continue watching');
+        await isPlayingFromSeconds(tester, 'Test Movie', 30);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A card in Continue watching plays on from where it was left''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A card in Next up plays the episode''', (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''A card in Next up plays the episode''');
+        await bddSetUp(tester);
+        await isNextUp(tester, 'Episode 2');
+        await iGoHome(tester);
+        await iTapInTheRow(tester, 'Episode 2', 'Next up');
+        await isPlayingFromSeconds(tester, 'Episode 2', 0);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A card in Next up plays the episode''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A book in Continue reading opens in the reader''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''A book in Continue reading opens in the reader''');
+        await bddSetUp(tester);
+        await wasLeftOnPage(tester, 'Test Comic', 3);
+        await iGoHome(tester);
+        await iTapInTheRow(tester, 'Test Comic', 'Continue reading');
+        await theReaderIsOpen(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A book in Continue reading opens in the reader''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A card in Latest opens its page''', (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''A card in Latest opens its page''');
+        await bddSetUp(tester);
+        await iGoHome(tester);
+        await iTapInTheRow(tester, 'Test Movie', 'Latest in Movies');
+        await iSeeThePageOf(tester, 'Test Movie');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A card in Latest opens its page''',
           success,
         );
       }

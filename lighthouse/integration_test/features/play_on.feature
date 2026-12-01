@@ -17,7 +17,6 @@ Feature: Play on
     And I skip to the end
     Then {'Test Show S01E02'} is playing
     When I leave the player
-    And I go back
     Then {'Test Show S01E01'} shows as watched
 
   Scenario: Next plays the album's second track

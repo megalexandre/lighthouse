@@ -68,7 +68,7 @@ class _CardActionsState extends ConsumerState<CardActions> {
     final item = ref.watch(itemProvider(widget.item.id)).value ?? widget.item;
     final l10n = context.l10n;
     final played = item.userData?.played ?? false;
-    final main = cardMainAction(item, l10n);
+    final main = cardMainAction(item, l10n, next: cardNextEpisode(ref, item));
     final subtitle = cardSubtitle(item, l10n);
     return SafeArea(
       top: false,

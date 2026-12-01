@@ -19,7 +19,7 @@ import './step/i_go_back.dart';
 import './step/i_am_in_the_library.dart';
 import './step/i_am_home.dart';
 import './step/episodes_are_listed.dart';
-import './step/i_open_episode.dart';
+import './step/i_open_the_details_of_episode.dart';
 import './step/there_is_a_link_to_the_series.dart';
 
 void main() {
@@ -88,7 +88,7 @@ void main() {
         await iOpen(tester, 'Season 1');
         await iSee(tester, 'Episodes');
         await episodesAreListed(tester, 3);
-        await iOpenEpisode(tester, 2);
+        await iOpenTheDetailsOfEpisode(tester, 2);
         await iSeeALine(tester, 'S1:E2');
         await thereIsALinkToTheSeries(tester);
       } catch (_) {

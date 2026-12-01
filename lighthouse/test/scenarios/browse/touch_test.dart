@@ -13,6 +13,9 @@ import './step/the_cards_actions_are_open.dart';
 import './step/i_tap_in_the_cards_actions.dart';
 import './step/the_cards_actions_are_closed.dart';
 import './step/the_player_is_open.dart';
+import './step/was_started_with_next.dart';
+import './step/i_see.dart';
+import './step/is_playing_from_seconds.dart';
 import './step/the_server_is_told_was_watched.dart';
 import './step/i_see_the_page_of.dart';
 import './step/the_theme_is.dart';
@@ -64,6 +67,30 @@ void main() {
       } finally {
         await afterEach(
           '''A long press on a card opens its actions, which play''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A started series' actions play on its next episode''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A started series' actions play on its next episode''');
+        await bddSetUp(tester);
+        await theAppRunsOnA(tester, 'phone');
+        await wasStartedWithNext(tester, 'Test Show', 'Episode 2');
+        await iOpenTheLibrary(tester, 'Shows');
+        await iLongpress(tester, 'Test Show');
+        await iSee(tester, 'Play S1:E2');
+        await iTapInTheCardsActions(tester, 'play');
+        await isPlayingFromSeconds(tester, 'Episode 2', 0);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A started series' actions play on its next episode''',
           success,
         );
       }

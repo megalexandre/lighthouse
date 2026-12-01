@@ -12,7 +12,6 @@ import './step/i_skip_to_the_end.dart';
 import './step/is_playing.dart';
 import './step/the_server_has_as_watched.dart';
 import './step/i_leave_the_player.dart';
-import './step/i_go_back.dart';
 import './step/shows_as_watched.dart';
 import './step/i_play_from.dart';
 import './step/i_tap_next.dart';
@@ -75,7 +74,6 @@ void main() {
         await iSkipToTheEnd(tester);
         await isPlaying(tester, 'Test Show S01E02');
         await iLeaveThePlayer(tester);
-        await iGoBack(tester);
         await showsAsWatched(tester, 'Test Show S01E01');
       } catch (_) {
         success = false;

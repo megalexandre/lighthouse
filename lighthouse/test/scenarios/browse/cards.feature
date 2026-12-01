@@ -3,7 +3,8 @@ Feature: Cards
   A card shows on its picture whether the item was watched, or how far it
   got. Under the mouse a Lanterna card lifts and shows a play button, which
   plays at once; a Prime card opens, after a moment, a panel with the
-  whole item. Reduced motion keeps cards still.
+  whole item, whose main button plays it, or plays a series on from its
+  next episode. Reduced motion keeps cards still.
 
   Background:
     Given the app is signed in
@@ -80,7 +81,7 @@ Feature: Cards
       | 'title'   |
       | 'details' |
 
-  Scenario: In Prime, a series' panel opens its episodes
+  Scenario: In Prime, a series not started yet: its panel opens its episodes
     Given the theme is {'Prime'}
     And {'Test Show'} has {2} seasons
     When I open the {'Shows'} library
@@ -90,6 +91,16 @@ Feature: Cards
     And the panel shows {'Episodes'}
     When I tap {'play'} in the panel
     Then I see the page of {'Test Show'}
+
+  Scenario: In Prime, a started series' panel plays on its next episode
+    Given the theme is {'Prime'}
+    And {'Test Show'} was started, with {'Episode 2'} next
+    When I open the {'Shows'} library
+    And I rest the mouse on {'Test Show'}
+    And after a moment the panel opens
+    Then the panel shows {'Play S1:E2'}
+    When I tap {'play'} in the panel
+    Then {'Episode 2'} is playing from {0} seconds
 
   Scenario: In Prime, an episode's panel names its series
     Given the theme is {'Prime'}

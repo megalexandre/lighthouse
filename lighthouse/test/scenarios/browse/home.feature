@@ -1,9 +1,10 @@
 Feature: Home
 
   Home lists the libraries, then what is being watched or read, then the
-  latest of each library, a row each. A row with nothing in it is left
-  out; one that fails says so, and the others still show. Pulled down,
-  home loads again.
+  latest of each library, a row each. A card in a row of what is being
+  watched or read goes on with it at once; any other opens its page. A
+  row with nothing in it is left out; one that fails says so, and the
+  others still show. Pulled down, home loads again.
 
   Background:
     Given the app is signed in
@@ -29,6 +30,29 @@ Feature: Home
     Then I see {'Test Movie'} in the {'Continue watching'} row
     And the {'Continue watching'} row shows how much is watched
     And I see {'Test Show · S1:E2'} in the {'Next up'} row
+
+  Scenario: A card in Continue watching plays on from where it was left
+    Given {'Test Movie'} was left at {30} seconds
+    When I go home
+    And I tap {'Test Movie'} in the {'Continue watching'} row
+    Then {'Test Movie'} is playing from {30} seconds
+
+  Scenario: A card in Next up plays the episode
+    Given {'Episode 2'} is next up
+    When I go home
+    And I tap {'Episode 2'} in the {'Next up'} row
+    Then {'Episode 2'} is playing from {0} seconds
+
+  Scenario: A book in Continue reading opens in the reader
+    Given {'Test Comic'} was left on page {3}
+    When I go home
+    And I tap {'Test Comic'} in the {'Continue reading'} row
+    Then the reader is open
+
+  Scenario: A card in Latest opens its page
+    When I go home
+    And I tap {'Test Movie'} in the {'Latest in Movies'} row
+    Then I see the page of {'Test Movie'}
 
   Scenario Outline: A row that fails says so, the others still show, and it can be tried again
     Given there is something in every row

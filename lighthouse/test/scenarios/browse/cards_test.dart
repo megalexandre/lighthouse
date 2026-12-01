@@ -32,6 +32,8 @@ import './step/i_tap_in_the_panel.dart';
 import './step/the_server_is_told_was_watched.dart';
 import './step/i_go_back.dart';
 import './step/has_seasons.dart';
+import './step/was_started_with_next.dart';
+import './step/is_playing_from_seconds.dart';
 import './step/is_next_up.dart';
 import './step/i_go_home.dart';
 import './step/i_scroll_to_the_row.dart';
@@ -286,11 +288,13 @@ void main() {
         );
       }
     });
-    testWidgets('''In Prime, a series' panel opens its episodes''',
+    testWidgets(
+        '''In Prime, a series not started yet: its panel opens its episodes''',
         (tester) async {
       var success = true;
       try {
-        await beforeEach('''In Prime, a series' panel opens its episodes''');
+        await beforeEach(
+            '''In Prime, a series not started yet: its panel opens its episodes''');
         await bddSetUp(tester);
         await theThemeIs(tester, 'Prime');
         await hasSeasons(tester, 'Test Show', 2);
@@ -306,7 +310,33 @@ void main() {
         rethrow;
       } finally {
         await afterEach(
-          '''In Prime, a series' panel opens its episodes''',
+          '''In Prime, a series not started yet: its panel opens its episodes''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''In Prime, a started series' panel plays on its next episode''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''In Prime, a started series' panel plays on its next episode''');
+        await bddSetUp(tester);
+        await theThemeIs(tester, 'Prime');
+        await wasStartedWithNext(tester, 'Test Show', 'Episode 2');
+        await iOpenTheLibrary(tester, 'Shows');
+        await iRestTheMouseOn(tester, 'Test Show');
+        await afterAMomentThePanelOpens(tester);
+        await thePanelShows(tester, 'Play S1:E2');
+        await iTapInThePanel(tester, 'play');
+        await isPlayingFromSeconds(tester, 'Episode 2', 0);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''In Prime, a started series' panel plays on its next episode''',
           success,
         );
       }

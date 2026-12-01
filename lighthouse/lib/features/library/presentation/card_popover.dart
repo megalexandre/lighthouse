@@ -174,7 +174,11 @@ class _CardPopoverState extends ConsumerState<CardPopover>
         .watch(libraryRepositoryProvider)
         .backdropUrl(item, maxWidth: pixels);
 
-    final (:label, :icon, :route) = cardMainAction(item, context.l10n);
+    final (:label, :icon, :route) = cardMainAction(
+      item,
+      context.l10n,
+      next: cardNextEpisode(ref, item),
+    );
     final facts = [
       ?item.productionYear?.toString(),
       if (item.type == BaseItemKind.series && (item.childCount ?? 0) > 0)
@@ -452,21 +456,33 @@ class _Round extends StatelessWidget {
   }
 }
 
-/// A card's main action, on its panel and its long-press sheet: a series'
-/// episodes; a book read or read on; anything else played or resumed.
+/// A card's main action, on its panel and its long-press sheet: a book
+/// read or read on; a series played on from [next], its next episode
+/// (see [continueSeriesProvider]), or its episodes when there is none;
+/// anything else played or resumed.
 ({String label, IconData icon, String route}) cardMainAction(
   BaseItemDto item,
-  AppLocalizations l10n,
-) {
-  final data = item.userData;
-  final position = ticksToDuration(data?.playbackPositionTicks ?? 0);
-  final resumable = !(data?.played ?? false) && position > Duration.zero;
+  AppLocalizations l10n, {
+  BaseItemDto? next,
+}) {
+  final position = resumePosition(item);
+  final resumable = position > Duration.zero;
   return switch (item.type) {
-    BaseItemKind.series => (
-      label: l10n.episodes,
-      icon: Icons.list,
-      route: Routes.item(item.id),
-    ),
+    BaseItemKind.series => switch (next) {
+      final BaseItemDto e => (
+        label: switch (episodeNumber(e, l10n)) {
+          final String number => l10n.playEpisode(number),
+          null => l10n.play,
+        },
+        icon: Icons.play_arrow,
+        route: Routes.play(e.id, start: resumePosition(e)),
+      ),
+      null => (
+        label: l10n.episodes,
+        icon: Icons.list,
+        route: Routes.item(item.id),
+      ),
+    },
     BaseItemKind.book => (
       label: resumable ? l10n.continueReading : l10n.read,
       icon: Icons.auto_stories,
@@ -475,10 +491,17 @@ class _Round extends StatelessWidget {
     _ => (
       label: resumable ? l10n.resume : l10n.play,
       icon: Icons.play_arrow,
-      route: Routes.play(item.id, start: resumable ? position : Duration.zero),
+      route: Routes.play(item.id, start: position),
     ),
   };
 }
+
+/// The episode a series card's main action plays: none for anything but
+/// a series.
+BaseItemDto? cardNextEpisode(WidgetRef ref, BaseItemDto item) =>
+    item.type == BaseItemKind.series
+    ? ref.watch(continueSeriesProvider(item.id)).value
+    : null;
 
 /// Marks [itemId] watched or not on the server; a failure is said in a
 /// snack bar.

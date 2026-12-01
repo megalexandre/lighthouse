@@ -2,7 +2,8 @@ Feature: Item page
 
   An item's page shows its title, facts and overview. A series lists its
   seasons, a season its episodes, an album its tracks; an episode links
-  back to its series. What fails to load can be tried again.
+  back to its series. A tap on an episode plays it; its page is a button
+  away. What fails to load can be tried again.
 
   Background:
     Given the app is signed in
@@ -22,11 +23,23 @@ Feature: Item page
     And I see {'1. Episode 1'}
     And I see {'2. Episode 2'}
     And I see {'3. Episode 3'}
-    When I open {'2. Episode 2'}
+    When I open the details of episode {'Episode 2'}
     Then I see the page of {'Episode 2'}
     And I see {'S1:E2 · 45m'}
     When I open the series
     Then I see the page of {'Test Show'}
+
+  Scenario: A tap on an episode plays it, from where it was left
+    Given {'Episode 2'} was left at {30} seconds
+    When I open the page of {'Season 1'}
+    And I open {'2. Episode 2'}
+    Then {'Episode 2'} is playing from {30} seconds
+
+  Scenario: A tap on an episode watched to the end plays it again
+    Given {'Episode 1'} was watched
+    When I open the page of {'Season 1'}
+    And I open {'1. Episode 1'}
+    Then {'Episode 1'} is playing from {0} seconds
 
   Scenario: An album lists its tracks
     When I open the page of {'Test Album'}

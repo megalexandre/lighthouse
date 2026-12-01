@@ -10,6 +10,7 @@ import '../../../api/models/base_item_dto.dart';
 import '../../../api/models/user_item_data_dto.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/design_tokens.dart';
+import '../../../core/ticks.dart';
 import '../../../core/touch.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
@@ -37,6 +38,25 @@ double cardAspectRatio(BaseItemKind kind) => switch (kind) {
 void openItem(BuildContext context, BaseItemDto item) => context.push(
   item.type.isFolder ? Routes.library(item.id) : Routes.item(item.id),
 );
+
+/// Where playing [item] starts: where it was left, unless it was watched
+/// to the end (then from the beginning again).
+Duration resumePosition(BaseItemDto item) {
+  final data = item.userData;
+  if (data?.played ?? false) return Duration.zero;
+  return ticksToDuration(data?.playbackPositionTicks ?? 0);
+}
+
+/// Goes on with [item] where it was left: plays it, or reads it. Null for
+/// what is not played or read by itself (a series, a folder).
+String? goOnRoute(BaseItemDto item) => switch (item.type) {
+  BaseItemKind.movie ||
+  BaseItemKind.episode ||
+  BaseItemKind.video ||
+  BaseItemKind.audio => Routes.play(item.id, start: resumePosition(item)),
+  BaseItemKind.book => Routes.read(item.id),
+  _ => null,
+};
 
 /// The item's image, or an icon for its kind while there is none.
 class ItemImage extends ConsumerWidget {
@@ -103,6 +123,7 @@ class ItemCard extends StatefulWidget {
     required this.item,
     required this.width,
     this.aspectRatio,
+    this.goesOn = false,
   });
 
   static Key keyFor(String itemId) => Key('item.$itemId');
@@ -152,6 +173,11 @@ class ItemCard extends StatefulWidget {
 
   /// Defaults to [cardAspectRatio] of the item's kind.
   final double? aspectRatio;
+
+  /// A tap plays (or reads) the item from where it was left instead of
+  /// opening its page: the card is in a row of what the user is in the
+  /// middle of. The page stays a long press or the hover panel away.
+  final bool goesOn;
 
   /// How long the mouse rests on a card before its panel opens (the
   /// theme's `cardHover: expand`).
@@ -306,7 +332,11 @@ class _ItemCardState extends State<ItemCard> {
           // card (the keyboard still lifts it).
           onHover: (h) => setState(() => _hovered = h && !expands),
           onFocusChange: (f) => setState(() => _focused = f),
-          onTap: () => openItem(context, item),
+          onTap: () {
+            final route = widget.goesOn ? goOnRoute(item) : null;
+            if (route == null) return openItem(context, item);
+            unawaited(context.push(route));
+          },
           // On touch the long press does what the hover panel does.
           onLongPress: isTouch(context) && CardActions.offeredFor(item)
               ? () => unawaited(CardActions.show(context, item))

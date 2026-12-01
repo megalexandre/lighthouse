@@ -1,7 +1,8 @@
 Feature: Browsing
   The real app against the test server's fixture library: home lists the
   libraries; one opens as a grid, a card opens its page, and a series goes
-  down to its seasons and episodes.
+  down to its seasons and episodes (a tap on one plays it; its page is
+  its info button's).
 
   Background:
     Given I am signed in as a new user
@@ -28,6 +29,6 @@ Feature: Browsing
     When I open {'Season 1'}
     Then I see {'Episodes'}
     And {3} episodes are listed
-    When I open episode {2}
+    When I open the details of episode {2}
     Then I see a line {'S1:E2'}
     And there is a link to the series

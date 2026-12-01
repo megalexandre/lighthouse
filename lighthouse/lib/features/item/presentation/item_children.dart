@@ -117,7 +117,10 @@ class _EpisodeTile extends StatelessWidget {
     return InkWell(
       key: ItemScreen.episodeKey(episode.id),
       borderRadius: BorderRadius.circular(context.tokens.radiusMd),
-      onTap: () => context.push(Routes.item(episode.id)),
+      // Plays at once, from where it was left: what a tap on an episode
+      // is for. Its page is the info button's.
+      onTap: () =>
+          context.push(Routes.play(episode.id, start: resumePosition(episode))),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
@@ -164,6 +167,12 @@ class _EpisodeTile extends StatelessWidget {
                           key: ItemCard.watchedMark,
                           size: 18,
                         ),
+                      IconButton(
+                        key: ItemScreen.episodeInfoKey(episode.id),
+                        tooltip: context.l10n.details,
+                        icon: const Icon(Icons.info_outline),
+                        onPressed: () => context.push(Routes.item(episode.id)),
+                      ),
                     ],
                   ),
                   if (episode.runTimeTicks case final int ticks when ticks > 0)

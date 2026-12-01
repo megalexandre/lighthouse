@@ -8,7 +8,7 @@ import 'world.dart' as world;
 
 /// Usage: When I play episode {'Test Show S01E01'} of {'Test Show'}
 ///
-/// Home → Shows → the show → Season 1 → the episode's page → Play.
+/// Home → Shows → the show → Season 1 → the episode (a tap plays it).
 Future<void> iPlayEpisodeOf(
   WidgetTester tester,
   String episode,
@@ -23,8 +23,5 @@ Future<void> iPlayEpisodeOf(
   await waitFor(tester, row);
   await tapOn(tester, row.first);
   world.item = episode;
-  final play = onScreen(ItemScreen, find.byKey(ItemScreen.playButton));
-  await waitFor(tester, play);
-  await tapOn(tester, play);
   await waitFor(tester, find.byKey(PlayerScreen.positionText));
 }

@@ -725,6 +725,18 @@ Achados no código, que no Android quebram sem erro visível:
   - Os testes de integração não flutuam (`TestFloatingWindow`): o Xvfb não tem gerenciador de janelas.
   - Conferir à mão: X11 e Wayland (GNOME e KDE), a volta da tela cheia e da janela maximizada; no Android 8, 11 e
     12+, o início com o vídeo tocando e pausado, os botões do PiP, o X e o expandir.
+- **Caminho mais curto até o play (feito):** pedido depois de mapear as telas entre a home e o player (a série
+  chegava a passar por série → temporada → episódio → Play). A página de detalhes fica para quando se quer escolher;
+  continuar vai direto. Igual no desktop e no celular; o toque longo e o painel do hover continuam levando aos
+  detalhes.
+  - Fileiras "Continuar assistindo", "Próximos" e "Continuar lendo": o toque no card toca (ou abre o leitor) de onde
+    parou (`ItemRow.goesOn` → `ItemCard.goesOn`, `goOnRoute`). As outras fileiras e a grade abrem os detalhes.
+  - Série já começada: a ação principal do painel e da folha do toque longo é "Reproduzir T1:E2", o próximo
+    episódio (`continueSeriesProvider`, como o carrossel). Série não começada continua em "Episódios".
+  - Lista de episódios da temporada: o toque toca o episódio de onde parou (do começo se foi visto até o fim); a
+    página do episódio fica no botão de informação da linha (`ItemScreen.episodeInfoKey`).
+  - Cenários em `test/scenarios/browse/` (`home`, `cards`, `touch`, `item`); nos de integração, `browse` abre a
+    página do episódio pelo botão e `play_on` toca o episódio direto da temporada.
 - **A2d, build, testes e release:**
   - `tool/build_apk.sh`: release, um APK por ABI, assinado com uma chave fora do repo (secrets na CI). Smoke test
     do APK no emulador, como o AppImage.

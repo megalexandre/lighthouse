@@ -11,7 +11,11 @@ import './step/i_see_the_page_of.dart';
 import './step/i_see.dart';
 import './step/there_is_no_link_to_a_series.dart';
 import './step/i_open.dart';
+import './step/i_open_the_details_of_episode.dart';
 import './step/i_open_the_series.dart';
+import './step/was_left_at_seconds.dart';
+import './step/is_playing_from_seconds.dart';
+import './step/was_watched.dart';
 import './step/each_track_shows.dart';
 import './step/is_in1080p_with51_sound_and_subtitles.dart';
 import './step/i_see_the_badges_and.dart';
@@ -19,7 +23,6 @@ import './step/the_cannot_be_loaded.dart';
 import './step/the_server_answers_again.dart';
 import './step/i_tap_retry.dart';
 import './step/has_no_episodes.dart';
-import './step/was_watched.dart';
 import './step/is_about.dart';
 import './step/the_episode_shows_it_was_watched.dart';
 import './step/the_episode_does_not_show_it_was_watched.dart';
@@ -84,7 +87,7 @@ void main() {
         await iSee(tester, '1. Episode 1');
         await iSee(tester, '2. Episode 2');
         await iSee(tester, '3. Episode 3');
-        await iOpen(tester, '2. Episode 2');
+        await iOpenTheDetailsOfEpisode(tester, 'Episode 2');
         await iSeeThePageOf(tester, 'Episode 2');
         await iSee(tester, 'S1:E2 · 45m');
         await iOpenTheSeries(tester);
@@ -95,6 +98,48 @@ void main() {
       } finally {
         await afterEach(
           '''From a series down to an episode, and back up''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A tap on an episode plays it, from where it was left''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A tap on an episode plays it, from where it was left''');
+        await bddSetUp(tester);
+        await wasLeftAtSeconds(tester, 'Episode 2', 30);
+        await iOpenThePageOf(tester, 'Season 1');
+        await iOpen(tester, '2. Episode 2');
+        await isPlayingFromSeconds(tester, 'Episode 2', 30);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A tap on an episode plays it, from where it was left''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A tap on an episode watched to the end plays it again''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A tap on an episode watched to the end plays it again''');
+        await bddSetUp(tester);
+        await wasWatched(tester, 'Episode 1');
+        await iOpenThePageOf(tester, 'Season 1');
+        await iOpen(tester, '1. Episode 1');
+        await isPlayingFromSeconds(tester, 'Episode 1', 0);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A tap on an episode watched to the end plays it again''',
           success,
         );
       }

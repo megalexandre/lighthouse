@@ -17,6 +17,15 @@ Feature: Touch
     Then the card's actions are closed
     And the player is open
 
+  Scenario: A started series' actions play on its next episode
+    Given the app runs on a {'phone'}
+    And {'Test Show'} was started, with {'Episode 2'} next
+    When I open the {'Shows'} library
+    And I long-press {'Test Show'}
+    Then I see {'Play S1:E2'}
+    When I tap {'play'} in the card's actions
+    Then {'Episode 2'} is playing from {0} seconds
+
   Scenario: The card's actions mark it watched
     Given the app runs on a {'phone'}
     When I open the {'Movies'} library

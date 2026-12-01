@@ -176,6 +176,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       onRetry: () => ref.invalidate(resumeProvider),
       cardWidth: 240,
       aspectRatio: 16 / 9,
+      goesOn: true,
     ),
     ItemRow(
       key: HomeScreen.nextUpRow,
@@ -184,6 +185,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       onRetry: () => ref.invalidate(nextUpProvider),
       cardWidth: 240,
       aspectRatio: 16 / 9,
+      goesOn: true,
     ),
     ItemRow(
       key: HomeScreen.resumeBooksRow,
@@ -191,6 +193,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       items: ref.watch(resumeBooksProvider),
       onRetry: () => ref.invalidate(resumeBooksProvider),
       aspectRatio: 2 / 3,
+      goesOn: true,
     ),
     for (final view in views)
       ItemRow(
@@ -281,6 +284,7 @@ class ItemRow extends StatelessWidget {
     this.onRetry,
     this.cardWidth = 140,
     this.aspectRatio,
+    this.goesOn = false,
   });
 
   /// On a phone the cards are this much of [cardWidth]: about three
@@ -295,6 +299,10 @@ class ItemRow extends StatelessWidget {
   /// Same for every card, so the row lines up; defaults to the first
   /// item's kind.
   final double? aspectRatio;
+
+  /// A row of what the user is in the middle of: a tap goes on with it
+  /// (see [ItemCard.goesOn]).
+  final bool goesOn;
 
   @override
   Widget build(BuildContext context) {
@@ -329,6 +337,7 @@ class ItemRow extends StatelessWidget {
                 item: items[i],
                 width: cardWidth,
                 aspectRatio: aspect,
+                goesOn: goesOn,
               ),
             ),
           ),
