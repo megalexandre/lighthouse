@@ -26,6 +26,14 @@ Feature: Touch
     When I tap {'play'} in the card's actions
     Then {'Episode 2'} is playing from {0} seconds
 
+  Scenario: A series not started: its actions play its first episode
+    Given the app runs on a {'phone'}
+    When I open the {'Shows'} library
+    And I long-press {'Test Show'}
+    Then I see {'Play S1:E1'}
+    When I tap {'play'} in the card's actions
+    Then {'Episode 1'} is playing from {0} seconds
+
   Scenario: The card's actions mark it watched
     Given the app runs on a {'phone'}
     When I open the {'Movies'} library

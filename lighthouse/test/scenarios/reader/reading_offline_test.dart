@@ -36,61 +36,68 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
     testWidgets(
-        '''A page turned while the server is away is kept, and sent when it is back''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''A page turned while the server is away is kept, and sent when it is back''');
-        await bddSetUp(tester);
-        await iRead(tester, 'book-comic');
-        await theServerGoesAway(tester);
-        await iTurnThePageWithTheRightArrowKey(tester);
-        await iTurnThePageWithTheRightArrowKey(tester);
-        await iCloseTheBook(tester);
-        await iReadItAgain(tester);
-        await theReaderShows(tester, 'Page 3 of 5');
-        await theServerIsBack(tester);
-        await theServerKeepsPageOf(tester, 3, 'book-comic');
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''A page turned while the server is away is kept, and sent when it is back''',
-          success,
-        );
-      }
-    });
+      '''A page turned while the server is away is kept, and sent when it is back''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''A page turned while the server is away is kept, and sent when it is back''',
+          );
+          await bddSetUp(tester);
+          await iRead(tester, 'book-comic');
+          await theServerGoesAway(tester);
+          await iTurnThePageWithTheRightArrowKey(tester);
+          await iTurnThePageWithTheRightArrowKey(tester);
+          await iCloseTheBook(tester);
+          await iReadItAgain(tester);
+          await theReaderShows(tester, 'Page 3 of 5');
+          await theServerIsBack(tester);
+          await theServerKeepsPageOf(tester, 3, 'book-comic');
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''A page turned while the server is away is kept, and sent when it is back''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets(
-        '''A book finished while the server is away is marked read when it is back''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''A book finished while the server is away is marked read when it is back''');
-        await bddSetUp(tester);
-        await iRead(tester, 'book-comic');
-        await theServerGoesAway(tester);
-        await iGoToTheLastPage(tester);
-        await iCloseTheBook(tester);
-        await theServerIsBack(tester);
-        await theServerHasAsRead(tester, 'book-comic');
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''A book finished while the server is away is marked read when it is back''',
-          success,
-        );
-      }
-    });
+      '''A book finished while the server is away is marked read when it is back''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''A book finished while the server is away is marked read when it is back''',
+          );
+          await bddSetUp(tester);
+          await iRead(tester, 'book-comic');
+          await theServerGoesAway(tester);
+          await iGoToTheLastPage(tester);
+          await iCloseTheBook(tester);
+          await theServerIsBack(tester);
+          await theServerHasAsRead(tester, 'book-comic');
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''A book finished while the server is away is marked read when it is back''',
+            success,
+          );
+        }
+      },
+    );
   });
 }

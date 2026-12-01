@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lighthouse/api/models/base_item_dto.dart';
 import 'package:lighthouse/api/models/base_item_dto_query_result.dart';
+import 'package:lighthouse/api/models/base_item_person.dart';
 import 'package:lighthouse/api/models/culture_dto.dart';
 import 'package:lighthouse/api/models/media_source_info.dart';
 import 'package:lighthouse/api/models/media_stream.dart';
@@ -302,7 +303,7 @@ class FakeLibraryRepository implements LibraryRepository {
     ...books,
     ...movies,
     show,
-    TestItems.season1,
+    ...seasonItems,
     ...episodeItems,
     TestItems.testAlbum,
     ...TestItems.tracks,
@@ -359,22 +360,34 @@ class FakeLibraryRepository implements LibraryRepository {
   Future<List<BaseItemDto>> nextUp() => _answer('nextUp', () => nextUpItems);
 
   /// As 12.4 answers: the series' entry in [nextUpItems], else its first
-  /// episode, watched or not.
+  /// episode while none was watched; nothing once one was (the scenarios
+  /// that go on from there name the next one in [nextUpItems]).
   @override
-  Future<BaseItemDto?> nextUpOf(String seriesId) => _answer(
-    'nextUpOf',
-    () =>
-        nextUpItems.where((e) => e.seriesId == seriesId).firstOrNull ??
-        episodeItems.where((e) => e.seriesId == seriesId).firstOrNull,
-  );
+  Future<BaseItemDto?> nextUpOf(String seriesId) => _answer('nextUpOf', () {
+    final listed = nextUpItems.where((e) => e.seriesId == seriesId);
+    if (listed.isNotEmpty) return listed.first;
+    final episodes = episodeItems.where((e) => e.seriesId == seriesId);
+    return episodes.any((e) => e.userData?.played ?? false)
+        ? null
+        : episodes.firstOrNull;
+  });
+
+  /// The series' seasons (add one for a series of several).
+  List<BaseItemDto> seasonItems = [TestItems.season1];
 
   @override
   Future<List<BaseItemDto>> seasons(String seriesId) =>
-      _answer('seasons', () => [TestItems.season1]);
+      _answer('seasons', () => seasonItems);
 
   @override
   Future<List<BaseItemDto>> episodes(String seriesId, String seasonId) =>
-      _answer('episodes', () => episodeItems);
+      _answer(
+        'episodes',
+        () => [
+          for (final e in episodeItems)
+            if (e.seasonId == seasonId) e,
+        ],
+      );
 
   @override
   Future<List<BaseItemDto>> search(String term) => _answer('search', () {
@@ -400,12 +413,25 @@ class FakeLibraryRepository implements LibraryRepository {
   Future<List<BaseItemDto>> tracks(String albumId) =>
       _answer('tracks', () => TestItems.tracks);
 
+  /// What "More like this" lists (none unless a scenario says so).
+  List<BaseItemDto> similarItems = [];
+
+  @override
+  Future<List<BaseItemDto>> similar(String itemId) =>
+      _answer('similar', () => similarItems);
+
   /// No images: widget tests make no HTTP requests.
   @override
   Uri? imageUrl(BaseItemDto item, {required int maxWidth}) => null;
 
   @override
   Uri? backdropUrl(BaseItemDto item, {required int maxWidth}) => null;
+
+  @override
+  Uri? wideBackdropUrl(BaseItemDto item, {required int maxWidth}) => null;
+
+  @override
+  Uri? personImageUrl(BaseItemPerson person, {required int maxWidth}) => null;
 }
 
 /// Plans every item for direct play from a fake URL, and records the

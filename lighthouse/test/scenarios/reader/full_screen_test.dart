@@ -39,8 +39,11 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
@@ -62,10 +65,7 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''F11 makes the page the whole screen''',
-          success,
-        );
+        await afterEach('''F11 makes the page the whole screen''', success);
       }
     });
     testWidgets('''Esc leaves full screen, then the book''', (tester) async {
@@ -85,39 +85,39 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''Esc leaves full screen, then the book''',
-          success,
-        );
+        await afterEach('''Esc leaves full screen, then the book''', success);
       }
     });
-    testWidgets('''The button goes full screen, a click brings the bars back''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''The button goes full screen, a click brings the bars back''');
-        await bddSetUp(tester);
-        await iRead(tester, 'book-comic');
-        await iTapTheFullScreenButton(tester);
-        await theWindowIsFullScreen(tester);
-        await theBarsAreHidden(tester);
-        await thePageFillsTheScreen(tester);
-        await iTapTheMiddle(tester);
-        await theBarsAreShown(tester);
-        await theWindowIsFullScreen(tester);
-        await iTapTheFullScreenButton(tester);
-        await theWindowIsNotFullScreen(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''The button goes full screen, a click brings the bars back''',
-          success,
-        );
-      }
-    });
+    testWidgets(
+      '''The button goes full screen, a click brings the bars back''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''The button goes full screen, a click brings the bars back''',
+          );
+          await bddSetUp(tester);
+          await iRead(tester, 'book-comic');
+          await iTapTheFullScreenButton(tester);
+          await theWindowIsFullScreen(tester);
+          await theBarsAreHidden(tester);
+          await thePageFillsTheScreen(tester);
+          await iTapTheMiddle(tester);
+          await theBarsAreShown(tester);
+          await theWindowIsFullScreen(tester);
+          await iTapTheFullScreenButton(tester);
+          await theWindowIsNotFullScreen(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''The button goes full screen, a click brings the bars back''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets('''Leaving the book leaves full screen''', (tester) async {
       var success = true;
       try {
@@ -132,10 +132,7 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''Leaving the book leaves full screen''',
-          success,
-        );
+        await afterEach('''Leaving the book leaves full screen''', success);
       }
     });
   });

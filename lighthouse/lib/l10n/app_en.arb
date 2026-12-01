@@ -1183,5 +1183,23 @@
   "pageSound": "Paper sound as pages turn",
   "@pageSound": {
     "description": "Reader display: a switch."
-  }
+  },
+  "yearsOngoing": "{start}–present",
+  "@yearsOngoing": {"description": "Years of a series still airing.", "placeholders": {"start": {"type": "String", "example": "2020"}}},
+  "communityRating": "Rating {rating} out of 10",
+  "@communityRating": {"description": "Tooltip and screen-reader label of the star rating on an item's page.", "placeholders": {"rating": {"type": "String", "example": "8.6"}}},
+  "genres": "Genres",
+  "@genres": {"description": "Label of an item's genres on its page."},
+  "studios": "Studio",
+  "@studios": {"description": "Label of an item's studios or networks on its page."},
+  "directors": "Directed by",
+  "@directors": {"description": "Label of an item's directors on its page."},
+  "writers": "Written by",
+  "@writers": {"description": "Label of an item's writers on its page."},
+  "cast": "Cast",
+  "@cast": {"description": "Section of an item's page: the actors."},
+  "moreLikeThis": "More like this",
+  "@moreLikeThis": {"description": "Section of an item's page: similar movies or series."},
+  "nextEpisode": "Next",
+  "@nextEpisode": {"description": "Badge on the episode a series goes on with, in its list of episodes."}
 }

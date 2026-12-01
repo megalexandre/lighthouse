@@ -7,6 +7,7 @@ import '../../../api/items.dart';
 import '../../../api/jellyfin_api.dart';
 import '../../../api/models/base_item_dto.dart';
 import '../../../api/models/base_item_dto_query_result.dart';
+import '../../../api/models/base_item_person.dart';
 import '../../../api/shows.dart';
 import '../../../core/failure.dart';
 import '../../auth/application/auth_controller.dart';
@@ -61,6 +62,9 @@ abstract interface class LibraryRepository {
   /// Tracks of an album, in disc and track order.
   Future<List<BaseItemDto>> tracks(String albumId);
 
+  /// Movies or series like [itemId], best match first ("More like this").
+  Future<List<BaseItemDto>> similar(String itemId);
+
   /// The image to show for [item] at about [maxWidth] pixels, or null when
   /// it has none.
   Uri? imageUrl(BaseItemDto item, {required int maxWidth});
@@ -68,7 +72,18 @@ abstract interface class LibraryRepository {
   /// A wide picture of [item] (its backdrop), or its own image when it has
   /// no backdrop; null when it has neither.
   Uri? backdropUrl(BaseItemDto item, {required int maxWidth});
+
+  /// [item]'s own backdrop or, for a season or an episode, its series';
+  /// null when there is none (no fallback to the poster: the details page
+  /// then goes without).
+  Uri? wideBackdropUrl(BaseItemDto item, {required int maxWidth});
+
+  /// The photo of someone in the cast, or null when the server has none.
+  Uri? personImageUrl(BaseItemPerson person, {required int maxWidth});
 }
+
+/// How many items "More like this" shows.
+const similarLimit = 16;
 
 /// How many items the home carousel shows.
 const featuredLimit = 6;
@@ -250,6 +265,12 @@ class JellyfinLibraryRepository implements LibraryRepository {
   );
 
   @override
+  Future<List<BaseItemDto>> similar(String itemId) => _call(
+    (api) async =>
+        (await api.similar(_user, itemId, limit: similarLimit)).items,
+  );
+
+  @override
   Uri? imageUrl(BaseItemDto item, {required int maxWidth}) {
     // An episode without its own image borrows the series poster; a
     // track, its album's cover.
@@ -289,6 +310,41 @@ class JellyfinLibraryRepository implements LibraryRepository {
           maxWidth: maxWidth,
         ),
         _ => imageUrl(item, maxWidth: maxWidth),
+      };
+
+  @override
+  Uri? wideBackdropUrl(BaseItemDto item, {required int maxWidth}) {
+    final (String, String)? source = switch (item) {
+      BaseItemDto(backdropImageTags: [final tag, ...]) => (item.id, tag),
+      BaseItemDto(
+        parentBackdropItemId: final String parent,
+        parentBackdropImageTags: [final tag, ...],
+      ) =>
+        (parent, tag),
+      _ => null,
+    };
+    if (source == null) return null;
+    final (id, tag) = source;
+    return itemImageUrl(
+      session.server.url,
+      id,
+      ImageType.backdrop,
+      tag: tag,
+      maxWidth: maxWidth,
+    );
+  }
+
+  @override
+  Uri? personImageUrl(BaseItemPerson person, {required int maxWidth}) =>
+      switch (person.primaryImageTag) {
+        null => null,
+        final tag => itemImageUrl(
+          session.server.url,
+          person.id,
+          ImageType.primary,
+          tag: tag,
+          maxWidth: maxWidth,
+        ),
       };
 }
 
@@ -350,5 +406,14 @@ class SignedOutLibraryRepository implements LibraryRepository {
   Uri? imageUrl(BaseItemDto item, {required int maxWidth}) => null;
 
   @override
+  Future<List<BaseItemDto>> similar(String itemId) => _fail();
+
+  @override
   Uri? backdropUrl(BaseItemDto item, {required int maxWidth}) => null;
+
+  @override
+  Uri? wideBackdropUrl(BaseItemDto item, {required int maxWidth}) => null;
+
+  @override
+  Uri? personImageUrl(BaseItemPerson person, {required int maxWidth}) => null;
 }

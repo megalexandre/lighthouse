@@ -9,11 +9,14 @@ import '../../../l10n/l10n.dart';
 import '../../../router.dart';
 import '../../../widgets/app_button.dart';
 import '../../library/application/library_providers.dart';
+import '../../library/presentation/item_card.dart';
 import '../../player/data/playback_repository.dart';
 import '../../reader/data/book_repository.dart';
 import 'item_screen.dart';
 
 /// Play (or Resume + Start over when partly watched), and watched / not.
+/// A series plays its next episode (Play S1:E2, from where it was left);
+/// watched to the end, it has only the watched button.
 class PlayButtons extends ConsumerStatefulWidget {
   const PlayButtons({super.key, required this.item});
 
@@ -55,6 +58,10 @@ class _PlayButtonsState extends ConsumerState<PlayButtons> {
     final played = data?.played ?? false;
     final position = ticksToDuration(data?.playbackPositionTicks ?? 0);
     final resumable = !played && position > Duration.zero;
+    final series = item.type == BaseItemKind.series;
+    final next = series
+        ? ref.watch(continueSeriesProvider(item.id)).value
+        : null;
 
     return Wrap(
       spacing: 12,
@@ -62,7 +69,20 @@ class _PlayButtonsState extends ConsumerState<PlayButtons> {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         // One primary button: Resume when there is a place, else Play.
-        if (resumable) ...[
+        if (series) ...[
+          if (next != null)
+            AppButton(
+              key: ItemScreen.playButton,
+              icon: Icons.play_arrow,
+              label: switch (episodeNumber(next, context.l10n)) {
+                final String number => context.l10n.playEpisode(number),
+                null => context.l10n.play,
+              },
+              onPressed: () => context.push(
+                Routes.play(next.id, start: resumePosition(next)),
+              ),
+            ),
+        ] else if (resumable) ...[
           AppButton(
             key: ItemScreen.resumeButton,
             icon: Icons.play_arrow,

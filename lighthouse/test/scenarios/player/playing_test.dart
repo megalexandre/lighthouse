@@ -38,6 +38,7 @@ import './step/the_server_stops_answering.dart';
 import './step/the_server_answers_again.dart';
 import './step/i_tap_retry.dart';
 import './step/the_server_is_told_was_watched.dart';
+import './step/has_been_watched.dart';
 import './step/there_is_no_button.dart';
 
 void main() {
@@ -299,11 +300,33 @@ void main() {
         );
       }
     });
-    testWidgets('''Series have no Play button''', (tester) async {
+    testWidgets('''A series not started plays its first episode''',
+        (tester) async {
       var success = true;
       try {
-        await beforeEach('''Series have no Play button''');
+        await beforeEach('''A series not started plays its first episode''');
         await bddSetUp(tester);
+        await iOpenThePageOf(tester, 'series-1');
+        await iTapTheButton(tester, 'play');
+        await isPlaying(tester, 'episode-1');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A series not started plays its first episode''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A series with no episode next has no Play button''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A series with no episode next has no Play button''');
+        await bddSetUp(tester);
+        await hasBeenWatched(tester, 'episode-1');
         await iOpenThePageOf(tester, 'series-1');
         await thereIsNoButton(tester, 'play');
       } catch (_) {
@@ -311,7 +334,7 @@ void main() {
         rethrow;
       } finally {
         await afterEach(
-          '''Series have no Play button''',
+          '''A series with no episode next has no Play button''',
           success,
         );
       }

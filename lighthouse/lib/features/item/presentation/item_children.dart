@@ -9,12 +9,14 @@ import '../../../l10n/l10n.dart';
 import '../../../router.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/error_retry.dart';
+import '../../../widgets/media_badge.dart';
 import '../../../widgets/skeleton.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/presentation/item_card.dart';
 import 'item_screen.dart';
 
-/// Section title, then [body] for the list's loading/error/data states.
+/// Section title (if any), then [builder] for the list's loading/error/data
+/// states.
 class _Section extends StatelessWidget {
   const _Section({
     required this.title,
@@ -24,7 +26,7 @@ class _Section extends StatelessWidget {
     required this.skeleton,
   });
 
-  final String title;
+  final String? title;
   final AsyncValue<List<BaseItemDto>> items;
   final VoidCallback onRetry;
   final Widget Function(List<BaseItemDto> items) builder;
@@ -36,8 +38,10 @@ class _Section extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(title, style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: 12),
+      if (title case final String title) ...[
+        Text(title, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 12),
+      ],
       switch (items) {
         AsyncData(value: final items) when items.isEmpty => Text(
           context.l10n.nothingHere,
@@ -50,29 +54,75 @@ class _Section extends StatelessWidget {
   );
 }
 
-class SeasonList extends ConsumerWidget {
-  const SeasonList({super.key, required this.seriesId});
+/// A series' episodes on its own page: its seasons as chips, then the
+/// chosen season's episodes. It opens on the season of the episode the
+/// series goes on with (the first season when there is none), so what is
+/// next is in view.
+class SeriesEpisodes extends ConsumerStatefulWidget {
+  const SeriesEpisodes({super.key, required this.seriesId});
 
   final String seriesId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => _Section(
-    title: context.l10n.seasons,
-    items: ref.watch(seasonsProvider(seriesId)),
-    onRetry: () => ref.invalidate(seasonsProvider(seriesId)),
-    skeleton: Wrap(
-      spacing: 16,
-      runSpacing: 16,
-      children: [for (var i = 0; i < 3; i++) const CardSkeleton(width: 150)],
-    ),
-    builder: (seasons) => Wrap(
-      spacing: 16,
-      runSpacing: 16,
-      children: [
-        for (final season in seasons) ItemCard(item: season, width: 150),
-      ],
-    ),
-  );
+  ConsumerState<SeriesEpisodes> createState() => _SeriesEpisodesState();
+}
+
+class _SeriesEpisodesState extends ConsumerState<SeriesEpisodes> {
+  /// The season the user picked; until then, the next episode's.
+  String? _picked;
+
+  @override
+  Widget build(BuildContext context) {
+    final seriesId = widget.seriesId;
+    final next = ref.watch(continueSeriesProvider(seriesId)).value;
+    return _Section(
+      title: context.l10n.episodes,
+      items: ref.watch(seasonsProvider(seriesId)),
+      onRetry: () => ref.invalidate(seasonsProvider(seriesId)),
+      skeleton: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Bone(width: 120, height: 32, radius: context.tokens.radiusPill),
+          const SizedBox(height: 8),
+          for (var i = 0; i < 3; i++) const _EpisodeSkeleton(),
+        ],
+      ),
+      builder: (seasons) {
+        final ids = {for (final s in seasons) s.id};
+        final selected = switch ((_picked, next?.seasonId)) {
+          (final String id, _) when ids.contains(id) => id,
+          (_, final String id) when ids.contains(id) => id,
+          _ => seasons.first.id,
+        };
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final season in seasons)
+                  ChoiceChip(
+                    key: ItemScreen.seasonKey(season.id),
+                    label: Text(season.name),
+                    selected: season.id == selected,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _picked = season.id),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            EpisodeList(
+              seriesId: seriesId,
+              seasonId: selected,
+              titled: false,
+              nextId: next?.id,
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class EpisodeList extends ConsumerWidget {
@@ -80,16 +130,25 @@ class EpisodeList extends ConsumerWidget {
     super.key,
     required this.seriesId,
     required this.seasonId,
+    this.titled = true,
+    this.nextId,
   });
 
   final String seriesId;
   final String seasonId;
 
+  /// Under its own "Episodes" title (a season's page), or under the
+  /// series' (whose page gives the title and the seasons).
+  final bool titled;
+
+  /// The episode the series goes on with, marked as next.
+  final String? nextId;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = episodesProvider((seriesId: seriesId, seasonId: seasonId));
     return _Section(
-      title: context.l10n.episodes,
+      title: titled ? context.l10n.episodes : null,
       items: ref.watch(provider),
       onRetry: () => ref.invalidate(provider),
       skeleton: Column(
@@ -97,7 +156,8 @@ class EpisodeList extends ConsumerWidget {
       ),
       builder: (episodes) => Column(
         children: [
-          for (final episode in episodes) _EpisodeTile(episode: episode),
+          for (final episode in episodes)
+            _EpisodeTile(episode: episode, next: episode.id == nextId),
         ],
       ),
     );
@@ -105,9 +165,12 @@ class EpisodeList extends ConsumerWidget {
 }
 
 class _EpisodeTile extends StatelessWidget {
-  const _EpisodeTile({required this.episode});
+  const _EpisodeTile({required this.episode, this.next = false});
 
   final BaseItemDto episode;
+
+  /// The one the series goes on with.
+  final bool next;
 
   @override
   Widget build(BuildContext context) {
@@ -136,6 +199,16 @@ class _EpisodeTile extends StatelessWidget {
                     fit: StackFit.expand,
                     children: [
                       ItemImage(item: episode, width: 200),
+                      if (next)
+                        Positioned(
+                          top: 8,
+                          left: 8,
+                          child: MediaBadge(
+                            key: ItemScreen.nextBadge,
+                            context.l10n.nextEpisode,
+                            highlight: true,
+                          ),
+                        ),
                       if (progress > 0)
                         Align(
                           alignment: Alignment.bottomCenter,

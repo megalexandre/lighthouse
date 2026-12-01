@@ -1,9 +1,11 @@
 Feature: Item page
 
-  An item's page shows its title, facts and overview. A series lists its
-  seasons, a season its episodes, an album its tracks; an episode links
-  back to its series. A tap on an episode plays it; its page is a button
-  away. What fails to load can be tried again.
+  An item's page shows its title, facts and overview, its rating, genres,
+  studio, director and cast, and more like it. A series plays its next
+  episode and lists its episodes season by season, opening on the next
+  one's; a season lists its episodes, an album its tracks; an episode
+  links back to its series. A tap on an episode plays it; its page is a
+  button away. What fails to load can be tried again.
 
   Background:
     Given the app is signed in
@@ -15,11 +17,36 @@ Feature: Item page
     And I see {'A movie made for tests.'}
     And there is no link to a series
 
-  Scenario: From a series down to an episode, and back up
+  Scenario: A movie's rating, genres, studio, director and cast
+    Given {'Test Movie'} is rated {8.6} in {'Drama'} and {'Comedy'}
+    And {'Test Movie'} comes from {'Test Studio'} and is directed by {'Ann Lee'}
+    And {'Bob Stone'} plays {'The Hero'} in {'Test Movie'}
+    When I open the page of {'Test Movie'}
+    Then I see {'8.6'}
+    And I see {'Drama · Comedy'}
+    And I see {'Studio  Test Studio'}
+    And I see {'Directed by  Ann Lee'}
+    And I see {'Cast'}
+    And I see {'Bob Stone'}
+    And I see {'The Hero'}
+
+  Scenario: More like this
+    Given {'HEVC Movie'} is like {'Test Movie'}
+    When I open the page of {'Test Movie'}
+    Then I see {'HEVC Movie'} in the {'More like this'} row
+
+  Scenario: More like this that fails to load can be tried again
+    Given {'HEVC Movie'} is like {'Test Movie'}
+    And the {'similar'} cannot be loaded
+    When I open the page of {'Test Movie'}
+    Then I see the page of {'Test Movie'}
+    When the server answers again
+    And I tap Retry
+    Then I see {'HEVC Movie'} in the {'More like this'} row
+
+  Scenario: A series lists its episodes, and an episode links back to it
     When I open the page of {'Test Show'}
-    Then I see {'Seasons'}
-    When I open {'Season 1'}
-    Then I see the page of {'Season 1'}
+    Then I see {'Season 1'}
     And I see {'1. Episode 1'}
     And I see {'2. Episode 2'}
     And I see {'3. Episode 3'}
@@ -28,6 +55,29 @@ Feature: Item page
     And I see {'S1:E2 · 45m'}
     When I open the series
     Then I see the page of {'Test Show'}
+
+  Scenario: A season lists its episodes
+    When I open the page of {'Season 1'}
+    Then I see {'Episodes'}
+    And I see {'1. Episode 1'}
+    And I see {'3. Episode 3'}
+
+  Scenario: A series plays its next episode, from where it was left
+    Given {'Episode 2'} was left at {30} seconds
+    When I open the page of {'Test Show'}
+    Then the episode {'Episode 2'} is marked as next
+    When I open {'Play S1:E2'}
+    Then {'Episode 2'} is playing from {30} seconds
+
+  Scenario: A series opens on its next episode's season, and the others are a chip away
+    Given {'Test Show'} has a second season with {'Episode 4'}
+    And {'Episode 4'} is next up
+    When I open the page of {'Test Show'}
+    Then I see {'1. Episode 4'}
+    And I do not see {'1. Episode 1'}
+    When I pick the season {'Season 1'}
+    Then I see {'1. Episode 1'}
+    And I do not see {'1. Episode 4'}
 
   Scenario: A tap on an episode plays it, from where it was left
     Given {'Episode 2'} was left at {30} seconds

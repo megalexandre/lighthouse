@@ -856,4 +856,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pageSound => 'Paper sound as pages turn';
+
+  @override
+  String yearsOngoing(String start) {
+    return '$start–present';
+  }
+
+  @override
+  String communityRating(String rating) {
+    return 'Rating $rating out of 10';
+  }
+
+  @override
+  String get genres => 'Genres';
+
+  @override
+  String get studios => 'Studio';
+
+  @override
+  String get directors => 'Directed by';
+
+  @override
+  String get writers => 'Written by';
+
+  @override
+  String get cast => 'Cast';
+
+  @override
+  String get moreLikeThis => 'More like this';
+
+  @override
+  String get nextEpisode => 'Next';
 }

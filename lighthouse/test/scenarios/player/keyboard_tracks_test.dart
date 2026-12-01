@@ -30,8 +30,11 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
@@ -47,14 +50,12 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''A switches to the next audio track''',
-          success,
-        );
+        await afterEach('''A switches to the next audio track''', success);
       }
     });
-    testWidgets('''An audio track the server cannot give says so''',
-        (tester) async {
+    testWidgets('''An audio track the server cannot give says so''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''An audio track the server cannot give says so''');

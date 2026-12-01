@@ -49,13 +49,17 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
-    testWidgets('''At the end of an episode the next one starts''',
-        (tester) async {
+    testWidgets('''At the end of an episode the next one starts''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''At the end of an episode the next one starts''');
@@ -98,8 +102,9 @@ void main() {
         );
       }
     });
-    testWidgets('''Next saves the place and plays the next episode''',
-        (tester) async {
+    testWidgets('''Next saves the place and plays the next episode''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''Next saves the place and plays the next episode''');
@@ -119,12 +124,14 @@ void main() {
         );
       }
     });
-    testWidgets('''Previous restarts the episode, then goes back one''',
-        (tester) async {
+    testWidgets('''Previous restarts the episode, then goes back one''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''Previous restarts the episode, then goes back one''');
+          '''Previous restarts the episode, then goes back one''',
+        );
         await bddSetUp(tester);
         await iPlay(tester, 'episode-2');
         await secondsHavePlayed(tester, 10);
@@ -143,12 +150,14 @@ void main() {
         );
       }
     });
-    testWidgets('''Before the first episode, Previous only restarts''',
-        (tester) async {
+    testWidgets('''Before the first episode, Previous only restarts''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''Before the first episode, Previous only restarts''');
+          '''Before the first episode, Previous only restarts''',
+        );
         await bddSetUp(tester);
         await iPlay(tester, 'episode-1');
         await secondsHavePlayed(tester, 1);
@@ -165,8 +174,9 @@ void main() {
         );
       }
     });
-    testWidgets('''The next-track media key plays the next episode''',
-        (tester) async {
+    testWidgets('''The next-track media key plays the next episode''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''The next-track media key plays the next episode''');
@@ -195,14 +205,12 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''A movie has no Next''',
-          success,
-        );
+        await afterEach('''A movie has no Next''', success);
       }
     });
-    testWidgets('''An album plays through, its cover on screen''',
-        (tester) async {
+    testWidgets('''An album plays through, its cover on screen''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''An album plays through, its cover on screen''');
@@ -228,8 +236,9 @@ void main() {
         );
       }
     });
-    testWidgets('''A track picked from the album plays alone''',
-        (tester) async {
+    testWidgets('''A track picked from the album plays alone''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''A track picked from the album plays alone''');
@@ -248,12 +257,14 @@ void main() {
         );
       }
     });
-    testWidgets('''Full screen and the volume carry on to the next episode''',
-        (tester) async {
+    testWidgets('''Full screen and the volume carry on to the next episode''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''Full screen and the volume carry on to the next episode''');
+          '''Full screen and the volume carry on to the next episode''',
+        );
         await bddSetUp(tester);
         await iPlay(tester, 'episode-1');
         await iPress(tester, 'F');
@@ -282,27 +293,29 @@ void main() {
       }
     });
     testWidgets(
-        '''With autoplay off, the player closes at the end of an episode''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''With autoplay off, the player closes at the end of an episode''');
-        await bddSetUp(tester);
-        await nextEpisodeAutoplayIsOff(tester);
-        await iPlay(tester, 'episode-1');
-        await itPlaysToItsEnd(tester);
-        await iAmBackOnThePageOf(tester, 'Episode 1');
-        await thePlayerIsLetGo(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''With autoplay off, the player closes at the end of an episode''',
-          success,
-        );
-      }
-    });
+      '''With autoplay off, the player closes at the end of an episode''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''With autoplay off, the player closes at the end of an episode''',
+          );
+          await bddSetUp(tester);
+          await nextEpisodeAutoplayIsOff(tester);
+          await iPlay(tester, 'episode-1');
+          await itPlaysToItsEnd(tester);
+          await iAmBackOnThePageOf(tester, 'Episode 1');
+          await thePlayerIsLetGo(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''With autoplay off, the player closes at the end of an episode''',
+            success,
+          );
+        }
+      },
+    );
   });
 }

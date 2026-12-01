@@ -42,17 +42,22 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
-    testWidgets('''A long press on a card opens its actions, which play''',
-        (tester) async {
+    testWidgets('''A long press on a card opens its actions, which play''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''A long press on a card opens its actions, which play''');
+          '''A long press on a card opens its actions, which play''',
+        );
         await bddSetUp(tester);
         await theAppRunsOnA(tester, 'phone');
         await iOpenTheLibrary(tester, 'Movies');
@@ -71,12 +76,14 @@ void main() {
         );
       }
     });
-    testWidgets('''A started series' actions play on its next episode''',
-        (tester) async {
+    testWidgets('''A started series' actions play on its next episode''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''A started series' actions play on its next episode''');
+          '''A started series' actions play on its next episode''',
+        );
         await bddSetUp(tester);
         await theAppRunsOnA(tester, 'phone');
         await wasStartedWithNext(tester, 'Test Show', 'Episode 2');
@@ -95,6 +102,32 @@ void main() {
         );
       }
     });
+    testWidgets(
+      '''A series not started: its actions play its first episode''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''A series not started: its actions play its first episode''',
+          );
+          await bddSetUp(tester);
+          await theAppRunsOnA(tester, 'phone');
+          await iOpenTheLibrary(tester, 'Shows');
+          await iLongpress(tester, 'Test Show');
+          await iSee(tester, 'Play S1:E1');
+          await iTapInTheCardsActions(tester, 'play');
+          await isPlayingFromSeconds(tester, 'Episode 1', 0);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''A series not started: its actions play its first episode''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets('''The card's actions mark it watched''', (tester) async {
       var success = true;
       try {
@@ -110,10 +143,7 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''The card's actions mark it watched''',
-          success,
-        );
+        await afterEach('''The card's actions mark it watched''', success);
       }
     });
     testWidgets('''The card's actions open the details''', (tester) async {
@@ -130,14 +160,12 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''The card's actions open the details''',
-          success,
-        );
+        await afterEach('''The card's actions open the details''', success);
       }
     });
-    testWidgets('''On the desktop a long press opens nothing''',
-        (tester) async {
+    testWidgets('''On the desktop a long press opens nothing''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''On the desktop a long press opens nothing''');
@@ -157,30 +185,32 @@ void main() {
       }
     });
     testWidgets(
-        '''A swipe to the left shows the next slide, to the right the one before''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''A swipe to the left shows the next slide, to the right the one before''');
-        await bddSetUp(tester);
-        await theAppRunsOnA(tester, 'phone');
-        await iGoHome(tester);
-        await theCarouselShows(tester, 'Test Movie');
-        await iSwipeTheCarouselToThe(tester, 'left');
-        await theCarouselShows(tester, 'HEVC Movie');
-        await iSwipeTheCarouselToThe(tester, 'right');
-        await theCarouselShows(tester, 'Test Movie');
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''A swipe to the left shows the next slide, to the right the one before''',
-          success,
-        );
-      }
-    });
+      '''A swipe to the left shows the next slide, to the right the one before''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''A swipe to the left shows the next slide, to the right the one before''',
+          );
+          await bddSetUp(tester);
+          await theAppRunsOnA(tester, 'phone');
+          await iGoHome(tester);
+          await theCarouselShows(tester, 'Test Movie');
+          await iSwipeTheCarouselToThe(tester, 'left');
+          await theCarouselShows(tester, 'HEVC Movie');
+          await iSwipeTheCarouselToThe(tester, 'right');
+          await theCarouselShows(tester, 'Test Movie');
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''A swipe to the left shows the next slide, to the right the one before''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets('''A slow drag does not change the slide''', (tester) async {
       var success = true;
       try {
@@ -194,10 +224,7 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''A slow drag does not change the slide''',
-          success,
-        );
+        await afterEach('''A slow drag does not change the slide''', success);
       }
     });
     testWidgets('''The carousel's dots take no taps''', (tester) async {
@@ -213,10 +240,7 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''The carousel's dots take no taps''',
-          success,
-        );
+        await afterEach('''The carousel's dots take no taps''', success);
       }
     });
   });

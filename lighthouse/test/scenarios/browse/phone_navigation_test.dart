@@ -48,13 +48,17 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
-    testWidgets('''A phone has a bar below and only the mark above''',
-        (tester) async {
+    testWidgets('''A phone has a bar below and only the mark above''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''A phone has a bar below and only the mark above''');
@@ -73,12 +77,14 @@ void main() {
         );
       }
     });
-    testWidgets('''On its side, the navigation is a rail at the left''',
-        (tester) async {
+    testWidgets('''On its side, the navigation is a rail at the left''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''On its side, the navigation is a rail at the left''');
+          '''On its side, the navigation is a rail at the left''',
+        );
         await bddSetUp(tester);
         await theAppRunsOnA(tester, 'phone on its side');
         await iGoHome(tester);
@@ -96,32 +102,34 @@ void main() {
       }
     });
     testWidgets(
-        '''Libraries lists them, and one opens with Libraries still on''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''Libraries lists them, and one opens with Libraries still on''');
-        await bddSetUp(tester);
-        await theAppRunsOnA(tester, 'phone');
-        await iGoHome(tester);
-        await iTapInTheNavigation(tester, 'Libraries');
-        await iSeeTheListOfLibraries(tester);
-        await iOpen(tester, 'Movies');
-        await theTopBarIsTitled(tester, 'Movies');
-        await isOnInTheNavigation(tester, 'Libraries');
-        await iTapInTheNavigation(tester, 'Home');
-        await iSeeHome(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''Libraries lists them, and one opens with Libraries still on''',
-          success,
-        );
-      }
-    });
+      '''Libraries lists them, and one opens with Libraries still on''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''Libraries lists them, and one opens with Libraries still on''',
+          );
+          await bddSetUp(tester);
+          await theAppRunsOnA(tester, 'phone');
+          await iGoHome(tester);
+          await iTapInTheNavigation(tester, 'Libraries');
+          await iSeeTheListOfLibraries(tester);
+          await iOpen(tester, 'Movies');
+          await theTopBarIsTitled(tester, 'Movies');
+          await isOnInTheNavigation(tester, 'Libraries');
+          await iTapInTheNavigation(tester, 'Home');
+          await iSeeHome(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''Libraries lists them, and one opens with Libraries still on''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets('''Search opens the search page''', (tester) async {
       var success = true;
       try {
@@ -135,18 +143,17 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''Search opens the search page''',
-          success,
-        );
+        await afterEach('''Search opens the search page''', success);
       }
     });
-    testWidgets('''The profile names who is signed in, and opens Settings''',
-        (tester) async {
+    testWidgets('''The profile names who is signed in, and opens Settings''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''The profile names who is signed in, and opens Settings''');
+          '''The profile names who is signed in, and opens Settings''',
+        );
         await bddSetUp(tester);
         await theAppRunsOnA(tester, 'phone');
         await iGoHome(tester);
@@ -179,14 +186,12 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''Signing out from the profile sheet''',
-          success,
-        );
+        await afterEach('''Signing out from the profile sheet''', success);
       }
     });
-    testWidgets('''The desktop keeps the tabs in the top bar''',
-        (tester) async {
+    testWidgets('''The desktop keeps the tabs in the top bar''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''The desktop keeps the tabs in the top bar''');
@@ -218,18 +223,17 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''Back leaves a page for the one before''',
-          success,
-        );
+        await afterEach('''Back leaves a page for the one before''', success);
       }
     });
-    testWidgets('''Back leaves the search page opened from the bar below''',
-        (tester) async {
+    testWidgets('''Back leaves the search page opened from the bar below''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''Back leaves the search page opened from the bar below''');
+          '''Back leaves the search page opened from the bar below''',
+        );
         await bddSetUp(tester);
         await theAppRunsOnA(tester, 'phone');
         await iGoHome(tester);
@@ -247,28 +251,30 @@ void main() {
       }
     });
     testWidgets(
-        '''On a tablet on its side, Back closes the search field first''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''On a tablet on its side, Back closes the search field first''');
-        await bddSetUp(tester);
-        await theAppRunsOnA(tester, 'tablet on its side');
-        await iGoHome(tester);
-        await iOpenTheSearchField(tester);
-        await iUseThePhonesBack(tester);
-        await thereIsNoSearchField(tester);
-        await iSeeHome(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''On a tablet on its side, Back closes the search field first''',
-          success,
-        );
-      }
-    });
+      '''On a tablet on its side, Back closes the search field first''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''On a tablet on its side, Back closes the search field first''',
+          );
+          await bddSetUp(tester);
+          await theAppRunsOnA(tester, 'tablet on its side');
+          await iGoHome(tester);
+          await iOpenTheSearchField(tester);
+          await iUseThePhonesBack(tester);
+          await thereIsNoSearchField(tester);
+          await iSeeHome(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''On a tablet on its side, Back closes the search field first''',
+            success,
+          );
+        }
+      },
+    );
   });
 }

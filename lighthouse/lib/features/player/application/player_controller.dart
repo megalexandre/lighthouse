@@ -146,6 +146,7 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
       engine,
       focus: ref.read(audioFocusProvider),
       controls: ref.read(mediaControlsProvider),
+      turns: ref.read(playerTurnsProvider),
       onNext: _nextSong,
       onPrevious: _previousSong,
       onPlay: () => _session?.interruptedAt == null

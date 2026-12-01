@@ -88,6 +88,12 @@ void main() {
     expect(movie.userData!.played, isFalse);
   });
 
+  test('more like this: never the item itself', () async {
+    final movie = await named('movies', Fixtures.testMovie);
+    final similar = await library.similar(movie.id);
+    expect(similar.map((i) => i.id), isNot(contains(movie.id)));
+  });
+
   test('posters: served without a token; none for HEVC Movie', () async {
     final movie = await named('movies', Fixtures.testMovie);
     final url = library.imageUrl(movie, maxWidth: 100);
@@ -202,6 +208,15 @@ void main() {
       expect((await library.nextUpOf(show.id))?.id, e2.id);
     },
   );
+
+  test('a series watched to the end has no next up', () async {
+    final show = await named('tvshows', Fixtures.testShow);
+    final season = (await library.seasons(show.id)).single;
+    for (final e in await library.episodes(show.id, season.id)) {
+      await server.markPlayed(user, e.id);
+    }
+    expect(await library.nextUpOf(show.id), isNull);
+  });
 
   test('a revoked token ends the session', () async {
     await JellyfinAuthRepository(() async => client).logout(library.session);

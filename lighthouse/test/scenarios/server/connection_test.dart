@@ -34,39 +34,44 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
     testWidgets(
-        '''A banner while the server is away; back, home loads by itself''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''A banner while the server is away; back, home loads by itself''');
-        await bddSetUp(tester);
-        await iDoNotSeeTheConnectionBanner(tester);
-        await theServerGoesAway(tester);
-        await iSeeTheConnectionBanner(tester);
-        await iDoNotSeeTheLibraries(tester);
-        await iWait(tester, '1 second');
-        await iSeeTheConnectionBanner(tester);
-        await theServerIsBack(tester);
-        await iWait(tester, '2 seconds');
-        await iDoNotSeeTheConnectionBanner(tester);
-        await iSeeTheLibraries(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''A banner while the server is away; back, home loads by itself''',
-          success,
-        );
-      }
-    });
+      '''A banner while the server is away; back, home loads by itself''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''A banner while the server is away; back, home loads by itself''',
+          );
+          await bddSetUp(tester);
+          await iDoNotSeeTheConnectionBanner(tester);
+          await theServerGoesAway(tester);
+          await iSeeTheConnectionBanner(tester);
+          await iDoNotSeeTheLibraries(tester);
+          await iWait(tester, '1 second');
+          await iSeeTheConnectionBanner(tester);
+          await theServerIsBack(tester);
+          await iWait(tester, '2 seconds');
+          await iDoNotSeeTheConnectionBanner(tester);
+          await iSeeTheLibraries(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''A banner while the server is away; back, home loads by itself''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets('''Retry now does not wait for the next try''', (tester) async {
       var success = true;
       try {

@@ -42,21 +42,14 @@ final nextUpProvider = FutureProvider.autoDispose<List<BaseItemDto>>(
   (ref) => ref.watch(libraryRepositoryProvider).nextUp(),
 );
 
-/// The episode a started series goes on with: the next one up, once some
-/// episode was watched or one is in progress. Null for a series not
-/// started (12.4 offers its first episode as next up all the same) or
-/// watched to the end.
+/// The episode a series plays from: the next one up, which 12.4 gives as
+/// the first episode for a series not started. Null for a series watched
+/// to the end (then its episodes open instead).
 final continueSeriesProvider = FutureProvider.autoDispose
-    .family<BaseItemDto?, String>((ref, seriesId) async {
-      final (series, next) = await (
-        ref.watch(itemProvider(seriesId).future),
-        ref.watch(libraryRepositoryProvider).nextUpOf(seriesId),
-      ).wait;
-      if (next == null) return null;
-      final watchedSome = (series.userData?.playedPercentage ?? 0) > 0;
-      final inProgress = (next.userData?.playbackPositionTicks ?? 0) > 0;
-      return watchedSome || inProgress ? next : null;
-    });
+    .family<BaseItemDto?, String>(
+      (ref, seriesId) =>
+          ref.watch(libraryRepositoryProvider).nextUpOf(seriesId),
+    );
 
 /// Recently added, by library id.
 final latestProvider = FutureProvider.autoDispose
@@ -78,6 +71,12 @@ final episodesProvider = FutureProvider.autoDispose
       (ref, season) => ref
           .watch(libraryRepositoryProvider)
           .episodes(season.seriesId, season.seasonId),
+    );
+
+/// "More like this", by item id.
+final similarProvider = FutureProvider.autoDispose
+    .family<List<BaseItemDto>, String>(
+      (ref, id) => ref.watch(libraryRepositoryProvider).similar(id),
     );
 
 final tracksProvider = FutureProvider.autoDispose
@@ -107,7 +106,8 @@ class WatchState extends Notifier<int> {
       ..invalidate(latestProvider)
       ..invalidate(seasonsProvider)
       ..invalidate(episodesProvider)
-      ..invalidate(tracksProvider);
+      ..invalidate(tracksProvider)
+      ..invalidate(similarProvider);
     state++;
   }
 }

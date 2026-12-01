@@ -120,9 +120,10 @@ class _Title extends StatelessWidget {
   }
 }
 
-/// Play and More info. A series plays on from its next episode once
-/// started (where that one was left, when it is in progress); until then,
-/// or while the server is asked, the button opens its episodes.
+/// Play and More info. A series plays from its next episode (where that
+/// one was left, when it is in progress; the first one, when none was
+/// watched); watched to the end, or while the server is asked, the button
+/// opens its episodes.
 class _Actions extends ConsumerWidget {
   const _Actions({
     required this.item,

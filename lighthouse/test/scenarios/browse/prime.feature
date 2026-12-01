@@ -2,8 +2,8 @@ Feature: Prime layout
 
   The Prime theme floats a bar over the screens, with a tab per library, a
   search field and a profile menu, and opens home with a carousel: a movie
-  plays from it, a series not started opens its episodes, and one already
-  started plays on from its next episode. Long rows page with arrows. Lanterna keeps its plain layout (home.feature).
+  plays from it, a series from its next episode (the first, when not
+  started), and one watched to the end opens its episodes. Long rows page with arrows. Lanterna keeps its plain layout (home.feature).
 
   Background:
     Given the app is signed in
@@ -25,7 +25,7 @@ Feature: Prime layout
     Then the carousel shows {'Test Movie'}
     When I tap the dot {3} of the carousel
     Then the carousel shows {'Test Show'}
-    And the carousel offers {'Episodes'}
+    And the carousel offers {'Play S1:E1'}
     When I wait for the carousel to move on
     Then the carousel shows {'Test Movie'}
 
@@ -36,6 +36,21 @@ Feature: Prime layout
     Then the carousel offers {'Play S1:E2'}
     When I tap the {'play'} button of the carousel
     Then {'Episode 2'} is playing from {0} seconds
+
+  Scenario: A series not started plays its first episode
+    When I go home
+    And I tap the dot {3} of the carousel
+    Then the carousel offers {'Play S1:E1'}
+    When I tap the {'play'} button of the carousel
+    Then {'Episode 1'} is playing from {0} seconds
+
+  Scenario: A series watched to the end opens its episodes
+    Given {'Test Show'} was watched to the end
+    When I go home
+    And I tap the dot {3} of the carousel
+    Then the carousel offers {'Episodes'}
+    When I tap the {'play'} button of the carousel
+    Then I see the page of {'Test Show'}
 
   Scenario: An episode left partway plays on from where it was left
     Given {'Episode 1'} was left at {30} seconds

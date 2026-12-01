@@ -55,8 +55,11 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
@@ -76,10 +79,7 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''The libraries, then the latest of each''',
-          success,
-        );
+        await afterEach('''The libraries, then the latest of each''', success);
       }
     });
     testWidgets('''Rows with nothing in them are left out''', (tester) async {
@@ -94,14 +94,12 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''Rows with nothing in them are left out''',
-          success,
-        );
+        await afterEach('''Rows with nothing in them are left out''', success);
       }
     });
-    testWidgets('''What is being watched, and what comes next''',
-        (tester) async {
+    testWidgets('''What is being watched, and what comes next''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''What is being watched, and what comes next''');
@@ -123,27 +121,29 @@ void main() {
       }
     });
     testWidgets(
-        '''A card in Continue watching plays on from where it was left''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''A card in Continue watching plays on from where it was left''');
-        await bddSetUp(tester);
-        await wasLeftAtSeconds(tester, 'Test Movie', 30);
-        await iGoHome(tester);
-        await iTapInTheRow(tester, 'Test Movie', 'Continue watching');
-        await isPlayingFromSeconds(tester, 'Test Movie', 30);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''A card in Continue watching plays on from where it was left''',
-          success,
-        );
-      }
-    });
+      '''A card in Continue watching plays on from where it was left''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''A card in Continue watching plays on from where it was left''',
+          );
+          await bddSetUp(tester);
+          await wasLeftAtSeconds(tester, 'Test Movie', 30);
+          await iGoHome(tester);
+          await iTapInTheRow(tester, 'Test Movie', 'Continue watching');
+          await isPlayingFromSeconds(tester, 'Test Movie', 30);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''A card in Continue watching plays on from where it was left''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets('''A card in Next up plays the episode''', (tester) async {
       var success = true;
       try {
@@ -157,14 +157,12 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''A card in Next up plays the episode''',
-          success,
-        );
+        await afterEach('''A card in Next up plays the episode''', success);
       }
     });
-    testWidgets('''A book in Continue reading opens in the reader''',
-        (tester) async {
+    testWidgets('''A book in Continue reading opens in the reader''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''A book in Continue reading opens in the reader''');
@@ -195,174 +193,200 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''A card in Latest opens its page''',
-          success,
-        );
+        await afterEach('''A card in Latest opens its page''', success);
       }
     });
     testWidgets(
-        '''A row that fails says so, the others still show, and it can be tried again ('Latest in Movies', 'Test Movie')''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''A row that fails says so, the others still show, and it can be tried again ('Latest in Movies', 'Test Movie')''');
-        await bddSetUp(tester);
-        await thereIsSomethingInEveryRow(tester);
-        await theRowCannotBeLoaded(tester, 'Latest in Movies');
-        await iGoHome(tester);
-        await iSeeInTheRow(tester, 'Movies', 'My media');
-        await theRowSays(tester, 'Latest in Movies',
-            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.');
-        await theServerAnswersAgain(tester);
-        await iTapRetryInTheRow(tester, 'Latest in Movies');
-        await iSeeInTheRow(tester, 'Test Movie', 'Latest in Movies');
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''A row that fails says so, the others still show, and it can be tried again ('Latest in Movies', 'Test Movie')''',
-          success,
-        );
-      }
-    });
+      '''A row that fails says so, the others still show, and it can be tried again ('Latest in Movies', 'Test Movie')''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''A row that fails says so, the others still show, and it can be tried again ('Latest in Movies', 'Test Movie')''',
+          );
+          await bddSetUp(tester);
+          await thereIsSomethingInEveryRow(tester);
+          await theRowCannotBeLoaded(tester, 'Latest in Movies');
+          await iGoHome(tester);
+          await iSeeInTheRow(tester, 'Movies', 'My media');
+          await theRowSays(
+            tester,
+            'Latest in Movies',
+            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.',
+          );
+          await theServerAnswersAgain(tester);
+          await iTapRetryInTheRow(tester, 'Latest in Movies');
+          await iSeeInTheRow(tester, 'Test Movie', 'Latest in Movies');
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''A row that fails says so, the others still show, and it can be tried again ('Latest in Movies', 'Test Movie')''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets(
-        '''A row that fails says so, the others still show, and it can be tried again ('Continue watching', 'Test Movie')''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''A row that fails says so, the others still show, and it can be tried again ('Continue watching', 'Test Movie')''');
-        await bddSetUp(tester);
-        await thereIsSomethingInEveryRow(tester);
-        await theRowCannotBeLoaded(tester, 'Continue watching');
-        await iGoHome(tester);
-        await iSeeInTheRow(tester, 'Movies', 'My media');
-        await theRowSays(tester, 'Continue watching',
-            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.');
-        await theServerAnswersAgain(tester);
-        await iTapRetryInTheRow(tester, 'Continue watching');
-        await iSeeInTheRow(tester, 'Test Movie', 'Continue watching');
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''A row that fails says so, the others still show, and it can be tried again ('Continue watching', 'Test Movie')''',
-          success,
-        );
-      }
-    });
+      '''A row that fails says so, the others still show, and it can be tried again ('Continue watching', 'Test Movie')''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''A row that fails says so, the others still show, and it can be tried again ('Continue watching', 'Test Movie')''',
+          );
+          await bddSetUp(tester);
+          await thereIsSomethingInEveryRow(tester);
+          await theRowCannotBeLoaded(tester, 'Continue watching');
+          await iGoHome(tester);
+          await iSeeInTheRow(tester, 'Movies', 'My media');
+          await theRowSays(
+            tester,
+            'Continue watching',
+            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.',
+          );
+          await theServerAnswersAgain(tester);
+          await iTapRetryInTheRow(tester, 'Continue watching');
+          await iSeeInTheRow(tester, 'Test Movie', 'Continue watching');
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''A row that fails says so, the others still show, and it can be tried again ('Continue watching', 'Test Movie')''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets(
-        '''A row that fails says so, the others still show, and it can be tried again ('Next up', 'Test Show · S1:E2')''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''A row that fails says so, the others still show, and it can be tried again ('Next up', 'Test Show · S1:E2')''');
-        await bddSetUp(tester);
-        await thereIsSomethingInEveryRow(tester);
-        await theRowCannotBeLoaded(tester, 'Next up');
-        await iGoHome(tester);
-        await iSeeInTheRow(tester, 'Movies', 'My media');
-        await theRowSays(tester, 'Next up',
-            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.');
-        await theServerAnswersAgain(tester);
-        await iTapRetryInTheRow(tester, 'Next up');
-        await iSeeInTheRow(tester, 'Test Show · S1:E2', 'Next up');
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''A row that fails says so, the others still show, and it can be tried again ('Next up', 'Test Show · S1:E2')''',
-          success,
-        );
-      }
-    });
+      '''A row that fails says so, the others still show, and it can be tried again ('Next up', 'Test Show · S1:E2')''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''A row that fails says so, the others still show, and it can be tried again ('Next up', 'Test Show · S1:E2')''',
+          );
+          await bddSetUp(tester);
+          await thereIsSomethingInEveryRow(tester);
+          await theRowCannotBeLoaded(tester, 'Next up');
+          await iGoHome(tester);
+          await iSeeInTheRow(tester, 'Movies', 'My media');
+          await theRowSays(
+            tester,
+            'Next up',
+            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.',
+          );
+          await theServerAnswersAgain(tester);
+          await iTapRetryInTheRow(tester, 'Next up');
+          await iSeeInTheRow(tester, 'Test Show · S1:E2', 'Next up');
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''A row that fails says so, the others still show, and it can be tried again ('Next up', 'Test Show · S1:E2')''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets(
-        '''A row that fails says so, the others still show, and it can be tried again ('Continue reading', 'Test Comic')''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''A row that fails says so, the others still show, and it can be tried again ('Continue reading', 'Test Comic')''');
-        await bddSetUp(tester);
-        await thereIsSomethingInEveryRow(tester);
-        await theRowCannotBeLoaded(tester, 'Continue reading');
-        await iGoHome(tester);
-        await iSeeInTheRow(tester, 'Movies', 'My media');
-        await theRowSays(tester, 'Continue reading',
-            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.');
-        await theServerAnswersAgain(tester);
-        await iTapRetryInTheRow(tester, 'Continue reading');
-        await iSeeInTheRow(tester, 'Test Comic', 'Continue reading');
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''A row that fails says so, the others still show, and it can be tried again ('Continue reading', 'Test Comic')''',
-          success,
-        );
-      }
-    });
+      '''A row that fails says so, the others still show, and it can be tried again ('Continue reading', 'Test Comic')''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''A row that fails says so, the others still show, and it can be tried again ('Continue reading', 'Test Comic')''',
+          );
+          await bddSetUp(tester);
+          await thereIsSomethingInEveryRow(tester);
+          await theRowCannotBeLoaded(tester, 'Continue reading');
+          await iGoHome(tester);
+          await iSeeInTheRow(tester, 'Movies', 'My media');
+          await theRowSays(
+            tester,
+            'Continue reading',
+            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.',
+          );
+          await theServerAnswersAgain(tester);
+          await iTapRetryInTheRow(tester, 'Continue reading');
+          await iSeeInTheRow(tester, 'Test Comic', 'Continue reading');
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''A row that fails says so, the others still show, and it can be tried again ('Continue reading', 'Test Comic')''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets(
-        '''In <theme>, libraries that fail to load can be tried again ('Lanterna')''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''In <theme>, libraries that fail to load can be tried again ('Lanterna')''');
-        await bddSetUp(tester);
-        await theThemeIs(tester, 'Lanterna');
-        await theListOfLibrariesCannotBeLoaded(tester);
-        await iGoHome(tester);
-        await iSee(tester,
-            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.');
-        await theServerAnswersAgain(tester);
-        await iTapRetry(tester);
-        await iSeeTheLibraries(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''In <theme>, libraries that fail to load can be tried again ('Lanterna')''',
-          success,
-        );
-      }
-    });
+      '''In <theme>, libraries that fail to load can be tried again ('Lanterna')''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''In <theme>, libraries that fail to load can be tried again ('Lanterna')''',
+          );
+          await bddSetUp(tester);
+          await theThemeIs(tester, 'Lanterna');
+          await theListOfLibrariesCannotBeLoaded(tester);
+          await iGoHome(tester);
+          await iSee(
+            tester,
+            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.',
+          );
+          await theServerAnswersAgain(tester);
+          await iTapRetry(tester);
+          await iSeeTheLibraries(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''In <theme>, libraries that fail to load can be tried again ('Lanterna')''',
+            success,
+          );
+        }
+      },
+    );
     testWidgets(
-        '''In <theme>, libraries that fail to load can be tried again ('Prime')''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''In <theme>, libraries that fail to load can be tried again ('Prime')''');
-        await bddSetUp(tester);
-        await theThemeIs(tester, 'Prime');
-        await theListOfLibrariesCannotBeLoaded(tester);
-        await iGoHome(tester);
-        await iSee(tester,
-            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.');
-        await theServerAnswersAgain(tester);
-        await iTapRetry(tester);
-        await iSeeTheLibraries(tester);
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''In <theme>, libraries that fail to load can be tried again ('Prime')''',
-          success,
-        );
-      }
-    });
-    testWidgets('''In <theme>, no libraries says so ('Lanterna')''',
-        (tester) async {
+      '''In <theme>, libraries that fail to load can be tried again ('Prime')''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''In <theme>, libraries that fail to load can be tried again ('Prime')''',
+          );
+          await bddSetUp(tester);
+          await theThemeIs(tester, 'Prime');
+          await theListOfLibrariesCannotBeLoaded(tester);
+          await iGoHome(tester);
+          await iSee(
+            tester,
+            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.',
+          );
+          await theServerAnswersAgain(tester);
+          await iTapRetry(tester);
+          await iSeeTheLibraries(tester);
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''In <theme>, libraries that fail to load can be tried again ('Prime')''',
+            success,
+          );
+        }
+      },
+    );
+    testWidgets('''In <theme>, no libraries says so ('Lanterna')''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''In <theme>, no libraries says so ('Lanterna')''');
@@ -370,8 +394,10 @@ void main() {
         await theThemeIs(tester, 'Lanterna');
         await thereAreNoLibraries(tester);
         await iGoHome(tester);
-        await iSee(tester,
-            'No libraries yet. Add one on the server, or ask its administrator for access.');
+        await iSee(
+          tester,
+          'No libraries yet. Add one on the server, or ask its administrator for access.',
+        );
       } catch (_) {
         success = false;
         rethrow;
@@ -382,8 +408,9 @@ void main() {
         );
       }
     });
-    testWidgets('''In <theme>, no libraries says so ('Prime')''',
-        (tester) async {
+    testWidgets('''In <theme>, no libraries says so ('Prime')''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''In <theme>, no libraries says so ('Prime')''');
@@ -391,8 +418,10 @@ void main() {
         await theThemeIs(tester, 'Prime');
         await thereAreNoLibraries(tester);
         await iGoHome(tester);
-        await iSee(tester,
-            'No libraries yet. Add one on the server, or ask its administrator for access.');
+        await iSee(
+          tester,
+          'No libraries yet. Add one on the server, or ask its administrator for access.',
+        );
       } catch (_) {
         success = false;
         rethrow;
@@ -403,34 +432,39 @@ void main() {
         );
       }
     });
-    testWidgets('''In <theme>, pulling home down loads it again ('Lanterna')''',
-        (tester) async {
+    testWidgets(
+      '''In <theme>, pulling home down loads it again ('Lanterna')''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''In <theme>, pulling home down loads it again ('Lanterna')''',
+          );
+          await bddSetUp(tester);
+          await theThemeIs(tester, 'Lanterna');
+          await iGoHome(tester);
+          await isNextUp(tester, 'Episode 2');
+          await iPullHomeDown(tester);
+          await iSeeInTheRow(tester, 'Test Show · S1:E2', 'Next up');
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''In <theme>, pulling home down loads it again ('Lanterna')''',
+            success,
+          );
+        }
+      },
+    );
+    testWidgets('''In <theme>, pulling home down loads it again ('Prime')''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''In <theme>, pulling home down loads it again ('Lanterna')''');
-        await bddSetUp(tester);
-        await theThemeIs(tester, 'Lanterna');
-        await iGoHome(tester);
-        await isNextUp(tester, 'Episode 2');
-        await iPullHomeDown(tester);
-        await iSeeInTheRow(tester, 'Test Show · S1:E2', 'Next up');
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''In <theme>, pulling home down loads it again ('Lanterna')''',
-          success,
+          '''In <theme>, pulling home down loads it again ('Prime')''',
         );
-      }
-    });
-    testWidgets('''In <theme>, pulling home down loads it again ('Prime')''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''In <theme>, pulling home down loads it again ('Prime')''');
         await bddSetUp(tester);
         await theThemeIs(tester, 'Prime');
         await iGoHome(tester);
@@ -447,12 +481,14 @@ void main() {
         );
       }
     });
-    testWidgets('''A library opens as a grid, and Back returns home''',
-        (tester) async {
+    testWidgets('''A library opens as a grid, and Back returns home''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''A library opens as a grid, and Back returns home''');
+          '''A library opens as a grid, and Back returns home''',
+        );
         await bddSetUp(tester);
         await iGoHome(tester);
         await iOpen(tester, 'Movies');
@@ -485,10 +521,7 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''Lanterna keeps the plain layout''',
-          success,
-        );
+        await afterEach('''Lanterna keeps the plain layout''', success);
       }
     });
   });

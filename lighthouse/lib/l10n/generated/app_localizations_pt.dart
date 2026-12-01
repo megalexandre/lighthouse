@@ -857,6 +857,37 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get pageSound => 'Som de papel ao virar a página';
+
+  @override
+  String yearsOngoing(String start) {
+    return '$start–presente';
+  }
+
+  @override
+  String communityRating(String rating) {
+    return 'Nota $rating de 10';
+  }
+
+  @override
+  String get genres => 'Gêneros';
+
+  @override
+  String get studios => 'Estúdio';
+
+  @override
+  String get directors => 'Direção';
+
+  @override
+  String get writers => 'Roteiro';
+
+  @override
+  String get cast => 'Elenco';
+
+  @override
+  String get moreLikeThis => 'Mais como este';
+
+  @override
+  String get nextEpisode => 'Próximo';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

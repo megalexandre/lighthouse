@@ -1526,6 +1526,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paper sound as pages turn'**
   String get pageSound;
+
+  /// Years of a series still airing.
+  ///
+  /// In en, this message translates to:
+  /// **'{start}–present'**
+  String yearsOngoing(String start);
+
+  /// Tooltip and screen-reader label of the star rating on an item's page.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating {rating} out of 10'**
+  String communityRating(String rating);
+
+  /// Label of an item's genres on its page.
+  ///
+  /// In en, this message translates to:
+  /// **'Genres'**
+  String get genres;
+
+  /// Label of an item's studios or networks on its page.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio'**
+  String get studios;
+
+  /// Label of an item's directors on its page.
+  ///
+  /// In en, this message translates to:
+  /// **'Directed by'**
+  String get directors;
+
+  /// Label of an item's writers on its page.
+  ///
+  /// In en, this message translates to:
+  /// **'Written by'**
+  String get writers;
+
+  /// Section of an item's page: the actors.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast'**
+  String get cast;
+
+  /// Section of an item's page: similar movies or series.
+  ///
+  /// In en, this message translates to:
+  /// **'More like this'**
+  String get moreLikeThis;
+
+  /// Badge on the episode a series goes on with, in its list of episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get nextEpisode;
 }
 
 class _AppLocalizationsDelegate

@@ -65,6 +65,33 @@ _BaseItemDto _$BaseItemDtoFromJson(Map<String, dynamic> json) => _BaseItemDto(
         ),
       ) ??
       const {},
+  genres:
+      (json['Genres'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+      const [],
+  taglines:
+      (json['Taglines'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+      const [],
+  communityRating: (json['CommunityRating'] as num?)?.toDouble(),
+  status: json['Status'] as String?,
+  endDate: json['EndDate'] == null
+      ? null
+      : DateTime.parse(json['EndDate'] as String),
+  studios:
+      (json['Studios'] as List<dynamic>?)
+          ?.map((e) => NameGuidPair.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+  people:
+      (json['People'] as List<dynamic>?)
+          ?.map((e) => BaseItemPerson.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+  parentBackdropItemId: json['ParentBackdropItemId'] as String?,
+  parentBackdropImageTags:
+      (json['ParentBackdropImageTags'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const [],
 );
 
 const _$BaseItemDtoFieldMap = <String, String>{
@@ -94,6 +121,15 @@ const _$BaseItemDtoFieldMap = <String, String>{
   'mediaStreams': 'MediaStreams',
   'chapters': 'Chapters',
   'trickplay': 'Trickplay',
+  'genres': 'Genres',
+  'taglines': 'Taglines',
+  'communityRating': 'CommunityRating',
+  'status': 'Status',
+  'endDate': 'EndDate',
+  'studios': 'Studios',
+  'people': 'People',
+  'parentBackdropItemId': 'ParentBackdropItemId',
+  'parentBackdropImageTags': 'ParentBackdropImageTags',
 };
 
 Map<String, dynamic> _$BaseItemDtoToJson(_BaseItemDto instance) =>
@@ -126,6 +162,15 @@ Map<String, dynamic> _$BaseItemDtoToJson(_BaseItemDto instance) =>
       'Trickplay': instance.trickplay.map(
         (k, e) => MapEntry(k, e.map((k, e) => MapEntry(k, e.toJson()))),
       ),
+      'Genres': instance.genres,
+      'Taglines': instance.taglines,
+      'CommunityRating': ?instance.communityRating,
+      'Status': ?instance.status,
+      'EndDate': ?instance.endDate?.toIso8601String(),
+      'Studios': instance.studios.map((e) => e.toJson()).toList(),
+      'People': instance.people.map((e) => e.toJson()).toList(),
+      'ParentBackdropItemId': ?instance.parentBackdropItemId,
+      'ParentBackdropImageTags': instance.parentBackdropImageTags,
     };
 
 const _$BaseItemKindEnumMap = {

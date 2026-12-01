@@ -457,8 +457,9 @@ class _Round extends StatelessWidget {
 }
 
 /// A card's main action, on its panel and its long-press sheet: a book
-/// read or read on; a series played on from [next], its next episode
-/// (see [continueSeriesProvider]), or its episodes when there is none;
+/// read or read on; a series played from [next], its next episode (the
+/// first, when not started; see [continueSeriesProvider]), or its
+/// episodes when there is none;
 /// anything else played or resumed.
 ({String label, IconData icon, String route}) cardMainAction(
   BaseItemDto item,

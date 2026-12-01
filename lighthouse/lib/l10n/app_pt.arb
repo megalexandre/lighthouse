@@ -237,5 +237,14 @@
   "recording": "Gravando…",
   "recordingFailed": "Não foi possível gravar. Verifique se há um microfone conectado e se o app tem permissão para usá-lo.",
   "pageSoundSection": "Som",
-  "pageSound": "Som de papel ao virar a página"
+  "pageSound": "Som de papel ao virar a página",
+  "yearsOngoing": "{start}–presente",
+  "communityRating": "Nota {rating} de 10",
+  "genres": "Gêneros",
+  "studios": "Estúdio",
+  "directors": "Direção",
+  "writers": "Roteiro",
+  "cast": "Elenco",
+  "moreLikeThis": "Mais como este",
+  "nextEpisode": "Próximo"
 }

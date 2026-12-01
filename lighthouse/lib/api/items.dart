@@ -57,6 +57,17 @@ extension ItemsApi on JellyfinApi {
     query: {'userId': userId},
   );
 
+  /// Items like [itemId] (same genres, people, studio), best match first.
+  Future<BaseItemDtoQueryResult> similar(
+    String userId,
+    String itemId, {
+    int? limit,
+  }) => getJson(
+    '/Items/$itemId/Similar',
+    BaseItemDtoQueryResult.fromJson,
+    query: {'userId': userId, 'limit': ?limit},
+  );
+
   /// Recently added under [parentId] (a library), newest first. Episodes of
   /// one series come back grouped as that series.
   Future<List<BaseItemDto>> latest(

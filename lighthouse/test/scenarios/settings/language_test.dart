@@ -24,13 +24,17 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
-    testWidgets('''A new install speaks Brazilian Portuguese''',
-        (tester) async {
+    testWidgets('''A new install speaks Brazilian Portuguese''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''A new install speaks Brazilian Portuguese''');
@@ -47,8 +51,9 @@ void main() {
         );
       }
     });
-    testWidgets('''Choosing English changes the texts, and is kept''',
-        (tester) async {
+    testWidgets('''Choosing English changes the texts, and is kept''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''Choosing English changes the texts, and is kept''');

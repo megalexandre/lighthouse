@@ -62,13 +62,17 @@ void main() {
       await Hooks.beforeEach(title, tags);
     }
 
-    Future<void> afterEach(String title, bool success,
-        [List<String>? tags]) async {
+    Future<void> afterEach(
+      String title,
+      bool success, [
+      List<String>? tags,
+    ]) async {
       await Hooks.afterEach(title, success, tags);
     }
 
-    testWidgets('''Settings opens from home, with what is set''',
-        (tester) async {
+    testWidgets('''Settings opens from home, with what is set''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''Settings opens from home, with what is set''');
@@ -91,12 +95,14 @@ void main() {
         );
       }
     });
-    testWidgets('''Languages, subtitles and autoplay go to the server''',
-        (tester) async {
+    testWidgets('''Languages, subtitles and autoplay go to the server''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''Languages, subtitles and autoplay go to the server''');
+          '''Languages, subtitles and autoplay go to the server''',
+        );
         await bddSetUp(tester);
         await iOpenSettings(tester);
         await iTypeInTheLanguageAndPick(tester, 'port', 'audio', 'Portuguese');
@@ -104,7 +110,11 @@ void main() {
         await iPickInTheSetting(tester, 'Never', 'subtitles');
         await theServerKeepsMySubtitlesAs(tester, 'Never');
         await iTypeInTheLanguageAndPick(
-            tester, 'file', 'audio', "The file's default");
+          tester,
+          'file',
+          'audio',
+          "The file's default",
+        );
         await theServerKeepsNoAudioLanguage(tester);
         await iTypeInTheLanguageAndPick(tester, 'eng', 'subtitle', 'English');
         await theServerKeepsMyLanguageAs(tester, 'subtitle', 'eng');
@@ -120,16 +130,19 @@ void main() {
         );
       }
     });
-    testWidgets('''Settings that fail to load can be tried again''',
-        (tester) async {
+    testWidgets('''Settings that fail to load can be tried again''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''Settings that fail to load can be tried again''');
         await bddSetUp(tester);
         await mySettingsCannotBeLoaded(tester);
         await iOpenSettings(tester);
-        await iSee(tester,
-            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.');
+        await iSee(
+          tester,
+          'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.',
+        );
         await theServerAnswersAgain(tester);
         await iTapRetry(tester);
         await theAudioLanguageReads(tester, "The file's default");
@@ -157,10 +170,7 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''The quality is kept on this device''',
-          success,
-        );
+        await afterEach('''The quality is kept on this device''', success);
       }
     });
     testWidgets('''A save that fails says so''', (tester) async {
@@ -171,24 +181,25 @@ void main() {
         await theServerCannotSaveSettings(tester);
         await iOpenSettings(tester);
         await iTypeInTheLanguageAndPick(tester, 'port', 'audio', 'Portuguese');
-        await iSee(tester,
-            'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.');
+        await iSee(
+          tester,
+          'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.',
+        );
       } catch (_) {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''A save that fails says so''',
-          success,
-        );
+        await afterEach('''A save that fails says so''', success);
       }
     });
-    testWidgets('''Prime in dark at first; another mode and theme are kept''',
-        (tester) async {
+    testWidgets('''Prime in dark at first; another mode and theme are kept''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''Prime in dark at first; another mode and theme are kept''');
+          '''Prime in dark at first; another mode and theme are kept''',
+        );
         await bddSetUp(tester);
         await noLookWasChosenYet(tester);
         await iOpenSettings(tester);
@@ -211,33 +222,36 @@ void main() {
       }
     });
     testWidgets(
-        '''A theme from my folder can be picked; one that cannot be read is reported''',
-        (tester) async {
-      var success = true;
-      try {
-        await beforeEach(
-            '''A theme from my folder can be picked; one that cannot be read is reported''');
-        await bddSetUp(tester);
-        await myThemesFolderHasWithTheAccent(tester, 'Mine', '#ff8800');
-        await aFileThatCannotBeRead(tester, 'broken.json');
-        await iOpenSettings(tester);
-        await iPickInTheSetting(tester, 'Mine (your folder)', 'theme');
-        await theAccentIs(tester, '#ff8800');
-        await iSee(tester, '1 theme issue');
-        await iOpenTheThemeIssues(tester);
-        await iSeeALine(tester, 'broken.json: not used');
-      } catch (_) {
-        success = false;
-        rethrow;
-      } finally {
-        await afterEach(
-          '''A theme from my folder can be picked; one that cannot be read is reported''',
-          success,
-        );
-      }
-    });
-    testWidgets('''My themes folder opens in the file manager''',
-        (tester) async {
+      '''A theme from my folder can be picked; one that cannot be read is reported''',
+      (tester) async {
+        var success = true;
+        try {
+          await beforeEach(
+            '''A theme from my folder can be picked; one that cannot be read is reported''',
+          );
+          await bddSetUp(tester);
+          await myThemesFolderHasWithTheAccent(tester, 'Mine', '#ff8800');
+          await aFileThatCannotBeRead(tester, 'broken.json');
+          await iOpenSettings(tester);
+          await iPickInTheSetting(tester, 'Mine (your folder)', 'theme');
+          await theAccentIs(tester, '#ff8800');
+          await iSee(tester, '1 theme issue');
+          await iOpenTheThemeIssues(tester);
+          await iSeeALine(tester, 'broken.json: not used');
+        } catch (_) {
+          success = false;
+          rethrow;
+        } finally {
+          await afterEach(
+            '''A theme from my folder can be picked; one that cannot be read is reported''',
+            success,
+          );
+        }
+      },
+    );
+    testWidgets('''My themes folder opens in the file manager''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''My themes folder opens in the file manager''');
@@ -255,12 +269,14 @@ void main() {
         );
       }
     });
-    testWidgets('''Saving my theme's file changes the app as it runs''',
-        (tester) async {
+    testWidgets('''Saving my theme's file changes the app as it runs''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach(
-            '''Saving my theme's file changes the app as it runs''');
+          '''Saving my theme's file changes the app as it runs''',
+        );
         await bddSetUp(tester);
         await myThemesFolderHasWithTheAccent(tester, 'Mine', '#00a4dc');
         await wasChosen(tester, 'Mine');
@@ -292,21 +308,21 @@ void main() {
         success = false;
         rethrow;
       } finally {
-        await afterEach(
-          '''The player stays dark in light mode''',
-          success,
-        );
+        await afterEach('''The player stays dark in light mode''', success);
       }
     });
-    testWidgets('''The licenses of what the app is built with''',
-        (tester) async {
+    testWidgets('''The licenses of what the app is built with''', (
+      tester,
+    ) async {
       var success = true;
       try {
         await beforeEach('''The licenses of what the app is built with''');
         await bddSetUp(tester);
         await iOpenSettings(tester);
         await iSee(
-            tester, 'Free software under the GNU GPL, version 3 or later.');
+          tester,
+          'Free software under the GNU GPL, version 3 or later.',
+        );
         await iOpenTheOpenSourceLicenses(tester);
         await theLicensesPageIsFor(tester, 'Lighthouse');
       } catch (_) {

@@ -92,6 +92,12 @@ Feature: Playing
     And I tap the {'watched'} button
     Then the server is told {'movie-1'} was watched
 
-  Scenario: Series have no Play button
+  Scenario: A series not started plays its first episode
+    When I open the page of {'series-1'}
+    And I tap the {'play'} button
+    Then {'episode-1'} is playing
+
+  Scenario: A series with no episode next has no Play button
+    Given {'episode-1'} has been watched
     When I open the page of {'series-1'}
     Then there is no {'play'} button

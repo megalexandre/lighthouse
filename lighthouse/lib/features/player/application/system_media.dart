@@ -1,12 +1,41 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/models/base_item_dto.dart';
 import '../../../core/ticks.dart';
 import '../data/audio_focus.dart';
 import '../data/media_controls.dart';
 import '../data/player_engine.dart';
+
+/// The app's players take turns at the sound: one plays at a time. A
+/// player screen can be left under another (two episodes tapped quickly,
+/// the next episode's screen opening over the last one's), each with its
+/// own mpv, and Android's audio focus is the app's, not a player's: nothing
+/// else stops the one underneath from playing on over the new one.
+class PlayerTurns {
+  _Turn? _current;
+
+  /// [owner] starts playing: the one playing before stops, with [yieldTo]
+  /// as it gave.
+  void take(Object owner, void Function() yieldTo) {
+    final previous = _current;
+    _current = (owner: owner, yieldTo: yieldTo);
+    if (previous != null && !identical(previous.owner, owner)) {
+      previous.yieldTo();
+    }
+  }
+
+  /// [owner] is gone; nothing when another took the turn meanwhile.
+  void leave(Object owner) {
+    if (identical(_current?.owner, owner)) _current = null;
+  }
+}
+
+typedef _Turn = ({Object owner, void Function() yieldTo});
+
+final playerTurnsProvider = Provider<PlayerTurns>((_) => PlayerTurns());
 
 /// One playback's manners with the rest of the phone: it takes turns at
 /// the sound with other apps and, for music, shows in the system's media
@@ -16,6 +45,7 @@ class SystemMedia implements MediaCommands {
     this._engine, {
     required this._focus,
     required this._controls,
+    required this._turns,
     required this.onNext,
     required this.onPrevious,
     required this.onPlay,
@@ -36,6 +66,7 @@ class SystemMedia implements MediaCommands {
   final PlayerEngine _engine;
   final AudioFocus _focus;
   final MediaControls _controls;
+  final PlayerTurns _turns;
 
   /// The controls' buttons: what they do is the player's business.
   final Future<void> Function() onNext;
@@ -105,6 +136,7 @@ class SystemMedia implements MediaCommands {
     _resumeWhenFree = false;
     _told = null;
     _controls.clear(this);
+    _turns.leave(this);
     unawaited(_focus.release(this));
   }
 
@@ -119,10 +151,21 @@ class SystemMedia implements MediaCommands {
     if (!playing) return _announce();
     _dismissed = false;
     _resumeWhenFree = false;
+    _turns.take(this, _yield);
     _announce();
     unawaited(() async {
       if (!await _focus.request(this)) await _engine.pause();
     }());
+  }
+
+  /// Another of the app's players started: this one stops, for good (no
+  /// resuming after a call), and its controls go until it plays again.
+  void _yield() {
+    _resumeWhenFree = false;
+    _dismissed = true;
+    _told = null;
+    _controls.clear(this);
+    unawaited(_engine.pause());
   }
 
   void _onFocus(AudioFocusEvent event) {

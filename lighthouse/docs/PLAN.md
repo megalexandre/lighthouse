@@ -740,12 +740,26 @@ Achados no código, que no Android quebram sem erro visível:
   detalhes.
   - Fileiras "Continuar assistindo", "Próximos" e "Continuar lendo": o toque no card toca (ou abre o leitor) de onde
     parou (`ItemRow.goesOn` → `ItemCard.goesOn`, `goOnRoute`). As outras fileiras e a grade abrem os detalhes.
-  - Série já começada: a ação principal do painel e da folha do toque longo é "Reproduzir T1:E2", o próximo
-    episódio (`continueSeriesProvider`, como o carrossel). Série não começada continua em "Episódios".
+  - Série: a ação principal do painel, da folha do toque longo e do carrossel é "Reproduzir T1:E2", o próximo
+    episódio (`continueSeriesProvider`); não começada, "Reproduzir T1:E1" (o 12.4 dá o primeiro como próximo).
+    Vista até o fim, sem próximo, continua em "Episódios".
   - Lista de episódios da temporada: o toque toca o episódio de onde parou (do começo se foi visto até o fim); a
     página do episódio fica no botão de informação da linha (`ItemScreen.episodeInfoKey`).
   - Cenários em `test/scenarios/browse/` (`home`, `cards`, `touch`, `item`); nos de integração, `browse` abre a
     página do episódio pelo botão e `play_on` toca o episódio direto da temporada.
+- **Página de detalhes mais rica (feito):** a da série era só pôster, sinopse e cards de temporada. Igual no desktop
+  e no celular (no celular o pôster fica pequeno ao lado do título e o resto desce em largura total).
+  - Backdrop do item (temporada e episódio usam o da série: `ParentBackdropItemId`) atrás do cabeçalho, apagado e
+    se desfazendo na superfície, para o texto do tema continuar legível no claro e no escuro (`ItemBackdrop`).
+  - Cabeçalho: título, nota da comunidade (★ 8.6), anos ("2020–presente" para série em exibição), classificação,
+    gêneros; logo abaixo as ações, para ficarem à vista sem rolar; depois tagline, sinopse, estúdio, direção e
+    roteiro. O texto tem largura máxima (880) para a sinopse não virar uma linha só numa tela larga.
+  - Série: "Reproduzir T1:E2" (`continueSeriesProvider`) e marcar como vista. Os episódios ficam na própria página,
+    com as temporadas em chips; abre na temporada do próximo episódio, que leva o selo "Próximo" na miniatura. A
+    página da temporada continua existindo (busca, biblioteca).
+  - Elenco (`People` do tipo Actor/GuestStar, foto redonda ou iniciais) e "Mais como este" (`/Items/{id}/Similar`,
+    filmes e séries).
+  - Cenários em `test/scenarios/browse/item.feature`.
 - **A2d, build, testes e release:**
   - `tool/build_apk.sh`: release, um APK por ABI, assinado com uma chave fora do repo (secrets na CI). Smoke test
     do APK no emulador, como o AppImage.

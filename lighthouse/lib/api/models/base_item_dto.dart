@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../json_shape.dart';
+import 'base_item_person.dart';
 import 'chapter_info.dart';
 import 'media_stream.dart';
 import 'trickplay_info.dart';
@@ -89,6 +90,23 @@ abstract class BaseItemDto with _$BaseItemDto {
     /// Seek-bar thumbnails: media source id → picture width → how they are
     /// stored (full item only; empty when the server made none).
     @Default({}) Map<String, Map<String, TrickplayInfo>> trickplay,
+
+    /// Full item only: what the details page shows besides the overview.
+    @Default([]) List<String> genres,
+    @Default([]) List<String> taglines,
+
+    /// Out of 10 (TMDb, TVDb...).
+    double? communityRating,
+
+    /// A series': Continuing or Ended.
+    String? status,
+    DateTime? endDate,
+    @Default([]) List<NameGuidPair> studios,
+    @Default([]) List<BaseItemPerson> people,
+
+    /// Where a season's or an episode's backdrop comes from: its series.
+    String? parentBackdropItemId,
+    @Default([]) List<String> parentBackdropImageTags,
   }) = _BaseItemDto;
 
   const BaseItemDto._();
@@ -103,6 +121,8 @@ abstract class BaseItemDto with _$BaseItemDto {
       'MediaStreams': MediaStream.jsonShape,
       'Chapters': ChapterInfo.jsonShape,
       'Trickplay': TrickplayInfo.jsonShape,
+      'Studios': NameGuidPair.jsonShape,
+      'People': BaseItemPerson.jsonShape,
     },
   );
 

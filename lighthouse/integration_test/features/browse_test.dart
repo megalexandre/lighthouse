@@ -85,7 +85,6 @@ void main() {
         await iOpenTheLibrary(tester, 'Shows');
         await iOpen(tester, 'Test Show');
         await iSeeThePageOf(tester, 'Test Show');
-        await iOpen(tester, 'Season 1');
         await iSee(tester, 'Episodes');
         await episodesAreListed(tester, 3);
         await iOpenTheDetailsOfEpisode(tester, 2);
