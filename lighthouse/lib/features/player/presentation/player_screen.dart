@@ -44,6 +44,7 @@ class PlayerScreen extends ConsumerWidget {
   static const title = Key('player.title');
   static const muteButton = Key('player.mute');
   static const volumeSlider = Key('player.volume');
+  static const endsAtText = Key('player.endsAt');
 
   /// The settings panel's Audio row (open the panel with [settingsButton]).
   static const audioMenu = SettingsMenu.audioRow;

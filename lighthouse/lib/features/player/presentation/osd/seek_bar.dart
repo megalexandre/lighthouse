@@ -18,7 +18,7 @@ typedef SeekChapter = ({Duration start, String? name});
 /// `osd-accent`, cut by 2 px gaps where chapters start.
 ///
 /// 4 px at rest; 6 px with a 14 px thumb while hovered, dragged or focused
-/// (16 px of height to grab; 48 px on touch). Hovering shows a preview above the pointer:
+/// (24 px of height to grab; 48 px on touch). Hovering shows a preview above the pointer:
 /// the thumbnail there (when the server made them), the time and the
 /// chapter's name. A drag seeks once, on release; a click seeks at once.
 class SeekBar extends StatefulWidget {
@@ -126,7 +126,7 @@ class _SeekBarState extends State<SeekBar> {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         // A finger needs more height than a pointer; the bar looks the same.
-        final grab = isTouch(context) ? touchTarget : 16.0;
+        final grab = isTouch(context) ? touchTarget : 24.0;
         double fraction(Duration d) =>
             _max <= 0 ? 0 : (d.inMilliseconds / _max).clamp(0.0, 1.0);
         final bar = CustomPaint(

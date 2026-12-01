@@ -541,6 +541,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backToWindow => 'Back to the window';
 
   @override
+  String get volume => 'Volume';
+
+  @override
   String get mute => 'Mute';
 
   @override

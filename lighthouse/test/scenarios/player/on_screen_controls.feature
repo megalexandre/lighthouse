@@ -1,8 +1,10 @@
 Feature: On-screen controls
 
-  The seek bar names the chapter under the mouse, shows the picture of
-  that moment, and seeks where it is clicked or let go; the time played is
-  at its left end, the time left at its right. Buttons skip 10 seconds; the
+  The seek bar runs along the bottom, under the buttons. It names the
+  chapter under the mouse, shows the picture of that moment, and seeks
+  where it is clicked or let go; the time played is at its left end, the
+  time left at its right. The wheel over the volume steps it by 5, and the
+  bar says when the video ends. Buttons skip 10 seconds; the
   settings panel sets the speed, tells how the stream comes, and Esc closes
   it a level at a time before it leaves the player. Paused, the middle
   shows a big play button, and on touch −10 s and +10 s beside it. The title
@@ -35,6 +37,22 @@ Feature: On-screen controls
     When I play {'movie-1'}
     And I drag the volume all the way down
     Then the volume is {0}
+
+  Scenario: The wheel over the volume steps it by 5
+    When I play {'movie-1'}
+    And I turn the wheel {'down'} over the volume
+    And I turn the wheel {'down'} over the volume
+    Then the volume is {90}
+    When I turn the wheel {'up'} over the volume
+    Then the volume is {95}
+
+  Scenario: The seek bar runs along the bottom, under the buttons
+    When I play {'movie-1'}
+    Then the seek bar is {'under'} the buttons
+
+  Scenario: The bar says when the video ends
+    When I play {'movie-1'}
+    Then the bar says it ends {10} minutes from now
 
   Scenario Outline: The player shows the resolution, <badge>
     Given the video is {<height>} pixels high

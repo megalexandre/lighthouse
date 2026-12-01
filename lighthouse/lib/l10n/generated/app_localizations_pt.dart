@@ -542,6 +542,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get backToWindow => 'Voltar à janela';
 
   @override
+  String get volume => 'Volume';
+
+  @override
   String get mute => 'Silenciar';
 
   @override

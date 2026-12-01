@@ -18,6 +18,9 @@ import './step/has_trickplay_pictures.dart';
 import './step/i_see_the_picture_of_that_moment.dart';
 import './step/i_drag_the_volume_all_the_way_down.dart';
 import './step/the_volume_is.dart';
+import './step/i_turn_the_wheel_over_the_volume.dart';
+import './step/the_seek_bar_is_the_buttons.dart';
+import './step/the_bar_says_it_ends_minutes_from_now.dart';
 import './step/the_video_is_pixels_high.dart';
 import './step/the_player_shows_the_badge.dart';
 import './step/seconds_have_played.dart';
@@ -151,6 +154,63 @@ void main() {
       } finally {
         await afterEach(
           '''Dragging the volume all the way down''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The wheel over the volume steps it by 5''', (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''The wheel over the volume steps it by 5''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'movie-1');
+        await iTurnTheWheelOverTheVolume(tester, 'down');
+        await iTurnTheWheelOverTheVolume(tester, 'down');
+        await theVolumeIs(tester, 90);
+        await iTurnTheWheelOverTheVolume(tester, 'up');
+        await theVolumeIs(tester, 95);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The wheel over the volume steps it by 5''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The seek bar runs along the bottom, under the buttons''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The seek bar runs along the bottom, under the buttons''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'movie-1');
+        await theSeekBarIsTheButtons(tester, 'under');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The seek bar runs along the bottom, under the buttons''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The bar says when the video ends''', (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''The bar says when the video ends''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'movie-1');
+        await theBarSaysItEndsMinutesFromNow(tester, 10);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The bar says when the video ends''',
           success,
         );
       }

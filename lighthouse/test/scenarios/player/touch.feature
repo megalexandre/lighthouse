@@ -2,7 +2,9 @@ Feature: The player on touch
 
   As phone players are: a tap shows or hides the controls and does not
   pause, a double tap on the left half goes back 10 seconds and on the
-  right half on 10 seconds, and the volume is the phone's keys'. Android's
+  right half on 10 seconds, and the volume is the phone's keys'. Upright,
+  the seek bar stays above the buttons, clear of Android's gestures at the
+  bottom edge; on its side it runs under them, as with a mouse. Android's
   Back closes the settings panel a level at a time before it leaves the
   player.
 
@@ -28,6 +30,16 @@ Feature: The player on touch
     When I double-tap the {'left'} of the video
     Then it is at {30} seconds
     And it is playing
+
+  Scenario Outline: The seek bar on a <device>: <where> the buttons
+    Given the app runs on a {<device>}
+    When I play {'movie-1'}
+    Then the seek bar is {<where>} the buttons
+
+    Examples:
+      | device              | where   |
+      | 'phone'             | 'above' |
+      | 'phone on its side' | 'under' |
 
   Scenario: No volume button: the phone has keys for it
     When I play {'movie-1'}

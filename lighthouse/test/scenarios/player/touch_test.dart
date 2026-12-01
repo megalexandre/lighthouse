@@ -15,6 +15,7 @@ import './step/it_is_playing.dart';
 import './step/seconds_have_played.dart';
 import './step/i_doubletap_the_of_the_video.dart';
 import './step/it_is_at_seconds.dart';
+import './step/the_seek_bar_is_the_buttons.dart';
 import './step/there_is_no_button.dart';
 import './step/i_slide_a_finger_along_the_seek_bar.dart';
 import './step/the_seek_bar_shows_where_it_would_go.dart';
@@ -98,6 +99,48 @@ void main() {
       } finally {
         await afterEach(
           '''A double tap on the right goes on 10 seconds, on the left back''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''The seek bar on a <device>: <where> the buttons ('phone', 'above')''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The seek bar on a <device>: <where> the buttons ('phone', 'above')''');
+        await bddSetUp(tester);
+        await theAppRunsOnA(tester, 'phone');
+        await iPlay(tester, 'movie-1');
+        await theSeekBarIsTheButtons(tester, 'above');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The seek bar on a <device>: <where> the buttons ('phone', 'above')''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''The seek bar on a <device>: <where> the buttons ('phone on its side', 'under')''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The seek bar on a <device>: <where> the buttons ('phone on its side', 'under')''');
+        await bddSetUp(tester);
+        await theAppRunsOnA(tester, 'phone on its side');
+        await iPlay(tester, 'movie-1');
+        await theSeekBarIsTheButtons(tester, 'under');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The seek bar on a <device>: <where> the buttons ('phone on its side', 'under')''',
           success,
         );
       }

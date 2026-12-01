@@ -687,6 +687,15 @@ Achados no código, que no Android quebram sem erro visível:
   transmissão direta, convertendo) foi para o painel de configurações, onde não assusta. O botão de legendas
   aparece também com só faixas de áudio para escolher (abre o áudio). Na barra de cima o nome do episódio vem
   primeiro, maior; "Série · T1:E3" embaixo.
+- **Barra de progresso no rodapé (feito):** pedido depois de comparar com o player web do Jellyfin; protótipo
+  aprovado antes. Os botões sobem e a barra de progresso fica embaixo deles, na borda, com o tempo nas pontas; com
+  mouse ela tem 24 px de altura para pegar (antes 16), e a margem de baixo diminuiu o mesmo tanto, então a legenda e
+  o "A seguir" ficam onde estavam. No celular em pé a barra continua acima dos botões: na borda de baixo, arrastar
+  nela esbarraria nos gestos de início e voltar do Android; deitado, ela segue o desktop. O volume deixou o slider
+  do Material por uma barra no estilo da de progresso (`osd/volume_bar.dart`): 140 px (antes 100), a altura da
+  fileira para pegar, a porcentagem por cima ao passar o mouse, e a roda do mouse sobre ele ou o botão de mudo muda
+  5%. Ao lado, "Termina às 21:52" (na velocidade atual; some em janela estreita). Cenários em
+  `test/scenarios/player/on_screen_controls.feature` e `touch.feature`.
 - **Tela de pausa (feito):** pausado por 5 s (`PauseScreen.after`), a imagem escurece e aparece o que está
   tocando: série, nome, número, ano, duração, quanto falta e a sinopse; num episódio, os 3 seguintes da série
   (passando para a temporada seguinte; no último, nada) e "Todos os episódios", que abre o painel lateral. Num

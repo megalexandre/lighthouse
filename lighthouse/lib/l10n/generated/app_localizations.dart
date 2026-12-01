@@ -999,6 +999,12 @@ abstract class AppLocalizations {
   /// **'Back to the window'**
   String get backToWindow;
 
+  /// Player: the volume bar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get volume;
+
   /// Player button.
   ///
   /// In en, this message translates to:
@@ -1119,7 +1125,7 @@ abstract class AppLocalizations {
   /// **'Speed'**
   String get speed;
 
-  /// Up next card: when the next episode would end.
+  /// Player bar and up next card: the time of day the video (or the next episode) would end.
   ///
   /// In en, this message translates to:
   /// **'Ends at {time}'**

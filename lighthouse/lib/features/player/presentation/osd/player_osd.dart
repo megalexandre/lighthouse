@@ -21,6 +21,7 @@ import 'lock.dart';
 import 'seek_bar.dart';
 import 'settings_menu.dart';
 import 'side_panel.dart';
+import 'volume_bar.dart';
 
 /// The on-screen controls (the design system's VideoPlayer): the title
 /// over a gradient at the top; at the bottom, over another, the seek bar
@@ -256,12 +257,16 @@ class _TitleBar extends StatelessWidget {
   }
 }
 
-/// Bottom: the seek bar with the time at its ends (elapsed, what is
-/// left), and under it the buttons. With a mouse the play button leads,
-/// bigger, then the rest of the transport and the volume; the quality,
-/// the menus and full screen on the right, the padlock last. On touch the
-/// padlock leads (as in Jellyfin's Android app) and the transport keeps
-/// its symmetric order, play in the middle under the thumb.
+/// Bottom: the buttons, and under them, along the bottom edge where a
+/// mouse finds it without aiming (as in Jellyfin's web player), the seek
+/// bar with the time at its ends (elapsed, what is left). With a mouse the
+/// play button leads, bigger, then the rest of the transport, the volume
+/// and when it ends; the quality, the menus and full screen on the right,
+/// the padlock last. On touch the padlock leads (as in Jellyfin's Android
+/// app) and the transport keeps its symmetric order, play in the middle
+/// under the thumb. A phone upright keeps the bar above the buttons: at
+/// the bottom edge a drag along it would meet Android's home and back
+/// gestures.
 class _ControlBar extends StatelessWidget {
   const _ControlBar({
     required this.osd,
@@ -283,6 +288,50 @@ class _ControlBar extends StatelessWidget {
     final engine = osd.session.engine;
     final touch = isTouch(context);
     final lock = osd.onLock;
+    final seekRow = Row(
+      children: [
+        _Time(engine: engine),
+        SizedBox(width: tokens.space(3)),
+        Expanded(
+          child: SeekBar(
+            key: PlayerScreen.seekBar,
+            engine: engine,
+            chapters: osd.chapters,
+            thumbnails: osd.thumbnails,
+            onInteract: osd.onInteract,
+          ),
+        ),
+        SizedBox(width: tokens.space(3)),
+        _Time(engine: engine, left: true),
+      ],
+    );
+    final buttons = Row(
+      children: [
+        if (lock != null && touch && !compact) ...[
+          LockButton(onPressed: lock),
+          SizedBox(width: tokens.space(2)),
+        ],
+        if (!compact) _Transport(osd: osd, playFirst: !touch),
+        // A phone's volume is its keys'.
+        if (!touch) ...[
+          const _Divider(),
+          _Volume(
+            engine: engine,
+            controller: osd.controller,
+            onInteract: osd.onInteract,
+            slider: !narrow,
+          ),
+        ],
+        if (!narrow) ...[
+          SizedBox(width: tokens.space(3)),
+          Flexible(child: _EndsAt(engine: engine)),
+        ],
+        const Spacer(),
+        // No room for the quality badge on a phone.
+        _Extras(osd: osd, badges: !compact),
+        if (lock != null && !touch) LockButton(onPressed: lock),
+      ],
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: tokens.scrim(from: Alignment.bottomCenter),
@@ -293,67 +342,31 @@ class _ControlBar extends StatelessWidget {
             margin,
             tokens.space(12),
             margin,
-            tokens.space(3),
+            // The bar at the bottom has its own room to grab around it.
+            compact ? tokens.space(3) : tokens.space(1),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  _Time(engine: engine),
-                  SizedBox(width: tokens.space(3)),
-                  Expanded(
-                    child: SeekBar(
-                      key: PlayerScreen.seekBar,
-                      engine: engine,
-                      chapters: osd.chapters,
-                      thumbnails: osd.thumbnails,
-                      onInteract: osd.onInteract,
+            children: compact
+                ? [
+                    seekRow,
+                    SizedBox(height: tokens.space(1)),
+                    // The bottom row is full: the lock leads the
+                    // transport's row instead, the transport centred in
+                    // what is left (no room to balance the lock on the
+                    // right).
+                    Row(
+                      children: [
+                        if (lock != null) LockButton(onPressed: lock),
+                        Expanded(
+                          child: Center(child: _Transport(osd: osd)),
+                        ),
+                      ],
                     ),
-                  ),
-                  SizedBox(width: tokens.space(3)),
-                  _Time(engine: engine, left: true),
-                ],
-              ),
-              SizedBox(height: tokens.space(1)),
-              if (compact) ...[
-                // The bottom row is full: the lock leads the transport's
-                // row instead, the transport centred in what is left (no
-                // room to balance the lock on the right).
-                Row(
-                  children: [
-                    if (lock != null) LockButton(onPressed: lock),
-                    Expanded(
-                      child: Center(child: _Transport(osd: osd)),
-                    ),
-                  ],
-                ),
-                SizedBox(height: tokens.space(1)),
-              ],
-              Row(
-                children: [
-                  if (lock != null && touch && !compact) ...[
-                    LockButton(onPressed: lock),
-                    SizedBox(width: tokens.space(2)),
-                  ],
-                  if (!compact) _Transport(osd: osd, playFirst: !touch),
-                  // A phone's volume is its keys'.
-                  if (!touch) ...[
-                    const _Divider(),
-                    _Volume(
-                      engine: engine,
-                      controller: osd.controller,
-                      onInteract: osd.onInteract,
-                      slider: !narrow,
-                    ),
-                  ],
-                  const Spacer(),
-                  // No room for the quality badge on a phone.
-                  _Extras(osd: osd, badges: !compact),
-                  if (lock != null && !touch) LockButton(onPressed: lock),
-                ],
-              ),
-            ],
+                    SizedBox(height: tokens.space(1)),
+                    buttons,
+                  ]
+                : [buttons, seekRow],
           ),
         ),
       ),
@@ -652,8 +665,8 @@ class _Time extends StatelessWidget {
   }
 }
 
-/// Mute button and a short volume bar (the bar left out on narrow
-/// windows).
+/// Mute button and the volume bar (left out on narrow windows); the wheel
+/// over either steps the volume by 5.
 class _Volume extends StatelessWidget {
   const _Volume({
     required this.engine,
@@ -677,38 +690,86 @@ class _Volume extends StatelessWidget {
       builder: (_, volumeSnap) {
         final muted = mutedSnap.data ?? false;
         final volume = muted ? 0.0 : (volumeSnap.data ?? 100).clamp(0, 100);
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ControlButton(
-              key: PlayerScreen.muteButton,
-              icon: muted || volume == 0
-                  ? PlayerGlyph.mute
-                  : (volume < 50 ? PlayerGlyph.volumeLow : PlayerGlyph.volume),
-              label: muted ? context.l10n.unmute : context.l10n.mute,
-              shortcut: 'M',
-              active: false,
-              onPressed: () {
-                unawaited(controller.toggleMute());
-                onInteract();
-              },
-            ),
-            if (slider)
-              SizedBox(
-                width: 100,
-                child: Slider(
+        return VolumeWheel(
+          onStep: (step) {
+            unawaited(controller.changeVolume(5.0 * step));
+            onInteract();
+          },
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ControlButton(
+                key: PlayerScreen.muteButton,
+                icon: muted || volume == 0
+                    ? PlayerGlyph.mute
+                    : (volume < 50
+                          ? PlayerGlyph.volumeLow
+                          : PlayerGlyph.volume),
+                label: muted ? context.l10n.unmute : context.l10n.mute,
+                shortcut: 'M',
+                active: false,
+                onPressed: () {
+                  unawaited(controller.toggleMute());
+                  onInteract();
+                },
+              ),
+              if (slider)
+                VolumeBar(
                   key: PlayerScreen.volumeSlider,
-                  max: 100,
-                  value: volume.toDouble(),
+                  volume: volume.toDouble(),
                   onChanged: (v) {
                     unawaited(controller.setVolume(v));
                     onInteract();
                   },
                 ),
-              ),
-          ],
+            ],
+          ),
         );
       },
     ),
   );
+}
+
+/// "Ends at 21:52": the time of day the video ends, at the current speed;
+/// moves on while paused, as the end does.
+class _EndsAt extends StatelessWidget {
+  const _EndsAt({required this.engine});
+
+  final PlayerEngine engine;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return StreamBuilder<double>(
+      stream: engine.rateStream,
+      initialData: engine.rate,
+      builder: (_, rateSnap) => StreamBuilder<Duration>(
+        stream: engine.durationStream,
+        initialData: engine.duration,
+        builder: (_, durationSnap) => StreamBuilder<Duration>(
+          stream: engine.positionStream,
+          initialData: engine.position,
+          builder: (context, positionSnap) {
+            final duration = durationSnap.data ?? Duration.zero;
+            if (duration <= Duration.zero) return const SizedBox.shrink();
+            final position = positionSnap.data ?? Duration.zero;
+            final rate = rateSnap.data ?? 1;
+            final left = duration - position;
+            final end = DateTime.now().add(
+              (left.isNegative ? Duration.zero : left) *
+                  (1 / (rate > 0 ? rate : 1)),
+            );
+            return Text(
+              context.l10n.endsAt(TimeOfDay.fromDateTime(end).format(context)),
+              key: PlayerScreen.endsAtText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: tokens.osdInkMuted),
+            );
+          },
+        ),
+      ),
+    );
+  }
 }

@@ -737,6 +737,10 @@
   "@backToWindow": {
     "description": "Floating player button: gives the player its window back."
   },
+  "volume": "Volume",
+  "@volume": {
+    "description": "Player: the volume bar, for screen readers."
+  },
   "mute": "Mute",
   "@mute": {
     "description": "Player button."
@@ -852,7 +856,7 @@
   },
   "endsAt": "Ends at {time}",
   "@endsAt": {
-    "description": "Up next card: when the next episode would end.",
+    "description": "Player bar and up next card: the time of day the video (or the next episode) would end.",
     "placeholders": {
       "time": {
         "type": "String"
