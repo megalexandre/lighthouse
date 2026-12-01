@@ -17,6 +17,14 @@
 // back of the sheet is the next spread's left page (uBack), and left of the
 // spine lies the left page under it (uUnderLeft), until the sheet covers it.
 // With one page, uSpine is 0 and nothing is drawn left of it.
+//
+// Mirrored (two pages, a turn back): the left page peels off from its
+// outer edge and lands on the right, the forward turn seen in a mirror.
+// The canvas is drawn mirrored over the spine, and every page sampled
+// mirrored too, so the pages read the right way round: uFront is then the
+// left page, uUnder the left page beneath it (none: uHasUnder is 0, the
+// desk beside the cover), uBack the right page it lands as, and
+// uUnderLeft the right page it lands on.
 #version 460 core
 #include <flutter/runtime_effect.glsl>
 
@@ -32,6 +40,8 @@ uniform vec4 uPaper;      // paper colour (the back, the empty page beneath)
 uniform float uSpine;     // x of the sheet's bound edge on the canvas
 uniform float uTwoPages;  // 1: the back is uBack, uUnderLeft lies left
 uniform float uHasLeft;   // 1: there is a page left of the spine
+uniform float uMirror;    // 1: drawn mirrored over the spine (see above)
+uniform float uHasUnder;  // 1: there is a page beneath the sheet
 uniform sampler2D uFront; // the sheet being turned
 uniform sampler2D uUnder; // the page beneath it
 uniform sampler2D uBack;  // two pages: the page on the sheet's back
@@ -45,8 +55,13 @@ bool inSheet(vec2 p) {
   return p.x >= 0.0 && p.y >= 0.0 && p.x <= uSize.x && p.y <= uSize.y;
 }
 
-vec3 sampleFront(vec2 p) { return texture(uFront, p / uSize).rgb; }
-vec3 sampleUnder(vec2 p) { return texture(uUnder, p / uSize).rgb; }
+// Where pixel `q` of a page (as it lies unmirrored) is in its image.
+vec2 uv(vec2 q) {
+  return (uMirror > 0.5 ? vec2(uSize.x - q.x, q.y) : q) / uSize;
+}
+
+vec3 sampleFront(vec2 p) { return texture(uFront, uv(p)).rgb; }
+vec3 sampleUnder(vec2 p) { return texture(uUnder, uv(p)).rgb; }
 
 // The back of the sheet at source point `src`, at angle `theta` on the
 // cylinder (PI when lying flat on top).
@@ -55,7 +70,7 @@ vec3 backOfSheet(vec2 src, float theta) {
   // `src` lands, mirrored over the spine. One page: the page's own ink
   // through the paper.
   vec3 ink = uTwoPages > 0.5
-      ? texture(uBack, vec2(uSize.x - src.x, src.y) / uSize).rgb
+      ? texture(uBack, uv(vec2(uSize.x - src.x, src.y))).rgb
       : mix(uPaper.rgb, sampleFront(src), uBackInk);
   // Facing up (theta = PI) it is fully lit; edge on (PI/2), darker.
   float facing = -cos(theta);
@@ -70,6 +85,7 @@ vec3 backOfSheet(vec2 src, float theta) {
 void main() {
   // Sheet coordinates: the spine at x = 0.
   vec2 p = FlutterFragCoord().xy - vec2(uSpine, 0.0);
+  if (uMirror > 0.5) p.x = -p.x;
   float r = max(uRadius, 0.0001);
   float d = dot(p - uPoint, uDir);
   vec2 foot = p - uDir * d;
@@ -108,7 +124,7 @@ void main() {
   //    (nothing drawn) beside the cover.
   if (p.x < 0.0) {
     fragColor = uHasLeft > 0.5
-        ? vec4(texture(uUnderLeft, vec2(p.x + uSize.x, p.y) / uSize).rgb, 1.0)
+        ? vec4(texture(uUnderLeft, uv(vec2(p.x + uSize.x, p.y))).rgb, 1.0)
         : vec4(0.0);
     return;
   }
@@ -122,7 +138,11 @@ void main() {
   }
 
   // 5. The page beneath, under the shadow of the lifted sheet: dark and
-  //    sharp close to the curl, soft further away.
+  //    sharp close to the curl, soft further away. None: the desk.
+  if (uHasUnder < 0.5) {
+    fragColor = vec4(0.0);
+    return;
+  }
   float spread = 0.9 * r + 6.0;
   float shadow = 0.5 * uShadow * exp(-(d - r) / spread);
   fragColor = vec4(sampleUnder(p) * (1.0 - shadow), 1.0);

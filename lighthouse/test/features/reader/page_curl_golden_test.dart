@@ -118,7 +118,10 @@ void main() {
       Offset grab,
       Offset finger, {
       bool cover = false,
+      bool turnBack = false,
     }) async {
+      // A turn back is the forward one in a mirror: the left page (here
+      // [left]) peels off and lands on the right as [front].
       final curl = curlFor(size, grab, finger)!;
       await tester.pumpWidget(
         Center(
@@ -128,16 +131,28 @@ void main() {
               color: const Color(0xFF2B2B2B),
               child: CustomPaint(
                 size: spread,
-                painter: PageCurlPainter(
-                  program: program,
-                  front: front,
-                  under: under,
-                  curl: curl,
-                  shadow: 1,
-                  paper: paper,
-                  back: back,
-                  underLeft: cover ? null : left,
-                ),
+                painter: turnBack
+                    ? PageCurlPainter(
+                        program: program,
+                        front: left,
+                        under: cover ? null : back,
+                        curl: curl,
+                        shadow: 1,
+                        paper: paper,
+                        back: front,
+                        underLeft: under,
+                        mirrored: true,
+                      )
+                    : PageCurlPainter(
+                        program: program,
+                        front: front,
+                        under: under,
+                        curl: curl,
+                        shadow: 1,
+                        paper: paper,
+                        back: back,
+                        underLeft: cover ? null : left,
+                      ),
               ),
             ),
           ),
@@ -161,6 +176,39 @@ void main() {
         'cover',
         corner,
         const Offset(-40, 260),
+        cover: true,
+      );
+    });
+
+    // Once the whole sheet swung about the spine's far corner as soon as
+    // the finger went a little up or down: the turn back is a mirror of
+    // the turn forward, its outer corner peeling first.
+    testWidgets('back: the left page peels off from its corner', (
+      tester,
+    ) async {
+      await spreadFrame(
+        tester,
+        'back_corner',
+        corner,
+        const Offset(220, 330),
+        turnBack: true,
+      );
+      await spreadFrame(
+        tester,
+        'back_spine',
+        middle,
+        const Offset(0, 220),
+        turnBack: true,
+      );
+    });
+
+    testWidgets('back to the cover: the desk on the left', (tester) async {
+      await spreadFrame(
+        tester,
+        'back_cover',
+        corner,
+        const Offset(-40, 260),
+        turnBack: true,
         cover: true,
       );
     });

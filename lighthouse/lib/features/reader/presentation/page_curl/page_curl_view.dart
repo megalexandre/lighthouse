@@ -623,33 +623,29 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     }
     final curl = curlFor(_sheet, turn.grab, turn.finger);
     if (curl == null) return _atRest(turn.sheet);
-    final front = _images[turn.sheet];
-    final under = _images[turn.under];
-    // Two pages: the back is the next left page, and the sheet's own left
-    // page lies beside it (each loaded, though maybe none).
-    final lefts =
-        !_twoPages ||
-        (_lefts.containsKey(turn.sheet) && _lefts.containsKey(turn.under));
-    final back = _lefts[turn.under];
-    if (program != null &&
-        front != null &&
-        under != null &&
-        lefts &&
-        (!_twoPages || back != null)) {
-      return CustomPaint(
-        size: size,
-        painter: PageCurlPainter(
-          program: program,
-          front: front,
-          under: under,
-          curl: curl,
-          shadow: _shadowFor(turn),
-          paper: widget.paper,
-          back: back,
-          underLeft: _lefts[turn.sheet],
-          slot: _shaderSlot,
-        ),
-      );
+    // A turn back with two pages is drawn mirrored (see _spreadPainter):
+    // still lying where it was, the spread the turn started from.
+    if (_twoPages &&
+        !turn.forward &&
+        curlFor(_sheet, turn.grab, _mirror(turn.finger)) == null) {
+      return _atRest(turn.under);
+    }
+    if (program != null) {
+      final painter = _twoPages
+          ? _spreadPainter(program, turn)
+          : switch ((_images[turn.sheet], _images[turn.under])) {
+              (final ui.Image front, final ui.Image under) => PageCurlPainter(
+                program: program,
+                front: front,
+                under: under,
+                curl: curl,
+                shadow: _shadowFor(turn),
+                paper: widget.paper,
+                slot: _shaderSlot,
+              ),
+              _ => null,
+            };
+      if (painter != null) return CustomPaint(size: size, painter: painter);
     }
     // No shader, or the images are not ready yet: a flat fold, the page
     // beneath showing past the fold line.
@@ -673,6 +669,58 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
       ],
     );
   }
+
+  /// The curl of an open book, or null while its pictures load. Forward:
+  /// the right page lifts and lands on the left. Back: the left page peels
+  /// off from its outer edge and lands on the right, the forward turn in a
+  /// mirror. (Drawn instead as the sheet lifting from where it lies fully
+  /// turned, a finger a little off its line tilted the whole sheet about
+  /// the far end of the spine.)
+  PageCurlPainter? _spreadPainter(ui.FragmentProgram program, _Turn turn) {
+    // Each left page loaded, though maybe none (beside the cover).
+    if (!_lefts.containsKey(turn.sheet) || !_lefts.containsKey(turn.under)) {
+      return null;
+    }
+    final sheetFront = _images[turn.sheet];
+    final underRight = _images[turn.under];
+    final sheetBack = _lefts[turn.under];
+    final leftBeneath = _lefts[turn.sheet];
+    if (sheetFront == null || underRight == null || sheetBack == null) {
+      return null;
+    }
+    if (turn.forward) {
+      final curl = curlFor(_sheet, turn.grab, turn.finger);
+      if (curl == null) return null;
+      return PageCurlPainter(
+        program: program,
+        front: sheetFront,
+        under: underRight,
+        curl: curl,
+        shadow: _shadowFor(turn),
+        paper: widget.paper,
+        back: sheetBack,
+        underLeft: leftBeneath,
+        slot: _shaderSlot,
+      );
+    }
+    final curl = curlFor(_sheet, turn.grab, _mirror(turn.finger));
+    if (curl == null) return null;
+    return PageCurlPainter(
+      program: program,
+      front: sheetBack,
+      under: leftBeneath,
+      curl: curl,
+      shadow: _shadowFor(turn),
+      paper: widget.paper,
+      back: sheetFront,
+      underLeft: underRight,
+      slot: _shaderSlot,
+      mirrored: true,
+    );
+  }
+
+  /// [finger] seen in a mirror over the spine.
+  static Offset _mirror(Offset finger) => Offset(-finger.dx, finger.dy);
 
   bool _prefetchScheduled = false;
 

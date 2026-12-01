@@ -38,11 +38,18 @@ class CurlShaderSlot {
 /// the middle; [back] is the page on the sheet's back (the next left page)
 /// and [underLeft] the left page beneath it (none: the desk shows, beside
 /// the cover).
+///
+/// [mirrored] (two pages, a turn back): drawn mirrored over the spine, so
+/// the left page peels off as the right one does going forward; [curl] is
+/// then in the mirrored sheet's coordinates, [front] is the left page,
+/// [under] the left page beneath it (null: the desk, beside the cover),
+/// [back] the right page it lands as and [underLeft] the right page it
+/// lands on.
 class PageCurlPainter extends CustomPainter {
   PageCurlPainter({
     required this.program,
     required this.front,
-    required this.under,
+    required ui.Image? under,
     required this.curl,
     required this.shadow,
     required this.paper,
@@ -50,11 +57,17 @@ class PageCurlPainter extends CustomPainter {
     this.back,
     this.underLeft,
     this.slot,
-  });
+    this.mirrored = false,
+  }) : under = under ?? front,
+       _hasUnder = under != null;
 
   final ui.FragmentProgram program;
   final ui.Image front;
+
+  /// The page beneath ([front] itself when there is none: every sampler
+  /// needs an image, and the shader then reads none of it).
   final ui.Image under;
+  final bool _hasUnder;
   final CurlGeometry curl;
 
   /// 0..1: the shadows, fading as the sheet lands.
@@ -73,6 +86,8 @@ class PageCurlPainter extends CustomPainter {
   /// Keeps the shader alive past this frame (see [CurlShaderSlot]); null:
   /// left to the garbage collector.
   final CurlShaderSlot? slot;
+
+  final bool mirrored;
 
   bool get _twoPages => back != null;
 
@@ -96,6 +111,8 @@ class PageCurlPainter extends CustomPainter {
       ..setFloat(13, _twoPages ? sheet.width : 0)
       ..setFloat(14, _twoPages ? 1 : 0)
       ..setFloat(15, underLeft != null ? 1 : 0)
+      ..setFloat(16, mirrored ? 1 : 0)
+      ..setFloat(17, _hasUnder ? 1 : 0)
       ..setImageSampler(0, front)
       ..setImageSampler(1, under)
       // Every sampler needs an image; one page reads neither of these.
@@ -112,6 +129,8 @@ class PageCurlPainter extends CustomPainter {
       old.under != under ||
       old.back != back ||
       old.underLeft != underLeft ||
+      old.mirrored != mirrored ||
+      old._hasUnder != _hasUnder ||
       old.shadow != shadow ||
       old.paper != paper;
 }
