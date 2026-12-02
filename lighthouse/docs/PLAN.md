@@ -153,7 +153,7 @@ A mídia atual (`resources/testmedia/*.h264`) é vídeo cru, sem áudio, legenda
 - `Dockerfile`: adicionar `ffmpeg` à lista do apt.
 - `docker-compose.yml`: serviço `jellyfin-test` + `JELLYFIN_TEST_URL` no `app` (+ `depends_on`).
 - `postCreate.sh`: caminho do projeto `jellyfin-desktop/flutter` → `jellyfin-flutter` (depois renomeado para `lighthouse`).
-- `README.md`: seção "Testes" (camadas, como rodar, servidor de teste).
+- `docs/guides/testing.md`: camadas, como rodar, servidor de teste.
 
 ## Fases
 
@@ -321,6 +321,36 @@ bordas, teclado), progresso no servidor.
     É desenhado com a página (`PageMark.badge`, `EpubLayout.badgeOf`), então vira junto com a folha. Tocar nele
     toca a nota, ou para (o botão mostra um quadrado enquanto toca), sem abrir o menu; a área de toque é um
     pouco maior que o desenho.
+- **L4 — Capa, ilhas, pesquisa e atalhos (feita):** inspirada no Play Livros, com a identidade do Lanterna
+  (protótipo aprovado e camadas desenhadas em ASCII em [guides/reader-overlays.md](guides/reader-overlays.md)).
+  - **Capa:** a primeira página do EPUB vinha em branco. A capa costuma ser um SVG com
+    `<image xlink:href>`, e o pacote `html` guarda esse atributo como `AttributeName` (com namespace), não como
+    texto; agora é lido pelo nome local. Quando o livro não abre na capa, a imagem que o manifesto indica
+    (`properties="cover-image"` no EPUB 3, `<meta name="cover">` no EPUB 2) vira a primeira página. Destaques
+    guardados antes disso andariam um caractere: ao abrir, cada um volta para as palavras que guardou
+    (`realigned`, até 8 caracteres de distância) e a lista é salva de novo.
+  - **Cartão da capa:** com duas páginas, ao lado da capa (onde ficaria a página da esquerda): autores,
+    título, páginas, capítulos, tempo de leitura (1200 caracteres por minuto, `chapters.dart`), "Começar a
+    ler" e "Sumário".
+  - **Ilhas** no lugar das barras: título e capítulo atual (alto, à esquerda), ferramentas (alto, à direita:
+    pesquisar, sumário, marcador, exibição, tela cheia, atalhos) e a **régua de capítulos** embaixo: um segmento
+    por capítulo do nível de cima do sumário, da largura do capítulo; lido preenchido, o atual mais grosso;
+    marcas das ocorrências da pesquisa e dos marcadores. Embaixo dela, capítulo e tempo restante nele (páginas,
+    num PDF com sumário) e "Page x of y" com a porcentagem. Passar o mouse ou arrastar mostra a página naquele
+    ponto (miniatura, capítulo, número). Em tela cheia com mouse, as ilhas somem depois de 3 s sem mexer o
+    mouse e voltam ao mexer.
+  - **Fita do marcador** pendurada no alto da página marcada, desenhada com a página (vira junto).
+  - **Pesquisa** (Ctrl+F, `/` ou o botão): ignora maiúsculas e acentos latinos, dobrando o texto caractere por
+    caractere (o lugar no texto dobrado é o mesmo no livro); até 500 resultados, agrupados por capítulo, com o
+    trecho em volta. Escolher um vai à página e abre o navegador de ocorrências (Enter/F3, Shift volta, Esc
+    fecha); no EPUB as ocorrências são marcadas na página. EPUB e PDF (o texto do PDF vem do PDFium, que não
+    roda em testes de widget: coberto no teste de integração). Quadrinhos não têm.
+  - **Atalhos:** G (ir para a página: número ou porcentagem), T (sumário), B (marcador), A (exibição); segurar
+    `?` mostra a tecla de cada controle e das bordas.
+  - **Toque:** as ilhas de cima viram uma faixa, a régua ocupa a largura, a pesquisa ocupa a tela; não há dicas
+    de atalho nem o botão delas (sem teclado não há o que mostrar: limite da entrada).
+  - O EPUB de teste agora abre na capa (4 páginas); os cenários que leem o texto usam
+    "I read {'book-epub'} past its cover". Cenários novos em `test/scenarios/reader/tools.feature`.
 - PDFium vem de `bblanchon/pdfium-binaries` (versão fixa `chromium/8125`), baixado no build pelo hook do
   `pdfium_dart`, sem conferência de hash.
 

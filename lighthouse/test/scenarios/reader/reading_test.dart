@@ -237,12 +237,12 @@ void main() {
         await bddSetUp(tester);
         await iRead(tester, 'book-epub');
         await iSwipeTwoFingersOnTheTouchpad(tester, 'up');
-        await theReaderShows(tester, 'Page 2 of 3');
+        await theReaderShows(tester, 'Page 2 of 4');
         await thePageDidNotFollowTheFingers(tester);
         await iSwipeTwoFingersOnTheTouchpad(tester, 'left');
-        await theReaderShows(tester, 'Page 3 of 3');
+        await theReaderShows(tester, 'Page 3 of 4');
         await iSwipeTwoFingersOnTheTouchpad(tester, 'right');
-        await theReaderShows(tester, 'Page 2 of 3');
+        await theReaderShows(tester, 'Page 2 of 4');
         await thePageDidNotFollowTheFingers(tester);
         await iDoNotSee(tester, 'Copy');
       } catch (_) {

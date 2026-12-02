@@ -6,16 +6,26 @@ import 'package:archive/archive.dart';
 /// A small EPUB 3 in memory: [chapters] are the bodies of its XHTML files
 /// (in reading order), [files] anything else (images), by path under
 /// OEBPS/. [nav]: the body of an EPUB 3 nav document (OEBPS/nav.xhtml);
-/// [ncx]: the navMap of an EPUB 2 NCX (OEBPS/toc.ncx).
+/// [ncx]: the navMap of an EPUB 2 NCX (OEBPS/toc.ncx). [cover]: one of
+/// [files], named the cover image (EPUB 3's cover-image item, or EPUB 2's
+/// <meta name="cover"> with [coverAsMeta]).
 Archive buildEpub(
   List<String> chapters, {
   Map<String, List<int>> files = const {},
   String title = 'A Book',
   String? nav,
   String? ncx,
+  String? cover,
+  bool coverAsMeta = false,
 }) {
   final manifest = StringBuffer();
   final spine = StringBuffer();
+  if (cover != null) {
+    manifest.write(
+      '<item id="cover-img" href="$cover" media-type="image/png"'
+      '${coverAsMeta ? '' : ' properties="cover-image"'}/>',
+    );
+  }
   if (nav != null) {
     manifest.write(
       '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" '
@@ -52,7 +62,9 @@ Archive buildEpub(
         '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" '
             'version="3.0"><metadata '
             'xmlns:dc="http://purl.org/dc/elements/1.1/">'
-            '<dc:title>$title</dc:title></metadata>'
+            '<dc:title>$title</dc:title>'
+            '${cover != null && coverAsMeta ? '<meta name="cover" content="cover-img"/>' : ''}'
+            '</metadata>'
             '<manifest>$manifest</manifest>'
             '<spine${ncx != null ? ' toc="ncx"' : ''}>$spine</spine></package>',
       ),

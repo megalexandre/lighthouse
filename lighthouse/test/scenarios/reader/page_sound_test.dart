@@ -58,7 +58,7 @@ void main() {
         await iRead(tester, 'book-epub');
         await iTurnThePageWithTheRightArrowKey(tester);
         await iDragThePagePxToTheLeft(tester, 'quickly', 600);
-        await theReaderShows(tester, 'Page 3 of 3');
+        await theReaderShows(tester, 'Page 3 of 4');
         await thePageSwishedTimes(tester, 0);
         await nothingRubbed(tester);
         await iOpenTheDisplaySettings(tester);
@@ -186,7 +186,7 @@ void main() {
         await iCloseTheDisplaySettings(tester);
         await iTurnThePageWithTheRightArrowKey(tester);
         await iDragThePagePxToTheLeft(tester, 'quickly', 600);
-        await theReaderShows(tester, 'Page 3 of 3');
+        await theReaderShows(tester, 'Page 3 of 4');
         await thePageSwishedTimes(tester, 0);
         await nothingRubbed(tester);
         await thePageSoundIsKeptOff(tester);

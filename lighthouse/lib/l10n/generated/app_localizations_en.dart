@@ -887,4 +887,178 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nextEpisode => 'Next';
+
+  @override
+  String get previousPage => 'Previous page';
+
+  @override
+  String get nextPage => 'Next page';
+
+  @override
+  String get searchInBook => 'Search in the book';
+
+  @override
+  String get showShortcuts => 'Keyboard shortcuts (hold ?)';
+
+  @override
+  String chapterMinutesLeft(int minutes) {
+    return '$minutes min left';
+  }
+
+  @override
+  String chapterPagesLeft(int pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages pages left',
+      one: '1 page left',
+      zero: 'last page of the chapter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String percentRead(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get placeInBook => 'Place in the book';
+
+  @override
+  String get coverStart => 'Start reading';
+
+  @override
+  String coverPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String coverChapters(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chapters',
+      one: '1 chapter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String coverReadingHours(int hours) {
+    return 'about $hours h of reading';
+  }
+
+  @override
+  String coverReadingMinutes(int minutes) {
+    return 'about $minutes min of reading';
+  }
+
+  @override
+  String coverTurnHint(String key) {
+    return 'or $key to turn the page';
+  }
+
+  @override
+  String searchFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count in the book',
+      one: '1 in the book',
+      zero: 'Nothing found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String searchFoundMany(int count) {
+    return '$count+ in the book';
+  }
+
+  @override
+  String get searchChoose => 'choose';
+
+  @override
+  String get searchGoTo => 'go to the page';
+
+  @override
+  String get searchClose => 'close';
+
+  @override
+  String get searchBeforeChapters => 'Before the first chapter';
+
+  @override
+  String matchOf(int index, int count) {
+    return '$index of $count';
+  }
+
+  @override
+  String get previousMatch => 'Previous match (Shift+Enter)';
+
+  @override
+  String get nextMatch => 'Next match (Enter)';
+
+  @override
+  String get closeMatches => 'Close the search (Esc)';
+
+  @override
+  String get goToPage => 'Go to page';
+
+  @override
+  String goToPageHint(int count) {
+    return 'A page from 1 to $count, or a percentage (50%)';
+  }
+
+  @override
+  String get goToPageInvalid => 'Not a page of this book';
+
+  @override
+  String get go => 'Go';
+
+  @override
+  String get hintsHide => 'Release ? or press Esc to hide them';
+
+  @override
+  String get hintBack => 'back';
+
+  @override
+  String get hintNext => 'next';
+
+  @override
+  String get keyHome => 'Home';
+
+  @override
+  String get keyEnd => 'End';
+
+  @override
+  String get keyPageUp => 'PgUp';
+
+  @override
+  String get keyPageDown => 'PgDn';
+
+  @override
+  String get keyEsc => 'Esc';
+
+  @override
+  String get keyCtrl => 'Ctrl';
+
+  @override
+  String get keyEnter => 'Enter';
+
+  @override
+  String pageShort(int page) {
+    return 'p. $page';
+  }
+
+  @override
+  String searchQuoted(String query) {
+    return '“$query”';
+  }
 }

@@ -253,4 +253,27 @@ void main() {
     await books.saveHighlights('book-epub', const []);
     expect(store.values, isEmpty);
   });
+
+  test('highlights whose characters moved go back onto their words', () {
+    const book = '#The first chapter of the test novel.';
+    // As the book's own: what of the range is in it.
+    String textOf(TextRange r) => book.substring(
+      r.start.clamp(0, book.length),
+      r.end.clamp(0, book.length),
+    );
+    Highlight on(int start, String text) => Highlight(
+      start: start,
+      end: start + text.length,
+      color: HighlightColor.blue,
+      text: text,
+      created: DateTime.utc(2026),
+    );
+    // Saved before the cover counted: one character too early.
+    final before = [on(4, 'first'), on(1, 'The'), on(30, 'nowhere')];
+    expect(realigned(before, textOf), [
+      on(5, 'first'),
+      on(1, 'The'), // Already on its words.
+      on(30, 'nowhere'), // Not found near: left where it was.
+    ]);
+  });
 }

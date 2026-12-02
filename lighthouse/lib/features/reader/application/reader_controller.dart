@@ -35,6 +35,7 @@ class ReaderSession {
     this.bookmarks = const [],
     this.highlights = const [],
     this.linkedFrom,
+    this.contents = const [],
   });
 
   final BaseItemDto item;
@@ -53,11 +54,19 @@ class ReaderSession {
   /// book), until they go back there.
   final double? linkedFrom;
 
+  /// The book's table of contents (see [BookDocument.contents]): the
+  /// chapters on the ruler, the one the reader is in.
+  final List<TocEntry> contents;
+
   int get pageCount => document.pageCount;
   bool get onLastPage => page == pageCount - 1;
 
   /// Whether a bookmark falls on the page shown.
-  bool get bookmarked => bookmarks.any((f) => document.pageAt(f) == page);
+  bool get bookmarked => isBookmarked(page);
+
+  /// Whether a bookmark falls on page [index].
+  bool isBookmarked(int index) =>
+      bookmarks.any((f) => document.pageAt(f) == index);
 
   ReaderSession copyWith({
     int? page,
@@ -71,6 +80,7 @@ class ReaderSession {
     bookmarks: bookmarks ?? this.bookmarks,
     highlights: highlights ?? this.highlights,
     linkedFrom: linkedFrom == null ? this.linkedFrom : linkedFrom(),
+    contents: contents,
   );
 }
 
@@ -138,9 +148,24 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
     if (document.selectable) {
       try {
         highlights = await _books.highlights(itemId);
+        final moved = realigned(highlights, document.textOf);
+        if (!listEquals(moved, highlights)) {
+          log.info(
+            'reader',
+            'highlights of $itemId moved back onto their words',
+          );
+          highlights = moved;
+          await _books.saveHighlights(itemId, highlights);
+        }
       } on Object catch (e) {
         log.warning('reader', 'highlights not read', e);
       }
+    }
+    var contents = const <TocEntry>[];
+    try {
+      contents = await document.contents();
+    } on Object catch (e) {
+      log.warning('reader', 'contents not read', e);
     }
     if (!ref.mounted) {
       await document.dispose();
@@ -178,6 +203,7 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
       page: start,
       bookmarks: bookmarks,
       highlights: highlights,
+      contents: contents,
     );
   }
 

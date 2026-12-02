@@ -2,10 +2,13 @@
 // come into memory and stay in the browser's IndexedDB (no files there).
 // Run by tool/web_test.sh; see web_playback_test.dart.
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:jellyfin_test_server/jellyfin_test_server.dart';
 import 'package:lighthouse/core/browser.dart';
+import 'package:lighthouse/features/reader/application/reader_controller.dart';
+import 'package:lighthouse/features/reader/data/book_document.dart';
 import 'package:lighthouse/features/reader/data/book_repository.dart';
 import 'package:lighthouse/features/reader/presentation/page_curl/page_curl_painter.dart';
 import 'package:lighthouse/features/reader/presentation/reader_screen.dart';
@@ -52,10 +55,11 @@ void main() {
   testWidgets('an EPUB: laid out in the browser', (tester) async {
     await signInAsANewUser(tester);
     await iReadFrom(tester, Fixtures.testNovel, 'Books');
-    await theReaderShows(tester, 'Page 1 of 3');
+    await theReaderShows(tester, 'Page 1 of 4');
+    await expectTheCoverDrawn(tester);
     await expectThePageCurls(tester);
     await iTurnThePageWithTheRightArrowKey(tester);
-    await theReaderShows(tester, 'Page 2 of 3');
+    await theReaderShows(tester, 'Page 2 of 4');
   });
 
   testWidgets("a book read is kept in the browser's IndexedDB", (tester) async {
@@ -100,4 +104,26 @@ Future<void> expectThePageCurls(WidgetTester tester) async {
   expect(curl, findsOneWidget);
   await finger.up();
   await tester.pump(const Duration(seconds: 1));
+}
+
+/// The first page, the EPUB's cover image, drawn: the browser cannot tell
+/// an encoded image's size before decoding it (ImageDescriptor.width
+/// throws), which once left every image of an EPUB blank there.
+Future<void> expectTheCoverDrawn(WidgetTester tester) async {
+  final reader = tester.widget<ReaderScreen>(find.byType(ReaderScreen));
+  final session = ProviderScope.containerOf(
+    tester.element(find.byType(ReaderScreen)),
+  ).read(readerControllerProvider(reader.itemId)).value!;
+  final page = await session.document.pageImage(
+    0,
+    const Size(100, 150),
+    PageColors.plain,
+  );
+  final pixels = (await page.toByteData())!;
+  page.dispose();
+  var drawn = 0;
+  for (var i = 3; i < pixels.lengthInBytes; i += 4) {
+    if (pixels.getUint8(i) > 0) drawn++;
+  }
+  expect(drawn, greaterThan(0), reason: 'the cover image is drawn');
 }

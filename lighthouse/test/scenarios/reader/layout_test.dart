@@ -12,6 +12,9 @@ import './step/the_reader_shows.dart';
 import './step/there_is_no_page_on_the_left.dart';
 import './step/i_press.dart';
 import './step/there_is_a_page_on_the_left.dart';
+import './step/i_see.dart';
+import './step/i_tap.dart';
+import './step/i_do_not_see.dart';
 import './step/i_swipe_to_the_next_page.dart';
 import './step/i_swipe_back_to_the_previous_page.dart';
 import './step/i_stop_a_moment.dart';
@@ -64,6 +67,30 @@ void main() {
       } finally {
         await afterEach(
           '''A wide window shows two pages, the cover alone''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''Beside the cover, the book's card; Start reading turns the page''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Beside the cover, the book's card; Start reading turns the page''');
+        await bddSetUp(tester);
+        await theWindowIsBy(tester, 1600, 1000);
+        await iRead(tester, 'book-epub');
+        await iSee(tester, 'Start reading');
+        await iTap(tester, 'Start reading');
+        await theReaderShows(tester, 'Pages 2–3 of 4');
+        await iDoNotSee(tester, 'Start reading');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Beside the cover, the book's card; Start reading turns the page''',
           success,
         );
       }

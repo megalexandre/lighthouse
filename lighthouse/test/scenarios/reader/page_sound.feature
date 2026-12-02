@@ -16,7 +16,7 @@ Feature: Page sound
     When I read {'book-epub'}
     And I turn the page with the right arrow key
     And I drag the page {'quickly'} {600} px to the left
-    Then the reader shows {'Page 3 of 3'}
+    Then the reader shows {'Page 3 of 4'}
     And the page swished {0} times
     And nothing rubbed
     When I open the display settings
@@ -65,7 +65,7 @@ Feature: Page sound
     And I close the display settings
     And I turn the page with the right arrow key
     And I drag the page {'quickly'} {600} px to the left
-    Then the reader shows {'Page 3 of 3'}
+    Then the reader shows {'Page 3 of 4'}
     And the page swished {0} times
     And nothing rubbed
     And the page sound is kept off

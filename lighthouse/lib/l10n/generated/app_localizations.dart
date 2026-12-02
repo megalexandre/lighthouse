@@ -1580,6 +1580,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next'**
   String get nextEpisode;
+
+  /// Reader: the ruler's button to the previous page.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get previousPage;
+
+  /// Reader: the ruler's button to the next page.
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get nextPage;
+
+  /// Reader: the search button's tooltip, and the search field's label.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in the book'**
+  String get searchInBook;
+
+  /// Reader: the button that shows each control's key.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard shortcuts (hold ?)'**
+  String get showShortcuts;
+
+  /// Reader: under the ruler, the time left in the chapter.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min left'**
+  String chapterMinutesLeft(int minutes);
+
+  /// Reader: under the ruler, the pages left in the chapter (a PDF).
+  ///
+  /// In en, this message translates to:
+  /// **'{pages, plural, =0{last page of the chapter} =1{1 page left} other{{pages} pages left}}'**
+  String chapterPagesLeft(int pages);
+
+  /// Reader: under the ruler, how far into the book.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String percentRead(int percent);
+
+  /// Reader: the screen-reader label of the chapter ruler.
+  ///
+  /// In en, this message translates to:
+  /// **'Place in the book'**
+  String get placeInBook;
+
+  /// Reader: the cover card's button that turns to the first page.
+  ///
+  /// In en, this message translates to:
+  /// **'Start reading'**
+  String get coverStart;
+
+  /// Reader: the cover card, the book's length.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}}'**
+  String coverPages(int count);
+
+  /// Reader: the cover card, how many chapters.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 chapter} other{{count} chapters}}'**
+  String coverChapters(int count);
+
+  /// Reader: the cover card, the time the book takes to read.
+  ///
+  /// In en, this message translates to:
+  /// **'about {hours} h of reading'**
+  String coverReadingHours(int hours);
+
+  /// Reader: the cover card, the time a short book takes to read.
+  ///
+  /// In en, this message translates to:
+  /// **'about {minutes} min of reading'**
+  String coverReadingMinutes(int minutes);
+
+  /// Reader: the cover card, under its buttons; key is an arrow key.
+  ///
+  /// In en, this message translates to:
+  /// **'or {key} to turn the page'**
+  String coverTurnHint(String key);
+
+  /// Reader search: how many places were found.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing found} =1{1 in the book} other{{count} in the book}}'**
+  String searchFound(int count);
+
+  /// Reader search: more places than the list keeps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}+ in the book'**
+  String searchFoundMany(int count);
+
+  /// Reader search: the hint next to the up and down keys.
+  ///
+  /// In en, this message translates to:
+  /// **'choose'**
+  String get searchChoose;
+
+  /// Reader search: the hint next to the Enter key.
+  ///
+  /// In en, this message translates to:
+  /// **'go to the page'**
+  String get searchGoTo;
+
+  /// Reader search: the hint next to the Esc key.
+  ///
+  /// In en, this message translates to:
+  /// **'close'**
+  String get searchClose;
+
+  /// Reader search: the group of places before the first chapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Before the first chapter'**
+  String get searchBeforeChapters;
+
+  /// Reader: which search match is shown, of how many.
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {count}'**
+  String matchOf(int index, int count);
+
+  /// Reader: the match navigator's button.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous match (Shift+Enter)'**
+  String get previousMatch;
+
+  /// Reader: the match navigator's button.
+  ///
+  /// In en, this message translates to:
+  /// **'Next match (Enter)'**
+  String get nextMatch;
+
+  /// Reader: the match navigator's close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the search (Esc)'**
+  String get closeMatches;
+
+  /// Reader: the dialog (key G) and the shortcut hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to page'**
+  String get goToPage;
+
+  /// Reader: help under the go-to-page field.
+  ///
+  /// In en, this message translates to:
+  /// **'A page from 1 to {count}, or a percentage (50%)'**
+  String goToPageHint(int count);
+
+  /// Reader: the go-to-page field's error.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a page of this book'**
+  String get goToPageInvalid;
+
+  /// Reader: the go-to-page dialog's button.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get go;
+
+  /// Reader: shown while the shortcut hints are on.
+  ///
+  /// In en, this message translates to:
+  /// **'Release ? or press Esc to hide them'**
+  String get hintsHide;
+
+  /// Reader shortcut hints: the left edge turns back.
+  ///
+  /// In en, this message translates to:
+  /// **'back'**
+  String get hintBack;
+
+  /// Reader shortcut hints: the right edge turns on.
+  ///
+  /// In en, this message translates to:
+  /// **'next'**
+  String get hintNext;
+
+  /// A key's name, as on the keyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get keyHome;
+
+  /// A key's name, as on the keyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get keyEnd;
+
+  /// A key's name, as on the keyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'PgUp'**
+  String get keyPageUp;
+
+  /// A key's name, as on the keyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'PgDn'**
+  String get keyPageDown;
+
+  /// A key's name, as on the keyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Esc'**
+  String get keyEsc;
+
+  /// A key's name, as on the keyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl'**
+  String get keyCtrl;
+
+  /// The Enter key, on a key hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter'**
+  String get keyEnter;
+
+  /// A page number in a short list (search results).
+  ///
+  /// In en, this message translates to:
+  /// **'p. {page}'**
+  String pageShort(int page);
+
+  /// What was searched for, in quotes, over the pages while its matches are walked through.
+  ///
+  /// In en, this message translates to:
+  /// **'“{query}”'**
+  String searchQuoted(String query);
 }
 
 class _AppLocalizationsDelegate

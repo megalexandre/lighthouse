@@ -1,192 +1,982 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/touch.dart';
 import '../../../l10n/l10n.dart';
+import '../application/chapters.dart';
 import '../application/reader_controller.dart';
 import 'reader_screen.dart';
 
-/// The bars over the page: back, title, contents, bookmark, display
-/// settings and full screen above; the page slider below.
+/// Draws page [page] about [size] (logical pixels): the ruler's preview.
+typedef PageThumbnail = Future<ui.Image> Function(int page, Size size);
+
+/// The controls over the book, as floating islands over the desk: the
+/// title (back, the book, the chapter) at the top left, the tools at the
+/// top right, and the chapter ruler at the bottom. On touch, or in a
+/// narrow window, the top two are one island across the width.
 class ReaderChrome extends StatelessWidget {
   const ReaderChrome({
     super.key,
     required this.session,
+    required this.chapters,
     this.shown,
     required this.onBack,
     required this.onSeek,
+    required this.onPrevious,
+    required this.onNext,
     required this.onContents,
     required this.onBookmark,
     required this.onDisplay,
+    this.onSearch,
     required this.fullScreen,
     required this.onFullScreen,
+    this.onShortcuts,
+    this.hints = false,
+    this.matches = const [],
+    this.thumbnail,
+    this.onBusy,
   });
 
   final ReaderSession session;
+
+  /// The book cut at its contents' top level (see [chaptersOf]).
+  final List<Chapter> chapters;
 
   /// The first and last pages shown, when two are side by side.
   final (int, int)? shown;
   final VoidCallback onBack;
   final ValueChanged<int> onSeek;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
   final VoidCallback onContents;
   final VoidCallback onBookmark;
   final VoidCallback onDisplay;
+
+  /// Null for a book without words to search (a comic).
+  final VoidCallback? onSearch;
   final bool fullScreen;
   final VoidCallback onFullScreen;
 
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      _TopBar(
-        session: session,
-        onBack: onBack,
-        onContents: onContents,
-        onBookmark: onBookmark,
-        onDisplay: onDisplay,
-        fullScreen: fullScreen,
-        onFullScreen: onFullScreen,
-      ),
-      const Spacer(),
-      _BottomBar(session: session, shown: shown, onSeek: onSeek),
-    ],
-  );
-}
+  /// Shows the keys of the controls; null on touch (no keys to show).
+  final VoidCallback? onShortcuts;
 
-/// Back, the book's title, contents, bookmark, display settings and full
-/// screen.
-class _TopBar extends StatelessWidget {
-  const _TopBar({
-    required this.session,
-    required this.onBack,
-    required this.onContents,
-    required this.onBookmark,
-    required this.onDisplay,
-    required this.fullScreen,
-    required this.onFullScreen,
-  });
+  /// Whether each control shows its key under it (`?` held).
+  final bool hints;
 
-  final ReaderSession session;
-  final VoidCallback onBack;
-  final VoidCallback onContents;
-  final VoidCallback onBookmark;
-  final VoidCallback onDisplay;
-  final bool fullScreen;
-  final VoidCallback onFullScreen;
+  /// Where the search's matches are (fractions of the book): ticks on the
+  /// ruler.
+  final List<double> matches;
+  final PageThumbnail? thumbnail;
+
+  /// Told true while the pointer is over an island or drags the ruler, and
+  /// false after: the islands do not fade out under it.
+  final ValueChanged<bool>? onBusy;
+
+  int get _last => shown?.$2 ?? session.page;
+
+  /// How far the reader has got: the end of the last page shown.
+  double get read {
+    final count = session.pageCount;
+    if (count == 0 || _last + 1 >= count) return 1;
+    return session.document.fractionOf(_last + 1);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final ink = context.tokens.osdInk;
-    return Material(
-      color: context.tokens.osdSurface,
-      child: SafeArea(
-        bottom: false,
-        child: Row(
+    final compact =
+        isTouch(context) || MediaQuery.sizeOf(context).width < _wideEnough;
+    final fraction = session.pageCount == 0
+        ? 0.0
+        : session.document.fractionOf(session.page);
+    final current = chapterAt(chapters, fraction);
+    final title = _TitleIsland(
+      session: session,
+      chapter: chapters[current].title,
+      onBack: onBack,
+      hints: hints,
+    );
+    final tools = _Tools(
+      session: session,
+      onSearch: onSearch,
+      onContents: onContents,
+      onBookmark: onBookmark,
+      onDisplay: onDisplay,
+      fullScreen: fullScreen,
+      onFullScreen: onFullScreen,
+      onShortcuts: onShortcuts,
+      hints: hints,
+    );
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(_gap),
+        child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            IconButton(
-              key: ReaderScreen.backButton,
-              color: ink,
-              tooltip: context.l10n.back,
-              icon: const Icon(Icons.arrow_back),
-              onPressed: onBack,
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: compact
+                  ? _busy(
+                      ReaderIsland(
+                        child: Row(
+                          children: [
+                            Expanded(child: title),
+                            tools,
+                          ],
+                        ),
+                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Flexible(child: _busy(ReaderIsland(child: title))),
+                        const SizedBox(width: 48),
+                        _busy(ReaderIsland(child: tools)),
+                      ],
+                    ),
             ),
-            Expanded(
-              child: Text(
-                session.item.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(color: ink),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: compact ? double.infinity : _rulerWidth,
+                  ),
+                  child: _busy(
+                    ReaderIsland(
+                      padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+                      child: _RulerIsland(
+                        session: session,
+                        chapters: chapters,
+                        current: current,
+                        shown: shown,
+                        read: read,
+                        onSeek: onSeek,
+                        onPrevious: onPrevious,
+                        onNext: onNext,
+                        matches: matches,
+                        thumbnail: thumbnail,
+                        onBusy: onBusy,
+                        hints: hints,
+                      ),
+                    ),
+                  ),
+                ),
               ),
-            ),
-            IconButton(
-              key: ReaderScreen.contentsButton,
-              color: ink,
-              tooltip: context.l10n.contentsAndBookmarks,
-              icon: const Icon(Icons.toc),
-              onPressed: onContents,
-            ),
-            IconButton(
-              key: ReaderScreen.bookmarkButton,
-              color: ink,
-              tooltip: session.bookmarked
-                  ? context.l10n.removeBookmark
-                  : context.l10n.bookmarkPage,
-              isSelected: session.bookmarked,
-              icon: const Icon(Icons.bookmark_border),
-              selectedIcon: const Icon(Icons.bookmark),
-              onPressed: onBookmark,
-            ),
-            IconButton(
-              key: ReaderScreen.displayButton,
-              color: ink,
-              tooltip: context.l10n.display,
-              icon: const Icon(Icons.text_format),
-              onPressed: onDisplay,
-            ),
-            IconButton(
-              key: ReaderScreen.fullScreenButton,
-              color: ink,
-              tooltip: fullScreen
-                  ? context.l10n.exitFullScreen
-                  : context.l10n.fullScreen,
-              icon: Icon(fullScreen ? Icons.fullscreen_exit : Icons.fullscreen),
-              onPressed: onFullScreen,
             ),
           ],
         ),
       ),
     );
   }
+
+  Widget _busy(Widget island) => onBusy == null
+      ? island
+      : MouseRegion(
+          onEnter: (_) => onBusy!(true),
+          onExit: (_) => onBusy!(false),
+          child: island,
+        );
+
+  /// Below this width the top islands become one bar.
+  static const _wideEnough = 640.0;
+
+  /// The widest the ruler gets: past it a chapter is hard to aim at.
+  static const _rulerWidth = 760.0;
+
+  /// Between the islands and the window's edges.
+  static const _gap = 12.0;
 }
 
-/// The page slider (a book of more than one page) and "Page n of m".
-class _BottomBar extends StatelessWidget {
-  const _BottomBar({
-    required this.session,
-    required this.shown,
-    required this.onSeek,
+/// A rounded, dark island of controls, whatever the reading theme: like
+/// the video player's, it must read over any page.
+class ReaderIsland extends StatelessWidget {
+  const ReaderIsland({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(4),
   });
 
-  final ReaderSession session;
-  final (int, int)? shown;
-  final ValueChanged<int> onSeek;
+  final Widget child;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
-    final count = session.pageCount;
-    return Material(
-      color: context.tokens.osdSurface,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: count > 1
-                    ? Slider(
-                        key: ReaderScreen.slider,
-                        max: (count - 1).toDouble(),
-                        divisions: count - 1,
-                        value: session.page.toDouble(),
-                        label: '${session.page + 1}',
-                        onChanged: (v) => onSeek(v.round()),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              Text(
-                switch (shown) {
-                  (final first, final last) when first != last =>
-                    context.l10n.pagesOf(first + 1, last + 1, count),
-                  _ => context.l10n.pageOf(session.page + 1, count),
-                },
-                key: ReaderScreen.pageText,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: context.tokens.osdInkMuted),
-              ),
-            ],
+    final tokens = context.tokens;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tokens.osdSurface,
+        borderRadius: BorderRadius.circular(tokens.radiusLg),
+        boxShadow: tokens.shadowMenu,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: IconTheme.merge(
+          data: IconThemeData(color: tokens.osdInk),
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: tokens.osdInk),
+            child: Padding(padding: padding, child: child),
           ),
         ),
       ),
     );
   }
+}
+
+/// A key, as printed on it: what the shortcut hints and the search's
+/// footer show.
+class KeyCap extends StatelessWidget {
+  const KeyCap(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 22),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: tokens.osdAccent,
+        borderRadius: BorderRadius.circular(tokens.radiusSm),
+      ),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: tokens.osdAccentInk, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+/// [child] with [keys] under it (or [above] it) while [shown]: one hint of
+/// the shortcut layer. Drawn outside [child]'s box, so nothing moves.
+class _Hinted extends StatelessWidget {
+  const _Hinted({
+    required this.shown,
+    required this.keys,
+    required this.child,
+    this.above = false,
+  });
+
+  final bool shown;
+  final String keys;
+  final Widget child;
+  final bool above;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!shown) return child;
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        child,
+        Positioned(
+          top: above ? -26 : null,
+          bottom: above ? null : -26,
+          child: IgnorePointer(child: KeyCap(keys)),
+        ),
+      ],
+    );
+  }
+}
+
+/// Back, the book's title and, under it, the chapter the reader is in.
+class _TitleIsland extends StatelessWidget {
+  const _TitleIsland({
+    required this.session,
+    required this.chapter,
+    required this.onBack,
+    required this.hints,
+  });
+
+  final ReaderSession session;
+  final String? chapter;
+  final VoidCallback onBack;
+  final bool hints;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final text = Theme.of(context).textTheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _Hinted(
+          shown: hints,
+          keys: context.l10n.keyEsc,
+          child: IconButton(
+            key: ReaderScreen.backButton,
+            color: tokens.osdInk,
+            tooltip: context.l10n.back,
+            icon: const Icon(Icons.arrow_back),
+            onPressed: onBack,
+          ),
+        ),
+        Flexible(
+          child: Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  session.item.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleSmall?.copyWith(color: tokens.osdInk),
+                ),
+                if (chapter case final chapter?)
+                  Text(
+                    chapter,
+                    key: ReaderScreen.chapterText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodySmall?.copyWith(color: tokens.osdInkMuted),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Search, contents, bookmark, display, full screen and the keys.
+class _Tools extends StatelessWidget {
+  const _Tools({
+    required this.session,
+    required this.onSearch,
+    required this.onContents,
+    required this.onBookmark,
+    required this.onDisplay,
+    required this.fullScreen,
+    required this.onFullScreen,
+    required this.onShortcuts,
+    required this.hints,
+  });
+
+  final ReaderSession session;
+  final VoidCallback? onSearch;
+  final VoidCallback onContents;
+  final VoidCallback onBookmark;
+  final VoidCallback onDisplay;
+  final bool fullScreen;
+  final VoidCallback onFullScreen;
+  final VoidCallback? onShortcuts;
+  final bool hints;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final l10n = context.l10n;
+    Widget button({
+      required Key key,
+      required String keys,
+      required String tooltip,
+      required IconData icon,
+      required VoidCallback onPressed,
+      bool selected = false,
+      IconData? selectedIcon,
+    }) => _Hinted(
+      shown: hints,
+      keys: keys,
+      child: IconButton(
+        key: key,
+        color: tokens.osdInk,
+        tooltip: tooltip,
+        isSelected: selected,
+        icon: Icon(icon),
+        selectedIcon: selectedIcon == null
+            ? null
+            : Icon(selectedIcon, color: tokens.accent2),
+        onPressed: onPressed,
+      ),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (onSearch case final onSearch?)
+          button(
+            key: ReaderScreen.searchButton,
+            // Ctrl+F too, but a hint is as narrow as its button.
+            keys: '/',
+            tooltip: l10n.searchInBook,
+            icon: Icons.search,
+            onPressed: onSearch,
+          ),
+        button(
+          key: ReaderScreen.contentsButton,
+          keys: 'T',
+          tooltip: l10n.contentsAndBookmarks,
+          icon: Icons.toc,
+          onPressed: onContents,
+        ),
+        button(
+          key: ReaderScreen.bookmarkButton,
+          keys: 'B',
+          tooltip: session.bookmarked ? l10n.removeBookmark : l10n.bookmarkPage,
+          icon: Icons.bookmark_border,
+          selected: session.bookmarked,
+          selectedIcon: Icons.bookmark,
+          onPressed: onBookmark,
+        ),
+        button(
+          key: ReaderScreen.displayButton,
+          keys: 'A',
+          tooltip: l10n.display,
+          icon: Icons.text_format,
+          onPressed: onDisplay,
+        ),
+        button(
+          key: ReaderScreen.fullScreenButton,
+          keys: 'F',
+          tooltip: fullScreen ? l10n.exitFullScreen : l10n.fullScreen,
+          icon: fullScreen ? Icons.fullscreen_exit : Icons.fullscreen,
+          onPressed: onFullScreen,
+        ),
+        if (onShortcuts case final onShortcuts?) ...[
+          Container(
+            width: 1,
+            height: 24,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            color: tokens.osdTrack,
+          ),
+          button(
+            key: ReaderScreen.shortcutsButton,
+            keys: '?',
+            tooltip: l10n.showShortcuts,
+            icon: Icons.keyboard_outlined,
+            selected: hints,
+            selectedIcon: Icons.keyboard,
+            onPressed: onShortcuts,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// ‹ and › around the chapter ruler; under it, the chapter and the time
+/// (or the pages) left in it, and the page and how much is read.
+class _RulerIsland extends StatelessWidget {
+  const _RulerIsland({
+    required this.session,
+    required this.chapters,
+    required this.current,
+    required this.shown,
+    required this.read,
+    required this.onSeek,
+    required this.onPrevious,
+    required this.onNext,
+    required this.matches,
+    required this.thumbnail,
+    required this.onBusy,
+    required this.hints,
+  });
+
+  final ReaderSession session;
+  final List<Chapter> chapters;
+  final int current;
+  final (int, int)? shown;
+  final double read;
+  final ValueChanged<int> onSeek;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
+  final List<double> matches;
+  final PageThumbnail? thumbnail;
+  final ValueChanged<bool>? onBusy;
+  final bool hints;
+
+  /// The chapter's title, and what is left of it: minutes for a book of
+  /// text, pages for one of pictures; nothing for a book of pictures
+  /// without chapters.
+  String _whereText(BuildContext context) {
+    final l10n = context.l10n;
+    final chapter = chapters[current];
+    final document = session.document;
+    final last = shown?.$2 ?? session.page;
+    final String? left;
+    if (document.textLength > 0) {
+      final chars = (chapter.end - read) * document.textLength;
+      left = l10n.chapterMinutesLeft(minutesToRead(chars.round()));
+    } else if (chapters.length > 1) {
+      final end = chapter.end >= 1
+          ? session.pageCount
+          : document.pageAt(chapter.end);
+      left = l10n.chapterPagesLeft(math.max(0, end - last - 1));
+    } else {
+      left = null;
+    }
+    return [?chapter.title, ?left].join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final l10n = context.l10n;
+    final count = session.pageCount;
+    final small = Theme.of(context).textTheme.bodySmall;
+    final muted = small?.copyWith(color: tokens.osdInkMuted);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            _Hinted(
+              shown: hints,
+              above: true,
+              keys: '←',
+              child: IconButton(
+                key: ReaderScreen.previousButton,
+                color: tokens.osdInk,
+                tooltip: l10n.previousPage,
+                icon: const Icon(Icons.chevron_left),
+                onPressed: session.page > 0 ? onPrevious : null,
+              ),
+            ),
+            Expanded(
+              child: count > 1
+                  ? _Hinted(
+                      shown: hints,
+                      above: true,
+                      keys: 'G',
+                      child: _Ruler(
+                        session: session,
+                        chapters: chapters,
+                        current: current,
+                        read: read,
+                        matches: matches,
+                        onSeek: onSeek,
+                        thumbnail: thumbnail,
+                        onBusy: onBusy,
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            _Hinted(
+              shown: hints,
+              above: true,
+              keys: '→',
+              child: IconButton(
+                key: ReaderScreen.nextButton,
+                color: tokens.osdInk,
+                tooltip: l10n.nextPage,
+                icon: const Icon(Icons.chevron_right),
+                onPressed: session.page < count - 1 ? onNext : null,
+              ),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _whereText(context),
+                  key: ReaderScreen.chapterLeftText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: muted,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                switch (shown) {
+                  (final first, final last) when first != last => l10n.pagesOf(
+                    first + 1,
+                    last + 1,
+                    count,
+                  ),
+                  _ => l10n.pageOf(session.page + 1, count),
+                },
+                key: ReaderScreen.pageText,
+                style: small?.copyWith(color: tokens.osdInk),
+              ),
+              Text(' · ', style: muted),
+              Text(
+                l10n.percentRead((read * 100).round()),
+                key: ReaderScreen.percentText,
+                style: muted,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The book as a line of chapters, each as wide as it is long: read ones
+/// filled, the current one up to the page, thicker. A tap goes to a page;
+/// a drag or the mouse over it shows the page there first.
+class _Ruler extends StatefulWidget {
+  const _Ruler({
+    required this.session,
+    required this.chapters,
+    required this.current,
+    required this.read,
+    required this.matches,
+    required this.onSeek,
+    required this.thumbnail,
+    required this.onBusy,
+  });
+
+  final ReaderSession session;
+  final List<Chapter> chapters;
+  final int current;
+  final double read;
+  final List<double> matches;
+  final ValueChanged<int> onSeek;
+  final PageThumbnail? thumbnail;
+  final ValueChanged<bool>? onBusy;
+
+  @override
+  State<_Ruler> createState() => _RulerState();
+}
+
+class _RulerState extends State<_Ruler> {
+  /// Where the preview is, from 0 to 1, while the mouse is over the ruler
+  /// or a drag is on it.
+  double? _at;
+  bool _dragging = false;
+
+  /// The thumbnails drawn so far, by page: going back and forth over the
+  /// ruler draws each once.
+  final _thumbs = <int, ui.Image>{};
+  int? _asked;
+  Timer? _wait;
+
+  /// The pointer rests this long on a page before it is drawn: a fast
+  /// sweep over a long book draws nothing on the way.
+  static const _thumbDelay = Duration(milliseconds: 60);
+  static const _thumbWidth = 96.0;
+  static const _maxThumbs = 24;
+
+  static const _height = 28.0;
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    for (final image in _thumbs.values) {
+      image.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(_Ruler old) {
+    super.didUpdateWidget(old);
+    // New pages (an EPUB laid out again): the pictures are of old ones.
+    if (old.session.document.layoutVersion !=
+        widget.session.document.layoutVersion) {
+      for (final image in _thumbs.values) {
+        image.dispose();
+      }
+      _thumbs.clear();
+    }
+  }
+
+  int get _count => widget.session.pageCount;
+
+  /// The page at [x] along the ruler (0 to 1).
+  int _pageAt(double x) {
+    final document = widget.session.document;
+    // A book of pages: each page an equal stretch of the ruler.
+    if (!document.reflowable) return (x * _count).floor().clamp(0, _count - 1);
+    return document.pageAt(x.clamp(0.0, 1.0));
+  }
+
+  Size _thumbSize(int page) {
+    final aspect = widget.session.document
+        .pageAspectRatio(page)
+        .clamp(0.4, 1.6);
+    return Size(_thumbWidth, _thumbWidth / aspect);
+  }
+
+  void _point(double dx, double width) {
+    if (width <= 0) return;
+    final at = (dx / width).clamp(0.0, 1.0);
+    setState(() => _at = at);
+    final page = _pageAt(at);
+    final thumbnail = widget.thumbnail;
+    if (thumbnail == null || _thumbs.containsKey(page) || page == _asked) {
+      return;
+    }
+    _wait?.cancel();
+    _wait = Timer(_thumbDelay, () {
+      _asked = page;
+      unawaited(
+        thumbnail(page, _thumbSize(page)).then((image) {
+          if (!mounted) return image.dispose();
+          if (_thumbs.length >= _maxThumbs) {
+            _thumbs.remove(_thumbs.keys.first)?.dispose();
+          }
+          setState(() => _thumbs[page] = image);
+        }, onError: (Object _) {}),
+      );
+    });
+  }
+
+  void _leave() {
+    _wait?.cancel();
+    setState(() => _at = null);
+  }
+
+  void _endDrag() {
+    final at = _at;
+    _dragging = false;
+    widget.onBusy?.call(false);
+    _leave();
+    if (at != null) widget.onSeek(_pageAt(at));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final session = widget.session;
+    final document = session.document;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final at = _at;
+        final page = at == null ? null : _pageAt(at);
+        return MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onHover: (e) {
+            if (!_dragging) _point(e.localPosition.dx, width);
+          },
+          onExit: (_) {
+            if (!_dragging) _leave();
+          },
+          child: GestureDetector(
+            key: ReaderScreen.slider,
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (d) => widget.onSeek(_pageAt(d.localPosition.dx / width)),
+            onHorizontalDragStart: (d) {
+              _dragging = true;
+              widget.onBusy?.call(true);
+              _point(d.localPosition.dx, width);
+            },
+            onHorizontalDragUpdate: (d) => _point(d.localPosition.dx, width),
+            onHorizontalDragEnd: (_) => _endDrag(),
+            onHorizontalDragCancel: () {
+              _dragging = false;
+              widget.onBusy?.call(false);
+              _leave();
+            },
+            child: Semantics(
+              slider: true,
+              label: context.l10n.placeInBook,
+              value: context.l10n.percentRead((widget.read * 100).round()),
+              child: SizedBox(
+                height: _height,
+                width: width,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _RulerPainter(
+                          chapters: widget.chapters,
+                          current: widget.current,
+                          read: widget.read,
+                          at: at,
+                          matches: widget.matches,
+                          bookmarks: session.bookmarks,
+                          track: tokens.osdTrack,
+                          fill: tokens.osdAccent,
+                          ink: tokens.osdInk,
+                          mark: tokens.accent2,
+                        ),
+                      ),
+                    ),
+                    if (at != null && page != null)
+                      Positioned(
+                        bottom: _height + 12,
+                        left: (at * width - _previewWidth / 2).clamp(
+                          -40.0,
+                          math.max(-40.0, width - _previewWidth + 40),
+                        ),
+                        width: _previewWidth,
+                        child: IgnorePointer(
+                          child: _Preview(
+                            thumb: _thumbs[page],
+                            thumbSize: _thumbSize(page),
+                            chapter: widget
+                                .chapters[chapterAt(
+                                  widget.chapters,
+                                  document.reflowable
+                                      ? at
+                                      : document.fractionOf(page),
+                                )]
+                                .title,
+                            page: context.l10n.pageOf(page + 1, _count),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  static const _previewWidth = 132.0;
+}
+
+/// The page under the pointer on the ruler: its picture, chapter and
+/// number.
+class _Preview extends StatelessWidget {
+  const _Preview({
+    required this.thumb,
+    required this.thumbSize,
+    required this.chapter,
+    required this.page,
+  });
+
+  final ui.Image? thumb;
+  final Size thumbSize;
+  final String? chapter;
+  final String page;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final text = Theme.of(context).textTheme;
+    return ReaderIsland(
+      key: ReaderScreen.rulerPreview,
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: SizedBox.fromSize(
+              size: thumbSize,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(tokens.radiusSm),
+                child: thumb == null
+                    ? ColoredBox(color: tokens.osdTrack)
+                    : RawImage(image: thumb, fit: BoxFit.cover),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          if (chapter case final chapter?)
+            Text(
+              chapter,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: text.labelMedium?.copyWith(color: tokens.osdInk),
+            ),
+          Text(
+            page,
+            style: text.labelSmall?.copyWith(color: tokens.osdInkMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RulerPainter extends CustomPainter {
+  _RulerPainter({
+    required this.chapters,
+    required this.current,
+    required this.read,
+    required this.at,
+    required this.matches,
+    required this.bookmarks,
+    required this.track,
+    required this.fill,
+    required this.ink,
+    required this.mark,
+  });
+
+  final List<Chapter> chapters;
+  final int current;
+  final double read;
+  final double? at;
+  final List<double> matches;
+  final List<double> bookmarks;
+  final Color track;
+  final Color fill;
+  final Color ink;
+  final Color mark;
+
+  /// Between two chapters, when they are wide enough to spare it.
+  static const _gap = 3.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final middle = size.height / 2;
+    final paint = Paint();
+    for (var i = 0; i < chapters.length; i++) {
+      final chapter = chapters[i];
+      var left = chapter.start * size.width;
+      var right = chapter.end * size.width;
+      if (right - left > _gap * 3) {
+        if (i > 0) left += _gap / 2;
+        if (i < chapters.length - 1) right -= _gap / 2;
+      }
+      final thick = i == current ? 6.0 : 4.0;
+      RRect bar(double to) => RRect.fromLTRBR(
+        left,
+        middle - thick / 2,
+        to,
+        middle + thick / 2,
+        Radius.circular(thick / 2),
+      );
+      canvas.drawRRect(bar(right), paint..color = track);
+      final filled = math.min(right, read * size.width);
+      if (filled > left) canvas.drawRRect(bar(filled), paint..color = fill);
+    }
+    paint
+      ..color = mark
+      ..strokeWidth = 2;
+    for (final m in matches) {
+      final x = m * size.width;
+      canvas.drawLine(Offset(x, middle - 11), Offset(x, middle - 5), paint);
+    }
+    paint.color = ink.withValues(alpha: 0.7);
+    for (final b in bookmarks) {
+      final x = b * size.width;
+      canvas.drawLine(Offset(x, middle + 5), Offset(x, middle + 11), paint);
+    }
+    if (at case final at?) {
+      final x = at * size.width;
+      canvas.drawLine(
+        Offset(x, middle - 9),
+        Offset(x, middle + 9),
+        paint..color = ink,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RulerPainter old) =>
+      old.read != read ||
+      old.at != at ||
+      old.current != current ||
+      old.chapters != chapters ||
+      old.matches != matches ||
+      old.bookmarks != bookmarks ||
+      old.track != track ||
+      old.fill != fill;
 }

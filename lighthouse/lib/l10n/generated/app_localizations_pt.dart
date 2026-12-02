@@ -888,6 +888,180 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get nextEpisode => 'Próximo';
+
+  @override
+  String get previousPage => 'Página anterior';
+
+  @override
+  String get nextPage => 'Próxima página';
+
+  @override
+  String get searchInBook => 'Pesquisar no livro';
+
+  @override
+  String get showShortcuts => 'Atalhos do teclado (segure ?)';
+
+  @override
+  String chapterMinutesLeft(int minutes) {
+    return 'faltam $minutes min';
+  }
+
+  @override
+  String chapterPagesLeft(int pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: 'faltam $pages páginas',
+      one: 'falta 1 página',
+      zero: 'última página do capítulo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String percentRead(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get placeInBook => 'Posição no livro';
+
+  @override
+  String get coverStart => 'Começar a ler';
+
+  @override
+  String coverPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas',
+      one: '1 página',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String coverChapters(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count capítulos',
+      one: '1 capítulo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String coverReadingHours(int hours) {
+    return 'cerca de $hours h de leitura';
+  }
+
+  @override
+  String coverReadingMinutes(int minutes) {
+    return 'cerca de $minutes min de leitura';
+  }
+
+  @override
+  String coverTurnHint(String key) {
+    return 'ou $key para virar a página';
+  }
+
+  @override
+  String searchFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count no livro',
+      one: '1 no livro',
+      zero: 'Nada encontrado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String searchFoundMany(int count) {
+    return '$count+ no livro';
+  }
+
+  @override
+  String get searchChoose => 'escolher';
+
+  @override
+  String get searchGoTo => 'ir para a página';
+
+  @override
+  String get searchClose => 'fechar';
+
+  @override
+  String get searchBeforeChapters => 'Antes do primeiro capítulo';
+
+  @override
+  String matchOf(int index, int count) {
+    return '$index de $count';
+  }
+
+  @override
+  String get previousMatch => 'Ocorrência anterior (Shift+Enter)';
+
+  @override
+  String get nextMatch => 'Próxima ocorrência (Enter)';
+
+  @override
+  String get closeMatches => 'Fechar a pesquisa (Esc)';
+
+  @override
+  String get goToPage => 'Ir para a página';
+
+  @override
+  String goToPageHint(int count) {
+    return 'Uma página de 1 a $count, ou uma porcentagem (50%)';
+  }
+
+  @override
+  String get goToPageInvalid => 'Não é uma página deste livro';
+
+  @override
+  String get go => 'Ir';
+
+  @override
+  String get hintsHide => 'Solte ? ou aperte Esc para esconder';
+
+  @override
+  String get hintBack => 'voltar';
+
+  @override
+  String get hintNext => 'avançar';
+
+  @override
+  String get keyHome => 'Home';
+
+  @override
+  String get keyEnd => 'End';
+
+  @override
+  String get keyPageUp => 'PgUp';
+
+  @override
+  String get keyPageDown => 'PgDn';
+
+  @override
+  String get keyEsc => 'Esc';
+
+  @override
+  String get keyCtrl => 'Ctrl';
+
+  @override
+  String get keyEnter => 'Enter';
+
+  @override
+  String pageShort(int page) {
+    return 'p. $page';
+  }
+
+  @override
+  String searchQuoted(String query) {
+    return '“$query”';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

@@ -5,7 +5,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/log.dart';
 import '../book_document.dart';
+import '../image_size.dart';
+import '../search.dart';
 import 'epub_book.dart';
 import 'epub_layout.dart';
 
@@ -188,6 +191,58 @@ class EpubBookDocument implements BookDocument {
       book.length == 0 ? 0 : (offset / book.length).clamp(0.0, 1.0);
 
   @override
+  int get textLength => book.length;
+
+  @override
+  bool get searchable => true;
+
+  /// Each paragraph's text, where it starts in the book, and the same
+  /// folded for search; gathered on the first search.
+  late final List<(int, String, String)> _searchable = () {
+    final blocks = <(int, String, String)>[];
+    var start = 0;
+    for (final chapter in book.chapters) {
+      for (final block in chapter.blocks) {
+        if (block is TextBlock) {
+          blocks.add((start, block.text, foldForSearch(block.text)));
+        }
+        start += block.length;
+      }
+    }
+    return blocks;
+  }();
+
+  @override
+  Future<List<SearchHit>> search(String query) async {
+    final folded = searchQuery(query);
+    final hits = <SearchHit>[];
+    if (folded.isEmpty) return hits;
+    for (final (start, text, foldedText) in _searchable) {
+      for (final at in matchesIn(
+        foldedText,
+        folded,
+        limit: searchLimit - hits.length,
+      )) {
+        final cut = snippet(text, at, at + folded.length);
+        hits.add(
+          SearchHit(
+            fraction: fractionAt(start + at),
+            before: cut.before,
+            match: cut.match,
+            after: cut.after,
+            range: TextRange(
+              start: start + at,
+              end: start + at + folded.length,
+            ),
+          ),
+        );
+      }
+      if (hits.length >= searchLimit) break;
+    }
+    return hits;
+  }
+
+  @override
   String textOf(TextRange range) {
     final parts = <String>[];
     var start = 0;
@@ -296,25 +351,23 @@ class EpubBookDocument implements BookDocument {
     final bytes = book.images[path];
     if (bytes == null) return null;
     try {
-      final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
-      final descriptor = await ui.ImageDescriptor.encoded(buffer);
+      // The width from the file's header, not an ImageDescriptor's: in a
+      // browser an encoded descriptor's width throws, and every image was
+      // left blank.
+      final width = encodedImageSize(bytes)?.width ?? 0;
+      final codec = await ui.instantiateImageCodec(
+        bytes,
+        targetWidth: width > _maxImageWidth ? _maxImageWidth : null,
+      );
       try {
-        final codec = await descriptor.instantiateCodec(
-          targetWidth: descriptor.width > _maxImageWidth
-              ? _maxImageWidth
-              : null,
-        );
-        try {
-          return (await codec.getNextFrame()).image;
-        } finally {
-          codec.dispose();
-        }
+        return (await codec.getNextFrame()).image;
       } finally {
-        descriptor.dispose();
-        buffer.dispose();
+        codec.dispose();
       }
-    } on Object {
-      return null; // An image the engine cannot read: left blank.
+    } on Object catch (e) {
+      // An image the engine cannot read: left blank.
+      log.warning('reader', 'image $path not decoded', e);
+      return null;
     }
   }
 

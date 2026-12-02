@@ -21,14 +21,15 @@ void main() {
       },
   ];
 
-  test('the fixture novel: its title and three chapters in order', () {
+  test('the fixture novel: its title, its cover, three chapters in order', () {
     final zip = ZipDecoder().decodeBytes(
       File(FakeBookRepository.files['book-epub']!).readAsBytesSync(),
     );
     final book = EpubBook.read(zip);
     expect(book.title, 'Test Novel');
-    expect(book.chapters, hasLength(3));
-    expect(describe(book.chapters.first.blocks), [
+    expect(book.chapters, hasLength(4));
+    expect(describe(book.chapters.first.blocks), ['image OEBPS/cover.png']);
+    expect(describe(book.chapters[1].blocks), [
       'heading1: Chapter One',
       'paragraph: The first chapter of the test novel.',
     ]);
@@ -85,6 +86,53 @@ void main() {
       'paragraph: One & two',
       'paragraph: Three — four',
     ]);
+  });
+
+  group('the cover', () {
+    const svgCover =
+        '<div><svg xmlns="http://www.w3.org/2000/svg" '
+        'xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 600 800">'
+        '<image width="600" height="800" xlink:href="../images/cover.png"/>'
+        '</svg></div>';
+    final png = {'images/cover.png': pngHeader(600, 800)};
+
+    test('an SVG cover page shows its image (xlink:href)', () {
+      final book = EpubBook.read(
+        buildEpub([svgCover, '<p>Text</p>'], files: png),
+      );
+      expect(describe(book.chapters.first.blocks), [
+        'image OEBPS/images/cover.png',
+      ]);
+    });
+
+    for (final asMeta in [false, true]) {
+      test('a cover the package names gets a first page '
+          '(${asMeta ? 'EPUB 2 meta' : 'EPUB 3 cover-image'})', () {
+        final book = EpubBook.read(
+          buildEpub(
+            ['<p>Text</p>'],
+            files: png,
+            cover: 'images/cover.png',
+            coverAsMeta: asMeta,
+          ),
+        );
+        expect(book.chapters.map((c) => describe(c.blocks)), [
+          ['image OEBPS/images/cover.png'],
+          ['paragraph: Text'],
+        ]);
+      });
+    }
+
+    test('no second cover when the first page opens with it', () {
+      final book = EpubBook.read(
+        buildEpub(
+          [svgCover, '<p>Text</p>'],
+          files: png,
+          cover: 'images/cover.png',
+        ),
+      );
+      expect(book.chapters, hasLength(2));
+    });
   });
 
   test('images: paths from the chapter folder; missing ones dropped', () {

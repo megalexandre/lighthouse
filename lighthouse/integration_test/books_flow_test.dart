@@ -158,6 +158,30 @@ void main() {
     await tapOn(tester, find.byKey(ReaderScreen.backButton));
     await waitFor(tester, find.byKey(ItemScreen.readButton));
   });
+
+  // PDFium reads a PDF's words only in the real app (a plugin), so its
+  // search is tested here and not in the scenarios.
+  testWidgets("a PDF's search finds the words of its pages", (tester) async {
+    await launch(tester, store);
+    await openBook(tester, Fixtures.testBook);
+    await tapOn(tester, find.byKey(ItemScreen.readButton));
+    await waitFor(tester, find.byKey(ReaderScreen.pageText));
+
+    await tapOn(tester, find.byKey(ReaderScreen.searchButton));
+    await waitFor(tester, find.byKey(ReaderScreen.searchField));
+    await typeInto(tester, find.byKey(ReaderScreen.searchField), 'page 4');
+    await waitFor(tester, find.byKey(ReaderScreen.searchResult(0)));
+    expect(find.byKey(ReaderScreen.searchResult(1)), findsNothing);
+    await tapOn(tester, find.byKey(ReaderScreen.searchResult(0)));
+    await waitUntil(
+      tester,
+      () => pageText(tester) == 'Page 4 of ${Fixtures.bookPages}',
+      reason: 'the page of the match',
+    );
+    expect(find.byKey(ReaderScreen.matchNavigator), findsOneWidget);
+    await tapOn(tester, find.byKey(ReaderScreen.backButton));
+    await waitFor(tester, find.byKey(ItemScreen.readButton));
+  });
 }
 
 /// The id of the book the reader shows.

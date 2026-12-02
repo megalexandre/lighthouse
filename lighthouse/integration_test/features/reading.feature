@@ -20,8 +20,8 @@ Feature: Reading
 
   Scenario: An EPUB keeps the fraction read
     When I read {'Test Novel'} from {'Books'}
-    Then the reader shows {'Page 1 of 3'}
+    Then the reader shows {'Page 1 of 4'}
     When I turn the page with the right arrow key
-    Then the reader shows {'Page 2 of 3'}
+    Then the reader shows {'Page 2 of 4'}
     When I close the book
     Then the server keeps the fraction of {'Test Novel'} I read

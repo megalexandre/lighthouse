@@ -13,7 +13,7 @@ Feature: Highlights and notes
     And the reader shows one page at a time
 
   Scenario: A word held is selected; a colour highlights it, kept for next time
-    When I read {'book-epub'}
+    When I read {'book-epub'} past its cover
     And I hold the word {'first'}
     Then I see {'Add note'}
     When I highlight it {'red'}
@@ -23,20 +23,20 @@ Feature: Highlights and notes
     And I read it again
     And I open the notes
     Then I see {'first'}
-    And I see {'Page 1'}
+    And I see {'Page 2'}
 
   Scenario: A mouse dragged over text selects it, without turning the page
-    When I read {'book-epub'}
+    When I read {'book-epub'} past its cover
     And I drag the mouse from {'first'} to {'novel'}
     Then I see {'Copy'}
-    And the reader shows {'Page 1 of 3'}
+    And the reader shows {'Page 2 of 4'}
     When I copy it
     Then the clipboard holds {'first chapter of the test novel'}
     And I see {'Text copied'}
     And {'book-epub'} has no highlights
 
   Scenario: A note highlights the passage in yellow
-    When I read {'book-epub'}
+    When I read {'book-epub'} past its cover
     And I hold the word {'test'}
     And I tap {'Add note'}
     And I write the note {'A good start'}
@@ -46,7 +46,7 @@ Feature: Highlights and notes
     Then I see {'A good start'}
 
   Scenario: A tap on a highlight changes its colour, or removes it
-    When I read {'book-epub'}
+    When I read {'book-epub'} past its cover
     And I hold the word {'first'}
     And I highlight it {'yellow'}
     And I tap the word {'first'}
@@ -58,14 +58,14 @@ Feature: Highlights and notes
     Then {'book-epub'} has no highlights
 
   Scenario: Esc closes the menu, and the selection goes with it
-    When I read {'book-epub'}
+    When I read {'book-epub'} past its cover
     And I hold the word {'first'}
     And I press {'Esc'}
     Then I do not see {'Add note'}
     And the book is still open
 
   Scenario: A highlight removed from the notes is gone from the page
-    When I read {'book-epub'}
+    When I read {'book-epub'} past its cover
     And I hold the word {'first'}
     And I highlight it {'red'}
     And I open the notes
@@ -79,7 +79,7 @@ Feature: Highlights and notes
     Then I do not see {'Notes'}
 
   Scenario: A voice note is recorded on a selection, and played
-    When I read {'book-epub'}
+    When I read {'book-epub'} past its cover
     And I hold the word {'first'}
     And I tap {'Record voice note'}
     Then I see {'Recording…'}
@@ -97,7 +97,7 @@ Feature: Highlights and notes
     Then no voice note plays
 
   Scenario: A voice note deleted is gone, file and all; the highlight stays
-    When I read {'book-epub'}
+    When I read {'book-epub'} past its cover
     And I hold the word {'first'}
     And I highlight it {'red'}
     And I tap the word {'first'}
@@ -111,7 +111,7 @@ Feature: Highlights and notes
     And I see {'Record voice note'}
 
   Scenario: A recording cancelled leaves nothing
-    When I read {'book-epub'}
+    When I read {'book-epub'} past its cover
     And I hold the word {'first'}
     And I tap {'Record voice note'}
     And I tap {'Cancel'}
@@ -119,14 +119,14 @@ Feature: Highlights and notes
 
   Scenario: Without a microphone, the reader says so
     Given the microphone cannot be used
-    When I read {'book-epub'}
+    When I read {'book-epub'} past its cover
     And I hold the word {'first'}
     And I tap {'Record voice note'}
     Then I see a line {'Could not record'}
     And {'book-epub'} has no highlights
 
   Scenario: The notes play their voice notes; a highlight removed takes its voice note along
-    When I read {'book-epub'}
+    When I read {'book-epub'} past its cover
     And I hold the word {'first'}
     And I tap {'Record voice note'}
     And I save the recording
@@ -140,7 +140,7 @@ Feature: Highlights and notes
     And the file of {'voice-1.wav'} is deleted
 
   Scenario: A voice note has a play button on the page, which plays and stops it
-    When I read {'book-epub'}
+    When I read {'book-epub'} past its cover
     And I hold the word {'first'}
     And I tap {'Record voice note'}
     And I save the recording
@@ -152,7 +152,7 @@ Feature: Highlights and notes
     And I do not see {'Copy'}
 
   Scenario: A highlight without a voice note has no play button
-    When I read {'book-epub'}
+    When I read {'book-epub'} past its cover
     And I hold the word {'first'}
     And I highlight it {'red'}
     And I tap the voice button of {'first'}
@@ -160,7 +160,7 @@ Feature: Highlights and notes
     And I do not see {'Remove highlight'}
 
   Scenario: A voice note deleted takes its play button with it
-    When I read {'book-epub'}
+    When I read {'book-epub'} past its cover
     And I hold the word {'first'}
     And I tap {'Record voice note'}
     And I save the recording

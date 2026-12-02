@@ -71,12 +71,12 @@ Feature: Reading
   Scenario: A swipe of two fingers on a touchpad turns one page, the page never dragged about
     When I read {'book-epub'}
     And I swipe two fingers {'up'} on the touchpad
-    Then the reader shows {'Page 2 of 3'}
+    Then the reader shows {'Page 2 of 4'}
     And the page did not follow the fingers
     When I swipe two fingers {'left'} on the touchpad
-    Then the reader shows {'Page 3 of 3'}
+    Then the reader shows {'Page 3 of 4'}
     When I swipe two fingers {'right'} on the touchpad
-    Then the reader shows {'Page 2 of 3'}
+    Then the reader shows {'Page 2 of 4'}
     And the page did not follow the fingers
     And I do not see {'Copy'}
 

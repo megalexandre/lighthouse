@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import './hook/hooks.dart';
 import './step/the_app_is_signed_in.dart';
 import './step/the_reader_shows_one_page_at_a_time.dart';
-import './step/i_read.dart';
+import './step/i_read_past_its_cover.dart';
 import './step/i_hold_the_word.dart';
 import './step/i_see.dart';
 import './step/i_highlight_it.dart';
@@ -29,6 +29,7 @@ import './step/i_press.dart';
 import './step/the_book_is_still_open.dart';
 import './step/i_tap_the_button.dart';
 import './step/i_see_a_line.dart';
+import './step/i_read.dart';
 import './step/i_open_the_contents.dart';
 import './step/i_wait_seconds.dart';
 import './step/i_save_the_recording.dart';
@@ -72,7 +73,7 @@ void main() {
         await beforeEach(
             '''A word held is selected; a colour highlights it, kept for next time''');
         await bddSetUp(tester);
-        await iRead(tester, 'book-epub');
+        await iReadPastItsCover(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
         await iSee(tester, 'Add note');
         await iHighlightIt(tester, 'red');
@@ -82,7 +83,7 @@ void main() {
         await iReadItAgain(tester);
         await iOpenTheNotes(tester);
         await iSee(tester, 'first');
-        await iSee(tester, 'Page 1');
+        await iSee(tester, 'Page 2');
       } catch (_) {
         success = false;
         rethrow;
@@ -101,10 +102,10 @@ void main() {
         await beforeEach(
             '''A mouse dragged over text selects it, without turning the page''');
         await bddSetUp(tester);
-        await iRead(tester, 'book-epub');
+        await iReadPastItsCover(tester, 'book-epub');
         await iDragTheMouseFromTo(tester, 'first', 'novel');
         await iSee(tester, 'Copy');
-        await theReaderShows(tester, 'Page 1 of 3');
+        await theReaderShows(tester, 'Page 2 of 4');
         await iCopyIt(tester);
         await theClipboardHolds(tester, 'first chapter of the test novel');
         await iSee(tester, 'Text copied');
@@ -124,7 +125,7 @@ void main() {
       try {
         await beforeEach('''A note highlights the passage in yellow''');
         await bddSetUp(tester);
-        await iRead(tester, 'book-epub');
+        await iReadPastItsCover(tester, 'book-epub');
         await iHoldTheWord(tester, 'test');
         await iTap(tester, 'Add note');
         await iWriteTheNote(tester, 'A good start');
@@ -149,7 +150,7 @@ void main() {
         await beforeEach(
             '''A tap on a highlight changes its colour, or removes it''');
         await bddSetUp(tester);
-        await iRead(tester, 'book-epub');
+        await iReadPastItsCover(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
         await iHighlightIt(tester, 'yellow');
         await iTapTheWord(tester, 'first');
@@ -176,7 +177,7 @@ void main() {
         await beforeEach(
             '''Esc closes the menu, and the selection goes with it''');
         await bddSetUp(tester);
-        await iRead(tester, 'book-epub');
+        await iReadPastItsCover(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
         await iPress(tester, 'Esc');
         await iDoNotSee(tester, 'Add note');
@@ -198,7 +199,7 @@ void main() {
         await beforeEach(
             '''A highlight removed from the notes is gone from the page''');
         await bddSetUp(tester);
-        await iRead(tester, 'book-epub');
+        await iReadPastItsCover(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
         await iHighlightIt(tester, 'red');
         await iOpenTheNotes(tester);
@@ -242,7 +243,7 @@ void main() {
         await beforeEach(
             '''A voice note is recorded on a selection, and played''');
         await bddSetUp(tester);
-        await iRead(tester, 'book-epub');
+        await iReadPastItsCover(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
         await iTap(tester, 'Record voice note');
         await iSee(tester, 'Recording…');
@@ -276,7 +277,7 @@ void main() {
         await beforeEach(
             '''A voice note deleted is gone, file and all; the highlight stays''');
         await bddSetUp(tester);
-        await iRead(tester, 'book-epub');
+        await iReadPastItsCover(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
         await iHighlightIt(tester, 'red');
         await iTapTheWord(tester, 'first');
@@ -303,7 +304,7 @@ void main() {
       try {
         await beforeEach('''A recording cancelled leaves nothing''');
         await bddSetUp(tester);
-        await iRead(tester, 'book-epub');
+        await iReadPastItsCover(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
         await iTap(tester, 'Record voice note');
         await iTap(tester, 'Cancel');
@@ -324,7 +325,7 @@ void main() {
         await beforeEach('''Without a microphone, the reader says so''');
         await bddSetUp(tester);
         await theMicrophoneCannotBeUsed(tester);
-        await iRead(tester, 'book-epub');
+        await iReadPastItsCover(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
         await iTap(tester, 'Record voice note');
         await iSeeALine(tester, 'Could not record');
@@ -347,7 +348,7 @@ void main() {
         await beforeEach(
             '''The notes play their voice notes; a highlight removed takes its voice note along''');
         await bddSetUp(tester);
-        await iRead(tester, 'book-epub');
+        await iReadPastItsCover(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
         await iTap(tester, 'Record voice note');
         await iSaveTheRecording(tester);
@@ -377,7 +378,7 @@ void main() {
         await beforeEach(
             '''A voice note has a play button on the page, which plays and stops it''');
         await bddSetUp(tester);
-        await iRead(tester, 'book-epub');
+        await iReadPastItsCover(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
         await iTap(tester, 'Record voice note');
         await iSaveTheRecording(tester);
@@ -404,7 +405,7 @@ void main() {
         await beforeEach(
             '''A highlight without a voice note has no play button''');
         await bddSetUp(tester);
-        await iRead(tester, 'book-epub');
+        await iReadPastItsCover(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
         await iHighlightIt(tester, 'red');
         await iTapTheVoiceButtonOf(tester, 'first');
@@ -427,7 +428,7 @@ void main() {
         await beforeEach(
             '''A voice note deleted takes its play button with it''');
         await bddSetUp(tester);
-        await iRead(tester, 'book-epub');
+        await iReadPastItsCover(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
         await iTap(tester, 'Record voice note');
         await iSaveTheRecording(tester);

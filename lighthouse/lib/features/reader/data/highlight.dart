@@ -56,6 +56,18 @@ class Highlight {
   /// Whether it covers the character at [offset].
   bool covers(int offset) => offset >= start && offset < end;
 
+  /// The same, [by] characters further on (back, when negative).
+  Highlight moved(int by) => Highlight(
+    start: start + by,
+    end: end + by,
+    color: color,
+    text: text,
+    created: created,
+    note: note,
+    voice: voice,
+    voiceLength: voiceLength,
+  );
+
   /// [voice] '' takes the voice note off.
   Highlight copyWith({
     HighlightColor? color,
@@ -128,3 +140,27 @@ class Highlight {
   int get hashCode =>
       Object.hash(start, end, color, text, note, created, voice, voiceLength);
 }
+
+/// [highlights] put back on their words where the book's characters moved
+/// under them: a newer reader may count more before them (a cover page
+/// that was missed). [textOf] reads the book; each highlight's words are
+/// looked for up to [reach] characters either way, nearest first. One
+/// already on its words, or whose words are not found near, stays.
+List<Highlight> realigned(
+  List<Highlight> highlights,
+  String Function(TextRange range) textOf, {
+  int reach = 8,
+}) => [
+  for (final h in highlights)
+    if (h.text.isEmpty || textOf(h.range) == h.text)
+      h
+    else
+      [
+                for (var d = 1; d <= reach; d++) ...[d, -d],
+              ]
+              .where((d) => h.start + d >= 0)
+              .map(h.moved)
+              .where((m) => textOf(m.range) == h.text)
+              .firstOrNull ??
+          h,
+];

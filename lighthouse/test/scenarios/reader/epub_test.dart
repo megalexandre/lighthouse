@@ -81,15 +81,15 @@ void main() {
             '''Laid out a page per chapter; the place kept is the fraction read''');
         await bddSetUp(tester);
         await iRead(tester, 'book-epub');
-        await theReaderShows(tester, 'Page 1 of 3');
+        await theReaderShows(tester, 'Page 1 of 4');
         await iTurnThePageWithTheRightArrowKey(tester);
-        await theReaderShows(tester, 'Page 2 of 3');
+        await theReaderShows(tester, 'Page 2 of 4');
         await iStopAMoment(tester);
         await theServerKeepsAFractionOf(tester, 'book-epub');
         await iCloseTheBook(tester);
         await theServerGivesThatPlaceBack(tester);
         await iReadItAgain(tester);
-        await theReaderShows(tester, 'Page 2 of 3');
+        await theReaderShows(tester, 'Page 2 of 4');
       } catch (_) {
         success = false;
         rethrow;
@@ -108,7 +108,7 @@ void main() {
         await bddSetUp(tester);
         await wasLeftHalfway(tester, 'book-epub');
         await iRead(tester, 'book-epub');
-        await theReaderShows(tester, 'Page 2 of 3');
+        await theReaderShows(tester, 'Page 3 of 4');
       } catch (_) {
         success = false;
         rethrow;
@@ -129,7 +129,7 @@ void main() {
         await iRead(tester, 'book-epub');
         await iTurnThePageWithTheRightArrowKey(tester);
         await theWindowBecomesBy(tester, 900, 1400);
-        await theReaderShows(tester, 'Page 2 of 3');
+        await theReaderShows(tester, 'Page 2 of 4');
       } catch (_) {
         success = false;
         rethrow;
@@ -153,9 +153,9 @@ void main() {
         await iSee(tester, 'Chapter Two');
         await iTap(tester, 'Chapter Three');
         await theContentsAreClosed(tester);
-        await theReaderShows(tester, 'Page 3 of 3');
+        await theReaderShows(tester, 'Page 4 of 4');
         await iPress(tester, 'Left');
-        await theReaderShows(tester, 'Page 2 of 3');
+        await theReaderShows(tester, 'Page 3 of 4');
       } catch (_) {
         success = false;
         rethrow;
@@ -198,9 +198,9 @@ void main() {
         await iSeeAButton(tester, 'Bookmark this page');
         await iOpenTheBookmarks(tester);
         await iSee(tester, 'Page 2');
-        await iSee(tester, 'Chapter Two');
+        await iSee(tester, 'Chapter One');
         await iTap(tester, 'Page 2');
-        await theReaderShows(tester, 'Page 2 of 3');
+        await theReaderShows(tester, 'Page 2 of 4');
         await iCloseTheBook(tester);
         await iReadItAgain(tester);
         await iOpenTheBookmarks(tester);
@@ -251,7 +251,7 @@ void main() {
         await bddSetUp(tester);
         await theBookmarksCannotBeRead(tester);
         await iRead(tester, 'book-epub');
-        await theReaderShows(tester, 'Page 1 of 3');
+        await theReaderShows(tester, 'Page 1 of 4');
         await iOpenTheBookmarks(tester);
         await iSeeALine(tester, 'No bookmarks yet');
       } catch (_) {
@@ -369,7 +369,7 @@ void main() {
         await iMakeTheTypeBigger(tester);
         await theDisplaySettingsShowFor(tester, '120%', 'Font size');
         await theTypeOfIsPx(tester, 'book-epub', 21.6);
-        await theReaderShows(tester, 'Page 2 of 3');
+        await theReaderShows(tester, 'Page 2 of 4');
       } catch (_) {
         success = false;
         rethrow;

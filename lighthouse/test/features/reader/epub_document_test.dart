@@ -34,7 +34,8 @@ void main() {
       'Chapter Two',
       'Chapter Three',
     ]);
-    expect(toc.map((e) => doc.pageAt(e.fraction)), [0, 1, 2]);
+    // Page 0 is the cover.
+    expect(toc.map((e) => doc.pageAt(e.fraction)), [1, 2, 3]);
   });
 
   test('no table of contents: the chapters that open with a heading', () async {

@@ -1,11 +1,11 @@
 Feature: Page layout
 
   On a wide window a book opens as an open book: two pages side by side,
-  the cover alone on the right, as in print. The display options keep one
-  page however wide the window is, or two however narrow. Pages turn a
-  spread at a time: the right page turns over the spine onto the left, and
-  a swipe on the left page brings the previous spread back over. The last
-  spread marks the book read.
+  the cover alone on the right, as in print, with the book's card beside
+  it. The display options keep one page however wide the window is, or
+  two however narrow. Pages turn a spread at a time: the right page turns
+  over the spine onto the left, and a swipe on the left page brings the
+  previous spread back over. The last spread marks the book read.
 
   Background:
     Given the app is signed in
@@ -20,6 +20,14 @@ Feature: Page layout
     And there is a page on the left
     When I press {'Left'}
     Then the reader shows {'Page 1 of 5'}
+
+  Scenario: Beside the cover, the book's card; Start reading turns the page
+    Given the window is {1600} by {1000}
+    When I read {'book-epub'}
+    Then I see {'Start reading'}
+    When I tap {'Start reading'}
+    Then the reader shows {'Pages 2–3 of 4'}
+    And I do not see {'Start reading'}
 
   Scenario: The right page turns over onto the left, and comes back
     Given the window is {1600} by {1000}

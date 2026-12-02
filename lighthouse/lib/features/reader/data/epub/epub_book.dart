@@ -129,6 +129,33 @@ class EpubBook {
     }
     if (chapters.isEmpty) throw const FormatException('no readable chapter');
 
+    // A cover the package names (EPUB 3's cover-image item, EPUB 2's
+    // <meta name="cover">) but no page opens with: it gets a page of its
+    // own, first, as the book has on a shelf.
+    final coverId = opf
+        .findAllElements('meta', namespaceUri: '*')
+        .where((m) => m.getAttribute('name') == 'cover')
+        .map((m) => m.getAttribute('content'))
+        .nonNulls
+        .firstOrNull;
+    final cover =
+        manifest.values
+            .where((i) => i.props.split(' ').contains('cover-image'))
+            .firstOrNull ??
+        manifest[coverId];
+    if (cover != null &&
+        cover.type.startsWith('image/') &&
+        chapters.first.blocks.first is! ImageBlock) {
+      if (images[cover.path] ?? zip.findFile(cover.path)?.content
+          case final Uint8List bytes) {
+        images[cover.path] = bytes;
+        chapters.insert(
+          0,
+          EpubChapter(path: cover.path, blocks: [ImageBlock(cover.path)]),
+        );
+      }
+    }
+
     List<EpubTocEntry> toc = const [];
     try {
       final nav = manifest.values
@@ -442,6 +469,22 @@ class _Style {
   );
 }
 
+/// [e]'s attribute [name], whatever its namespace prefix. SVG's
+/// `xlink:href` (how most EPUB covers point at their image) is keyed by
+/// the HTML parser as a [dom.AttributeName], not as the string
+/// 'xlink:href': looked up as one, the cover was missed.
+String? _attribute(dom.Element e, String name) {
+  for (final MapEntry(:key, :value) in e.attributes.entries) {
+    final local = switch (key) {
+      dom.AttributeName(:final name) => name,
+      final String key => key.split(':').last,
+      _ => null,
+    };
+    if (local == name) return value;
+  }
+  return null;
+}
+
 const _skipped = {'head', 'script', 'style', 'title', 'template', 'noscript'};
 
 const _blockTags = {
@@ -487,10 +530,7 @@ class _BlockBuilder {
         blocks.add(const RuleBlock());
         return;
       case 'img' || 'image':
-        final src =
-            e.attributes['src'] ??
-            e.attributes['xlink:href'] ??
-            e.attributes['href'];
+        final src = _attribute(e, 'src') ?? _attribute(e, 'href');
         if (src != null && !src.startsWith('data:')) {
           flush(style);
           blocks.add(ImageBlock(_resolve(base, src)));

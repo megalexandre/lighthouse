@@ -147,7 +147,7 @@ void main() {
     expect(doc.pageCount, 0);
     const type = EpubTypography();
     expect(doc.layout(const Size(400, 600), type), isTrue);
-    expect(doc.pageCount, 3); // A chapter a page.
+    expect(doc.pageCount, 4); // The cover, then a chapter a page.
     expect(doc.layout(const Size(400, 600), type), isFalse);
     // Other type: cut again.
     expect(

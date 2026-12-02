@@ -13,6 +13,7 @@ import 'epub/epub_book.dart';
 import 'epub/epub_document.dart';
 import 'epub/epub_layout.dart';
 import 'image_size.dart';
+import 'search.dart';
 
 /// The colours a page is shown in (the reader's theme): text in [ink] on
 /// [paper]. Pictures (comics, an EPUB's images) keep theirs.
@@ -176,6 +177,18 @@ abstract interface class BookDocument {
   /// The table of contents; empty when the book has none.
   Future<List<TocEntry>> contents();
 
+  /// The characters of text the book has (an EPUB's, counted as
+  /// [fractionAt] counts them); 0 for a book of pages (PDF, comic). Tells
+  /// how long a stretch of it takes to read.
+  int get textLength;
+
+  /// Whether [search] can find words in it: not in a comic's pictures.
+  bool get searchable;
+
+  /// Where [query] is in the book, in its order, at most [searchLimit]
+  /// places; upper or lower case and accents make no difference.
+  Future<List<SearchHit>> search(String query);
+
   /// Where a link at [at] on page [index] goes, as a fraction of the book
   /// (see [pageAt]); null when there is no link there. [at] is in the
   /// page's own unit square: (0, 0) top left, (1, 1) bottom right.
@@ -209,6 +222,15 @@ mixin FixedPages implements BookDocument {
 
   @override
   Future<List<TocEntry>> contents() async => const [];
+
+  @override
+  int get textLength => 0;
+
+  @override
+  bool get searchable => false;
+
+  @override
+  Future<List<SearchHit>> search(String query) async => const [];
 
   @override
   double? linkAt(int index, Offset at) => null;
@@ -464,6 +486,46 @@ class PdfBookDocument with FixedPages implements BookDocument {
 
     walk(await _document.loadOutline(), 0);
     return entries;
+  }
+
+  @override
+  bool get searchable => true;
+
+  /// Each page's text, folded for search, read once (PDFium reads a page
+  /// at a time).
+  final _pageTexts = <int, Future<(String, String)>>{};
+
+  Future<(String, String)> _pageText(int index) =>
+      _pageTexts[index] ??= () async {
+        final page = await _document.pages[index].ensureLoaded();
+        final text = (await page.loadText())?.fullText ?? '';
+        return (text, foldForSearch(text));
+      }();
+
+  @override
+  Future<List<SearchHit>> search(String query) async {
+    final folded = searchQuery(query);
+    final hits = <SearchHit>[];
+    if (folded.isEmpty) return hits;
+    for (var page = 0; page < pageCount && hits.length < searchLimit; page++) {
+      final (text, foldedText) = await _pageText(page);
+      for (final at in matchesIn(
+        foldedText,
+        folded,
+        limit: searchLimit - hits.length,
+      )) {
+        final cut = snippet(text, at, at + folded.length);
+        hits.add(
+          SearchHit(
+            fraction: fractionOf(page),
+            before: cut.before,
+            match: cut.match,
+            after: cut.after,
+          ),
+        );
+      }
+    }
+    return hits;
   }
 
   @override

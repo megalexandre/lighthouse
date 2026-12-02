@@ -1,7 +1,7 @@
 Feature: EPUB
 
-  An EPUB is laid out for the sheet (here, a page per chapter) and turned
-  like the other books. Its place is the fraction read, so a new layout,
+  An EPUB is laid out for the sheet (here, the cover and a page per
+  chapter) and turned like the other books. Its place is the fraction read, so a new layout,
   for another window size or bigger type, keeps it. The contents jump to
   a chapter; bookmarks are kept on this device; links go to their target,
   and back. The reader's theme and type are kept for the next book.
@@ -12,26 +12,26 @@ Feature: EPUB
 
   Scenario: Laid out a page per chapter; the place kept is the fraction read
     When I read {'book-epub'}
-    Then the reader shows {'Page 1 of 3'}
+    Then the reader shows {'Page 1 of 4'}
     When I turn the page with the right arrow key
-    Then the reader shows {'Page 2 of 3'}
+    Then the reader shows {'Page 2 of 4'}
     When I stop a moment
     Then the server keeps a fraction of {'book-epub'}
     When I close the book
     And the server gives that place back
     And I read it again
-    Then the reader shows {'Page 2 of 3'}
+    Then the reader shows {'Page 2 of 4'}
 
   Scenario: Left halfway, it opens on the middle chapter
     Given {'book-epub'} was left halfway
     When I read {'book-epub'}
-    Then the reader shows {'Page 2 of 3'}
+    Then the reader shows {'Page 3 of 4'}
 
   Scenario: Another window size lays it out again, at the same place
     When I read {'book-epub'}
     And I turn the page with the right arrow key
     And the window becomes {900} by {1400}
-    Then the reader shows {'Page 2 of 3'}
+    Then the reader shows {'Page 2 of 4'}
 
   Scenario: The contents list the chapters, and one jumps there
     When I read {'book-epub'}
@@ -40,9 +40,9 @@ Feature: EPUB
     And I see {'Chapter Two'}
     When I tap {'Chapter Three'}
     Then the contents are closed
-    And the reader shows {'Page 3 of 3'}
+    And the reader shows {'Page 4 of 4'}
     When I press {'Left'}
-    Then the reader shows {'Page 2 of 3'}
+    Then the reader shows {'Page 3 of 4'}
 
   Scenario: A book without contents says so
     When I read {'book-comic'}
@@ -58,9 +58,9 @@ Feature: EPUB
     Then I see a button {'Bookmark this page'}
     When I open the bookmarks
     Then I see {'Page 2'}
-    And I see {'Chapter Two'}
+    And I see {'Chapter One'}
     When I tap {'Page 2'}
-    Then the reader shows {'Page 2 of 3'}
+    Then the reader shows {'Page 2 of 4'}
     When I close the book
     And I read it again
     And I open the bookmarks
@@ -80,7 +80,7 @@ Feature: EPUB
   Scenario: Bookmarks that cannot be read: the book opens all the same, without them
     Given the bookmarks cannot be read
     When I read {'book-epub'}
-    Then the reader shows {'Page 1 of 3'}
+    Then the reader shows {'Page 1 of 4'}
     When I open the bookmarks
     Then I see a line {'No bookmarks yet'}
 
@@ -123,7 +123,7 @@ Feature: EPUB
     And I make the type bigger
     Then the display settings show {'120%'} for {'Font size'}
     And the type of {'book-epub'} is {21.6} px
-    And the reader shows {'Page 2 of 3'}
+    And the reader shows {'Page 2 of 4'}
 
   Scenario: Another font is laid out at once
     When I read {'book-epub'}

@@ -73,9 +73,9 @@ void main() {
         await beforeEach('''An EPUB keeps the fraction read''');
         await bddSetUp(tester);
         await iReadFrom(tester, 'Test Novel', 'Books');
-        await theReaderShows(tester, 'Page 1 of 3');
+        await theReaderShows(tester, 'Page 1 of 4');
         await iTurnThePageWithTheRightArrowKey(tester);
-        await theReaderShows(tester, 'Page 2 of 3');
+        await theReaderShows(tester, 'Page 2 of 4');
         await iCloseTheBook(tester);
         await theServerKeepsTheFractionOfIRead(tester, 'Test Novel');
       } catch (_) {

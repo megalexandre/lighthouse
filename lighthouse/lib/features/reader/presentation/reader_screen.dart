@@ -16,28 +16,34 @@ import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
 import '../../../widgets/error_retry.dart';
 import '../../../widgets/loading_ring.dart';
+import '../application/chapters.dart';
 import '../application/reader_controller.dart';
 import '../application/reader_preferences.dart';
 import '../data/book_document.dart';
 import '../data/highlight.dart';
 import '../data/page_sounds.dart';
+import '../data/search.dart';
 import '../data/voice_note.dart';
 import 'contents_drawer.dart';
 import 'display_sheet.dart';
 import 'highlight_menu.dart';
 import 'page_curl/page_curl_view.dart';
 import 'reader_chrome.dart';
+import 'reader_overlays.dart';
+import 'search_palette.dart';
 import 'spreads.dart';
 
 /// Reads a book page by page, or two pages side by side as an open book
-/// when the window is wide enough or the user asks (see [Spreads]), as
-/// Google Play Books does: pages turn like
-/// paper under the finger (drag on the right half, or the left half to go
-/// back; see page_curl/); a tap on the left / right edge or the arrow keys
-/// turn them too; a tap in the middle shows or hides the bars; the slider
-/// at the bottom jumps anywhere. The top bar opens the contents and
-/// bookmarks, bookmarks the page, and sets the theme (and an EPUB's type);
-/// a tap on a link in an EPUB follows it, with a button to come back.
+/// when the window is wide enough or the user asks (see [Spreads]): pages
+/// turn like paper under the finger (drag on the right half, or the left
+/// half to go back; see page_curl/); a tap on the left / right edge or the
+/// arrow keys turn them too; a tap in the middle shows or hides the
+/// islands ([ReaderChrome]); the chapter ruler at the bottom jumps
+/// anywhere. The tools search the book, open the contents and bookmarks,
+/// bookmark the page, and set the theme (and an EPUB's type); a tap on a
+/// link in an EPUB follows it, with a button to come back. With two pages,
+/// the cover has the book's card beside it. docs/guides/reader-overlays.md
+/// draws each layer.
 ///
 /// An EPUB's text can be selected: dragged over with a mouse, or held
 /// (then dragged) on touch. A menu over it highlights it in a colour, adds
@@ -49,14 +55,18 @@ import 'spreads.dart';
 /// and the bars come over it. The book opens without them; they are hidden
 /// and shown together with the system's bars (full screen). With a mouse,
 /// full screen (F11, F or its button; Esc leaves it) is the same page over
-/// the whole screen, and the bars come and go with a click; the mouse wheel
+/// the whole screen, and the islands come with a click or the mouse moved,
+/// and fade out when it rests; the mouse wheel
 /// turns pages (down: the next one), and so does a swipe of two fingers on a
 /// touchpad, one page each (left or up: the next one). On a phone it is always one page at a
 /// time ([showsTwoPages]).
 ///
 /// Keys: ← → PgUp PgDn turn pages, Space the next one, Home / End the
-/// first / last, F11 or F full screen, Esc out of the selection, out of
-/// full screen or back, Backspace back, Ctrl+C copies the selection.
+/// first / last, G goes to a page, Ctrl+F or / searches (then Enter / F3
+/// walk the matches, Shift back), T opens the contents, B bookmarks, A the
+/// display settings, F11 or F full screen, ? held shows every key, Esc
+/// out of the hints, the search, the selection, full screen, or back;
+/// Backspace back, Ctrl+C copies the selection.
 class ReaderScreen extends ConsumerStatefulWidget {
   const ReaderScreen({super.key, required this.itemId});
 
@@ -104,13 +114,37 @@ class ReaderScreen extends ConsumerStatefulWidget {
   static const deleteVoiceButton = Key('reader.deleteVoice');
   static const saveRecordingButton = Key('reader.saveRecording');
   static const pageSoundSwitch = Key('reader.pageSound');
+  static const searchButton = Key('reader.search');
+  static const shortcutsButton = Key('reader.shortcuts');
+  static const previousButton = Key('reader.previous');
+  static const nextButton = Key('reader.next');
+  static const chapterText = Key('reader.chapter');
+  static const chapterLeftText = Key('reader.chapterLeft');
+  static const percentText = Key('reader.percent');
+  static const rulerPreview = Key('reader.rulerPreview');
+  static const coverCard = Key('reader.coverCard');
+  static const coverStart = Key('reader.coverStart');
+  static const coverContents = Key('reader.coverContents');
+  static const ribbon = Key('reader.ribbon');
+  static const hints = Key('reader.hints');
+  static const searchPalette = Key('reader.searchPalette');
+  static const searchField = Key('reader.searchField');
+  static const searchCount = Key('reader.searchCount');
+  static Key searchResult(int index) => Key('reader.searchResult.$index');
+  static const matchNavigator = Key('reader.matches');
+  static const matchText = Key('reader.matchText');
+  static const previousMatchButton = Key('reader.previousMatch');
+  static const nextMatchButton = Key('reader.nextMatch');
+  static const closeMatchesButton = Key('reader.closeMatches');
+  static const goToPageField = Key('reader.goToPageField');
+  static const goToPageButton = Key('reader.goToPage');
 
   /// Part of the width, at each side, where a tap turns the page.
   static const edge = 0.25;
 
-  /// The room left around the page for the bars, with a mouse. (The paper
-  /// and the desk around it are the theme's: [ReaderTheme].)
-  static const margin = EdgeInsets.fromLTRB(12, 52, 12, 60);
+  /// The room left around the page for the islands, with a mouse. (The
+  /// paper and the desk around it are the theme's: [ReaderTheme].)
+  static const margin = EdgeInsets.fromLTRB(16, 76, 16, 104);
 
   /// The room around two pages on touch, inside the system's bars: the
   /// reader's bars come over them instead. One page has no room around it:
@@ -151,6 +185,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _fullScreen = !visible;
       _window.isFullScreen = _fullScreen;
     }
+    if (visible) _hideLater();
   }
 
   /// In or out of full screen. On touch it goes with the bars; with a mouse
@@ -158,11 +193,145 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   void _toggleFullScreen() {
     if (isTouch(context)) return _showChrome(_fullScreen);
     final value = !_fullScreen;
+    _hide?.cancel();
     setState(() {
       _fullScreen = value;
       _chromeVisible = !value;
     });
     _window.isFullScreen = value;
+  }
+
+  // --- The islands fading out in full screen ---------------------------------
+
+  /// In full screen with a mouse, the islands go once the mouse rests this
+  /// long (not while it is over one of them, or a menu is open).
+  static const hideAfter = Duration(seconds: 3);
+  Timer? _hide;
+
+  /// The pointer is over an island, or drags the ruler.
+  bool _busy = false;
+
+  void _hideLater() {
+    _hide?.cancel();
+    if (!_fullScreen || isTouch(context) || _busy || _hints) return;
+    _hide = Timer(hideAfter, () {
+      if (!mounted || _busy || _hints || !_fullScreen) return;
+      if (ModalRoute.of(context)?.isCurrent == false) return _hideLater();
+      setState(() => _chromeVisible = false);
+    });
+  }
+
+  void _onMouseMove(PointerHoverEvent event) {
+    if (!_fullScreen || isTouch(context)) return;
+    if (!_chromeVisible) setState(() => _chromeVisible = true);
+    _hideLater();
+  }
+
+  void _setBusy(bool busy) {
+    _busy = busy;
+    busy ? _hide?.cancel() : _hideLater();
+  }
+
+  // --- Shortcut hints --------------------------------------------------------
+
+  /// Each control shows its key: while ? is held, or after its button.
+  bool _hints = false;
+
+  /// The key held for the hints: its release hides them (the ? itself may
+  /// be gone by then, Shift let go first).
+  PhysicalKeyboardKey? _hintKey;
+
+  void _setHints(bool shown) {
+    if (shown == _hints) return;
+    _hintKey = shown ? _hintKey : null;
+    setState(() => _hints = shown);
+    shown ? _hide?.cancel() : _hideLater();
+  }
+
+  // --- Search ------------------------------------------------------------------
+
+  /// The search's matches, and the one shown; null when there is none.
+  SearchChoice? _matches;
+
+  Future<void> _search(ReaderSession session) async {
+    if (!session.document.searchable) return;
+    _setHints(false);
+    final choice = await showSearchPalette(
+      context,
+      document: session.document,
+      chapters: _chaptersOf(session),
+      query: _matches?.query ?? '',
+    );
+    _focus.requestFocus();
+    if (choice == null || !mounted) return;
+    setState(() => _matches = choice);
+    _controller.goToFraction(choice.hit.fraction);
+  }
+
+  /// The next match ([by] 1) or the previous one (-1), round the book.
+  void _stepMatch(int by) {
+    final matches = _matches;
+    if (matches == null) return;
+    final count = matches.hits.length;
+    final next = SearchChoice(
+      matches.query,
+      matches.hits,
+      (matches.index + by) % count,
+    );
+    setState(() => _matches = next);
+    _controller.goToFraction(next.hit.fraction);
+  }
+
+  void _closeMatches() => setState(() => _matches = null);
+
+  /// The matches as marks on the pages (an EPUB's; a PDF's text is
+  /// PDFium's, not laid out here): the one shown stronger.
+  List<PageMark> _matchMarks() {
+    final matches = _matches;
+    if (matches == null) return const [];
+    final color = context.tokens.accent2;
+    return [
+      for (final (i, hit) in matches.hits.indexed)
+        if (hit.range case final range?)
+          PageMark(
+            range.start,
+            range.end,
+            color.withValues(alpha: i == matches.index ? 0.6 : 0.3),
+          ),
+    ];
+  }
+
+  // --- Chapters ----------------------------------------------------------------
+
+  List<TocEntry>? _chaptersFrom;
+  List<Chapter> _chapters = const [Chapter(null, 0, 1)];
+
+  /// The book's chapters, cut again only when its contents change.
+  List<Chapter> _chaptersOf(ReaderSession session) {
+    if (!identical(session.contents, _chaptersFrom)) {
+      _chaptersFrom = session.contents;
+      _chapters = chaptersOf(session.contents);
+    }
+    return _chapters;
+  }
+
+  void _openContents() {
+    _setHints(false);
+    _scaffold.currentState?.openDrawer();
+  }
+
+  Future<void> _goToPage(ReaderSession session) async {
+    if (session.pageCount == 0) return;
+    _setHints(false);
+    final page = await showDialog<int>(
+      context: context,
+      builder: (_) => GoToPageDialog(
+        count: session.pageCount,
+        pageAt: session.document.pageAt,
+      ),
+    );
+    _focus.requestFocus();
+    if (page != null) _controller.goTo(page);
   }
 
   /// The system's bars and notch, as large as they have been in this
@@ -220,6 +389,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (_fullScreen) _window.isFullScreen = false;
     _focus.dispose();
     _wheelRest?.cancel();
+    _hide?.cancel();
     super.dispose();
   }
 
@@ -280,10 +450,44 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   KeyEventResult _onKey(ReaderSession session, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
+    if (event is KeyUpEvent) {
+      if (event.physicalKey != _hintKey) return KeyEventResult.ignored;
+      _setHints(false);
+      return KeyEventResult.handled;
     }
     final key = event.logicalKey;
+    final down = event is KeyDownEvent;
+    final keyboard = HardwareKeyboard.instance;
+    final control = keyboard.isControlPressed || keyboard.isMetaPressed;
+    // By the character typed: where ? and / are depends on the layout.
+    if (event.character == '?' && !isTouch(context)) {
+      if (down) {
+        _hintKey = event.physicalKey;
+        _setHints(true);
+      }
+      return KeyEventResult.handled;
+    }
+    if (_hints && key == LogicalKeyboardKey.escape) {
+      if (down) _setHints(false);
+      return KeyEventResult.handled;
+    }
+    if (_matches != null && _menuRange == null) {
+      if (key == LogicalKeyboardKey.escape) {
+        if (down) _closeMatches();
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.enter ||
+          key == LogicalKeyboardKey.numpadEnter ||
+          key == LogicalKeyboardKey.f3) {
+        _stepMatch(keyboard.isShiftPressed ? -1 : 1);
+        return KeyEventResult.handled;
+      }
+    }
+    if ((control && key == LogicalKeyboardKey.keyF) ||
+        (!control && event.character == '/')) {
+      if (down) unawaited(_search(session));
+      return KeyEventResult.handled;
+    }
     if (_menuRange != null) {
       if (key == LogicalKeyboardKey.escape) {
         setState(_clearSelection);
@@ -295,6 +499,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         return KeyEventResult.handled;
       }
     }
+    // Ctrl with another key is the app's, or the system's.
+    if (control) return KeyEventResult.ignored;
     if (key == LogicalKeyboardKey.arrowRight ||
         key == LogicalKeyboardKey.pageDown ||
         key == LogicalKeyboardKey.space) {
@@ -306,6 +512,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _controller.goTo(0);
     } else if (key == LogicalKeyboardKey.end) {
       _controller.goTo(session.pageCount - 1);
+    } else if (key == LogicalKeyboardKey.keyG) {
+      if (down) unawaited(_goToPage(session));
+    } else if (key == LogicalKeyboardKey.keyT) {
+      if (down) _openContents();
+    } else if (key == LogicalKeyboardKey.keyB) {
+      if (down) unawaited(_controller.toggleBookmark());
+    } else if (key == LogicalKeyboardKey.keyA) {
+      if (down) unawaited(_showDisplaySettings(session));
     } else if (key == LogicalKeyboardKey.f11 ||
         key == LogicalKeyboardKey.keyF) {
       if (event is KeyDownEvent) _toggleFullScreen();
@@ -413,19 +627,62 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   /// Page [index] at rest: the page on its paper; blank paper for none
   /// (the back of the book, facing its last page).
-  Widget _sheet(ReaderSession session, int? index, PageColors colors) =>
-      ColoredBox(
-        color: colors.paper,
-        child: index == null
-            ? const SizedBox.expand()
-            : Center(
+  Widget _sheet(
+    ReaderSession session,
+    int? index,
+    PageColors colors, {
+    bool left = false,
+  }) => ColoredBox(
+    color: colors.paper,
+    child: index == null
+        ? const SizedBox.expand()
+        : Stack(
+            fit: StackFit.expand,
+            children: [
+              Center(
                 child: session.document.buildPage(
                   index,
                   colors,
                   marks: _marks(session, index),
                 ),
               ),
-      );
+              if (session.isBookmarked(index))
+                IgnorePointer(
+                  key: ReaderScreen.ribbon,
+                  child: CustomPaint(
+                    painter: _RibbonPainter(context.tokens.accent2, left: left),
+                  ),
+                ),
+            ],
+          ),
+  );
+
+  /// What a page's picture (for a turn, or the ruler's preview) draws: the
+  /// highlights at rest, and the search's matches.
+  List<PageMark> _imageMarks(ReaderSession session) => [
+    ..._highlightMarks(session),
+    ..._matchMarks(),
+  ];
+
+  /// Page [page] as [sheetImage] draws it here: the theme's colours, the
+  /// marks, the ribbon of a bookmarked page.
+  Future<ui.Image> _pageImage(
+    ReaderSession session,
+    int page,
+    Size size,
+    double ratio,
+    PageColors colors, {
+    bool left = false,
+  }) => sheetImage(
+    session,
+    page,
+    size,
+    ratio,
+    colors,
+    _imageMarks(session),
+    session.isBookmarked(page) ? context.tokens.accent2 : null,
+    left,
+  );
 
   final _left = GlobalKey();
   final _right = GlobalKey();
@@ -609,6 +866,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final selected = _openHighlight?.range ?? _selection;
     return [
       ..._highlightMarks(session, playing: _isPlaying),
+      ..._matchMarks(),
       if (selected != null && !selected.isCollapsed && _selectionPage == page)
         PageMark(
           selected.start,
@@ -817,6 +1075,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   Future<void> _showDisplaySettings(ReaderSession session) async {
+    _setHints(false);
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -948,6 +1207,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   spreads.right(spread) ?? spreads.left(spread)!,
                 );
           final colors = _theme.pageColors;
+          final chapters = _chaptersOf(session);
           // The sheet that turns: the page, or with two pages the one on the
           // right, bound at the spine, turning over onto the left one.
           final curl = session.pageCount == 0
@@ -963,6 +1223,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     colors,
                     spreads,
                     Object.hashAll(session.highlights),
+                    Object.hashAll(session.bookmarks),
+                    _matches?.index,
+                    _matches?.hits.length,
                   ),
                   // A mouse dragged over text selects it.
                   turnsOnDrag: (event) => !_selectsOnDrag(event),
@@ -984,36 +1247,47 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                             key: _left,
                             child: KeyedSubtree(
                               key: ReaderScreen.leftPage,
-                              child: _sheet(session, page, colors),
+                              child: _sheet(session, page, colors, left: true),
                             ),
                           ),
-                          final page? => _sheet(session, page, colors),
-                          // The cover: nothing on its left.
+                          final page? => _sheet(
+                            session,
+                            page,
+                            colors,
+                            left: true,
+                          ),
+                          // The cover: its card beside it, on the desk.
+                          null when index == 0 => CoverCard(
+                            session: session,
+                            chapters: chapters,
+                            ink: context.tokens.osdInk,
+                            onStart: _next,
+                            onContents: _openContents,
+                          ),
                           null => const SizedBox.shrink(),
                         },
                   leftImage: !twoPages
                       ? null
                       : (index, size, ratio) async =>
                             switch (spreads.left(index)) {
-                              final page? => sheetImage(
+                              final page? => _pageImage(
                                 session,
                                 page,
                                 size,
                                 ratio,
                                 colors,
-                                _highlightMarks(session),
+                                left: true,
                               ),
                               null => null,
                             },
                   sheetImage: (index, size, ratio) =>
                       switch (spreads.right(index)) {
-                        final page? => sheetImage(
+                        final page? => _pageImage(
                           session,
                           page,
                           size,
                           ratio,
                           colors,
-                          _highlightMarks(session),
                         ),
                         null => blankSheetImage(size, ratio, colors.paper),
                       },
@@ -1045,7 +1319,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   child: curl,
                 );
           final menu = _menu(session);
-          return Stack(
+          final matches = _matches;
+          final chromeShown = _chromeVisible || _hints;
+          final animate = !MediaQuery.disableAnimationsOf(context);
+          final ratio = MediaQuery.devicePixelRatioOf(context);
+          final stack = Stack(
             key: _stack,
             fit: StackFit.expand,
             children: [
@@ -1057,6 +1335,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onPointerPanZoomUpdate: _onSwipe,
                 onPointerDown: (_) {
                   _focus.requestFocus();
+                  _setHints(false);
                   _dismissing = _menuRange != null;
                   if (_dismissing) setState(_clearSelection);
                 },
@@ -1114,27 +1393,63 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                         ),
                 ),
               ),
+              // Under the islands: their keys show over its scrim.
+              if (_hints) const Positioned.fill(child: ShortcutHints()),
               AnimatedOpacity(
                 key: ReaderScreen.chrome,
-                opacity: _chromeVisible ? 1 : 0,
-                duration: const Duration(milliseconds: 150),
+                opacity: chromeShown ? 1 : 0,
+                duration: !animate
+                    ? Duration.zero
+                    : Duration(milliseconds: chromeShown ? 200 : 400),
                 child: IgnorePointer(
-                  ignoring: !_chromeVisible,
+                  ignoring: !chromeShown,
                   child: ReaderChrome(
                     session: session,
+                    chapters: chapters,
                     shown: session.pageCount == 0
                         ? null
                         : (spreads.first(spread), spreads.last(spread)),
                     onBack: () => unawaited(_close()),
                     onSeek: _controller.goTo,
-                    onContents: () => _scaffold.currentState?.openDrawer(),
+                    onPrevious: _previous,
+                    onNext: _next,
+                    onContents: _openContents,
                     onBookmark: () => unawaited(_controller.toggleBookmark()),
                     onDisplay: () => unawaited(_showDisplaySettings(session)),
+                    onSearch: document.searchable
+                        ? () => unawaited(_search(session))
+                        : null,
                     fullScreen: _fullScreen,
                     onFullScreen: _toggleFullScreen,
+                    onShortcuts: touch ? null : () => _setHints(!_hints),
+                    hints: _hints,
+                    matches: [
+                      for (final hit in matches?.hits ?? const <SearchHit>[])
+                        hit.fraction,
+                    ],
+                    thumbnail: (page, size) =>
+                        _pageImage(session, page, size, ratio, colors),
+                    onBusy: _setBusy,
                   ),
                 ),
               ),
+              if (matches != null)
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  top: _insets.top + ReaderScreen.margin.top - 8,
+                  child: Center(
+                    child: MatchNavigator(
+                      query: matches.query,
+                      index: matches.index,
+                      count: matches.hits.length,
+                      onPrevious: () => _stepMatch(-1),
+                      onNext: () => _stepMatch(1),
+                      onClose: _closeMatches,
+                      onQuery: () => unawaited(_search(session)),
+                    ),
+                  ),
+                ),
               if (session.linkedFrom case final from?)
                 Positioned(
                   left: 0,
@@ -1163,6 +1478,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               ?menu,
             ],
           );
+          // The mouse moved: in full screen, the islands come back.
+          return touch
+              ? stack
+              : MouseRegion(onHover: _onMouseMove, child: stack);
         },
       ),
     );
@@ -1193,6 +1512,8 @@ Future<ui.Image> sheetImage(
   double pixelRatio, [
   PageColors colors = PageColors.plain,
   List<PageMark> marks = const [],
+  Color? ribbon,
+  bool left = false,
 ]) async {
   final area = Offset.zero & size;
   final page = await session.document.pageImage(
@@ -1206,7 +1527,7 @@ Future<ui.Image> sheetImage(
   final target = Alignment.center.inscribe(fitted.destination, area);
 
   final recorder = ui.PictureRecorder();
-  Canvas(recorder)
+  final canvas = Canvas(recorder)
     ..scale(pixelRatio)
     ..drawColor(colors.paper, BlendMode.src)
     ..drawImageRect(
@@ -1215,6 +1536,9 @@ Future<ui.Image> sheetImage(
       target,
       Paint()..filterQuality = FilterQuality.medium,
     );
+  if (ribbon != null) {
+    _RibbonPainter.paintRibbon(canvas, size, ribbon, left: left);
+  }
   page.dispose();
   final picture = recorder.endRecording();
   try {
@@ -1225,6 +1549,45 @@ Future<ui.Image> sheetImage(
   } finally {
     picture.dispose();
   }
+}
+
+/// The bookmark's ribbon, hanging from the top of a bookmarked page near
+/// its outer corner (the left one on a left page): drawn the same on the
+/// page at rest and on its picture, so it turns with the sheet.
+class _RibbonPainter extends CustomPainter {
+  const _RibbonPainter(this.color, {this.left = false});
+
+  final Color color;
+  final bool left;
+
+  static void paintRibbon(
+    Canvas canvas,
+    Size size,
+    Color color, {
+    bool left = false,
+  }) {
+    final width = (size.width * 0.045).clamp(10.0, 22.0);
+    final height = width * 2.4;
+    final from = left ? width * 1.4 : size.width - width * 2.4;
+    final path = Path()
+      ..moveTo(from, 0)
+      ..lineTo(from + width, 0)
+      ..lineTo(from + width, height)
+      ..lineTo(from + width / 2, height - width * 0.45)
+      ..lineTo(from, height)
+      ..close();
+    canvas
+      ..drawShadow(path, const Color(0xFF000000), 2, false)
+      ..drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      paintRibbon(canvas, size, color, left: left);
+
+  @override
+  bool shouldRepaint(_RibbonPainter old) =>
+      old.color != color || old.left != left;
 }
 
 /// Puts the highlight menu over [anchor] (the text it is for), or under it
