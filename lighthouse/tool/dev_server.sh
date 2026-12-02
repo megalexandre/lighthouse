@@ -7,7 +7,9 @@
 #   - if its setup wizard was never finished, finishes it with the user
 #     below, creates the libraries over /media, and lets short items keep
 #     a resume point (the fixtures last seconds);
-#   - if it is already set up, changes nothing.
+#   - if it is already set up, changes nothing there;
+#   - either way, adds /dev-media/books (lighthouse/dev_media, this server's
+#     own media) to the Books library, once.
 #
 # User and password (only used when it runs the wizard):
 #   JELLYFIN_DEV_USER      default: dev
@@ -42,8 +44,56 @@ until info=$(curl -fsS --max-time 5 "$url/System/Info/Public" 2>/dev/null); do
   sleep 1
 done
 
+sign_in() {
+  api POST /Users/AuthenticateByName \
+    "$(python3 -c 'import json,sys; print(json.dumps({"Username":sys.argv[1],"Pw":sys.argv[2]}))' "$user" "$password")" |
+    json 'd["AccessToken"]'
+}
+
+# The books in lighthouse/dev_media, mounted at /dev-media in the dev server
+# only: a path of the Books library (made when there is none), added once.
+add_dev_books() {
+  local path=/dev-media/books
+  if ! api GET "/Environment/DirectoryContents?path=%2Fdev-media%2Fbooks&includeDirectories=true" >/dev/null 2>&1; then
+    echo "  $path is not mounted: restart the dev container to see lighthouse/dev_media/books."
+    return
+  fi
+  local where
+  where=$(api GET /Library/VirtualFolders | python3 -c '
+import json, sys
+folders = json.load(sys.stdin)
+books = [f for f in folders if f.get("CollectionType") == "books"]
+if any(sys.argv[1] in f.get("Locations", []) for f in books):
+    print("has")
+elif books:
+    print("add " + books[0]["Name"])
+else:
+    print("new")' "$path")
+  case "$where" in
+    has) echo "  $path is already in the Books library" ;;
+    new) add_library Books books "$path" ;;
+    add\ *)
+      echo "  $path added to the library \"${where#add }\""
+      api POST '/Library/VirtualFolders/Paths?refreshLibrary=true' \
+        "$(python3 -c 'import json,sys; print(json.dumps({"Name":sys.argv[1],"PathInfo":{"Path":sys.argv[2]}}))' "${where#add }" "$path")" >/dev/null
+      ;;
+  esac
+}
+
+add_library() { # NAME TYPE PATH
+  echo "  library \"$1\" ($2) over $3"
+  local query
+  query=$(python3 -c 'import sys,urllib.parse as u; print(u.urlencode({"name":sys.argv[1],"collectionType":sys.argv[2],"paths":sys.argv[3],"refreshLibrary":"true"}))' "$@")
+  api POST "/Library/VirtualFolders?$query" '{"LibraryOptions":{}}' >/dev/null
+}
+
 if [[ $(json 'd.get("StartupWizardCompleted")' <<<"$info") == True ]]; then
-  echo "Already set up ($(json 'd["ServerName"]' <<<"$info"), $(json 'd["Version"]' <<<"$info")). Nothing to do."
+  echo "Already set up ($(json 'd["ServerName"]' <<<"$info"), $(json 'd["Version"]' <<<"$info"))."
+  if ! token=$(sign_in 2>/dev/null); then
+    echo "  Could not sign in as \"$user\" (JELLYFIN_DEV_USER / JELLYFIN_DEV_PASSWORD): dev books not added." >&2
+    exit 0
+  fi
+  add_dev_books
   exit 0
 fi
 
@@ -55,22 +105,13 @@ api POST /Startup/User "$(python3 -c 'import json,sys; print(json.dumps({"Name":
 api POST /Startup/RemoteAccess '{"EnableRemoteAccess":true}' >/dev/null
 api POST /Startup/Complete >/dev/null
 
-token=$(api POST /Users/AuthenticateByName \
-  "$(python3 -c 'import json,sys; print(json.dumps({"Username":sys.argv[1],"Pw":sys.argv[2]}))' "$user" "$password")" |
-  json 'd["AccessToken"]')
+token=$(sign_in)
 
 # Folders under /media decide the libraries: the fixtures layout
 # (movies/, shows/, music/, books/) gets one library each, like the test server;
 # anything else gets a single library over /media.
 dirs=$(api GET '/Environment/DirectoryContents?path=%2Fmedia&includeDirectories=true&includeFiles=false' |
   json '" ".join(sorted(i["Name"] for i in d))')
-
-add_library() { # NAME TYPE PATH
-  echo "  library \"$1\" ($2) over $3"
-  local query
-  query=$(python3 -c 'import sys,urllib.parse as u; print(u.urlencode({"name":sys.argv[1],"collectionType":sys.argv[2],"paths":sys.argv[3],"refreshLibrary":"true"}))' "$@")
-  api POST "/Library/VirtualFolders?$query" '{"LibraryOptions":{}}' >/dev/null
-}
 
 found=0
 for spec in "movies Movies movies" "shows Shows tvshows" "music Music music" "books Books books"; do
@@ -81,6 +122,7 @@ for spec in "movies Movies movies" "shows Shows tvshows" "music Music music" "bo
   fi
 done
 ((found)) || add_library Media homevideos /media
+add_dev_books
 
 # The fixture videos last seconds; by default the server keeps no resume
 # point under 5 minutes, so "Resume" could never be tried.

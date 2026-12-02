@@ -106,6 +106,9 @@ services:
       # The generated fixtures (movies, a show, an album), the same media the
       # test server uses. tool/dev_server.sh creates one library per folder.
       - ../lighthouse/fixtures/media:/media:ro
+      # Real media to try the app with, for this server only (see
+      # lighthouse/dev_media/README.md); dev_server.sh adds its books.
+      - ../lighthouse/dev_media:/dev-media:ro
     ports:
       # Also reachable from the host at http://localhost:8096
       - "8096:8096"

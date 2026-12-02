@@ -24,7 +24,8 @@ Everything else (Flutter, libmpv, a Jellyfin server) lives in containers.
  ┌─────────────────────────────────────────────────────────────┐
  │ container "jellyfin"  (official image 12.4)                 │
  │   http://jellyfin:8096   (host: http://localhost:8096)      │
- │   /media  ← lighthouse/fixtures/media (read-only)     │
+ │   /media      ← lighthouse/fixtures/media (read-only)       │
+ │   /dev-media  ← lighthouse/dev_media (read-only)            │
  └─────────────────────────────────────────────────────────────┘
  ┌─────────────────────────────────────────────────────────────┐
  │ container "jellyfin-test"  (same image, settings in memory) │
@@ -42,7 +43,9 @@ Everything else (Flutter, libmpv, a Jellyfin server) lives in containers.
 - **jellyfin**: a real server for the app to talk to. Inside the compose
   network its hostname is `jellyfin`; from the host it is `localhost:8096`.
   Its library is the generated fixtures in `lighthouse/fixtures/media`
-  (two movies, a three-episode show, an album), the same as the test server.
+  (two movies, a three-episode show, an album), the same as the test server,
+  plus real books of its own in `lighthouse/dev_media` (public domain, kept
+  out of git; see its README), which `tool/dev_server.sh` adds to Books.
 - **jellyfin-test**: a second server, only for the automated tests. It
   keeps nothing between restarts; the tests run its setup wizard and
   create its libraries. Don't use it by hand: see

@@ -58,3 +58,7 @@ app.*.map.json
 # The server plugin's .NET build output (plugin/, tool/build_plugin.sh).
 /plugin/bin/
 /plugin/obj/
+
+# Media for the dev server only (dev_media/README.md): kept locally.
+/dev_media/*
+!/dev_media/README.md
