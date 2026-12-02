@@ -27,7 +27,7 @@
     },
     {
       // The phone app (arm64): build/app/outputs/flutter-apk/app-release.apk,
-      // signed with Flutter's debug key for now (see lighthouse/README.md,
+      // signed with Flutter's debug key for now (see lighthouse/docs/guides/releasing.md,
       // "Android"). No build lock: it does not touch linux/flutter/ephemeral/.
       "label": "lighthouse: APK (release)",
       "type": "shell",

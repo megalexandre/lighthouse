@@ -2,7 +2,7 @@
 # Builds the web app for release and packs it:
 #   build/Lighthouse-<version>-web.zip
 #
-# Static files: any web server serves them (see README.md, "Web"). The
+# Static files: any web server serves them (see docs/guides/releasing.md, "Web"). The
 # app then talks to the Jellyfin server the user signs in to, which
 # answers CORS from any origin.
 #

@@ -9,7 +9,8 @@ server's REST API directly (no WebView) and plays media with media_kit (libmpv).
 target for now. Besides video and music it has a book reader (PDF, CBZ comics, EPUB) with a
 page-curl animation, and themes built from design-system tokens.
 
-- `lighthouse/README.md`: running, logs, release, code generation, test layers.
+- `lighthouse/README.md`: an index of the guides in `lighthouse/docs/guides/`: the reader screen's
+  overlays, development (running, logs, code generation), tests, releasing.
 - `lighthouse/docs/PLAN.md` (Portuguese): the phased plan, the decisions behind it, what is
   done and what is next. Read it before starting a feature.
 - `lighthouse/docs/THEMES.md` (Portuguese): how themes work and the token → UI table.
