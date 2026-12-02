@@ -79,14 +79,29 @@ Offset constrainToSpine(Size size, Offset grab, Offset finger) {
 /// The fold follows the drag: dragging straight left from the middle of
 /// the edge curls the whole edge evenly; dragging a corner up and in folds
 /// just that corner first. The radius grows from nothing (a small drag
-/// only lifts the edge) up to [maxCurlRadius].
+/// only lifts the edge) up to [maxCurlRadius], and shrinks again as the
+/// fold nears the spine, to nothing when the page lies fully turned.
 CurlGeometry? curlFor(Size size, Offset grab, Offset finger) {
   final f = constrainToSpine(size, grab, finger);
   final delta = grab - f;
   final distance = delta.distance;
   if (distance < 0.5) return null;
   final direction = delta / distance;
-  final radius = math.min(maxCurlRadius(size), distance / math.pi);
+  // The cylinder puts the fold πR/2 behind the midway line between grab
+  // and finger. A fold that reached the spine's corners would lift the
+  // bound edge too: the sheet came off the spine, tilted, and landed past
+  // it. So the radius leaves both corners on the flat side.
+  final midway = (grab + f) / 2;
+  double behind(Offset corner) =>
+      (midway - corner).dx * direction.dx + (midway - corner).dy * direction.dy;
+  final room = math.max(
+    0,
+    math.min(behind(Offset.zero), behind(Offset(0, size.height))),
+  );
+  final radius = math.min(
+    math.min(maxCurlRadius(size), distance / math.pi),
+    2 * room / math.pi,
+  );
   // The grabbed point, `s` from the fold, ends up flat on top at
   // -(s - πR): its projection moved by 2s - πR, which must equal the drag.
   final s = (distance + math.pi * radius) / 2;
