@@ -57,6 +57,16 @@ tool/build_appimage.sh   # release build → build/Lighthouse-<version>-x86_64.A
   packing; the script downloads a pinned version once, checks its SHA-256
   and caches it in `~/.cache/lighthouse/tools`. It ends with a smoke
   test: the AppImage must start (under Xvfb) far enough to write its log.
+- **The libraries' source**: the AppImage carries Ubuntu's libmpv, FFmpeg
+  and what they link, some GPL: their source must go with it.
+  `tool/build_appimage.sh` also writes
+  `build/Lighthouse-<version>-x86_64-libraries.tsv` (each library, its
+  Ubuntu package, the source package and version) and puts each source
+  package's copyright file in the AppImage, shown on the app's license page.
+  `tool/appimage_sources.sh check <tsv>` checks that every source package
+  can be downloaded; `tool/appimage_sources.sh fetch <tsv> <out.tar>`
+  downloads them (~500 MB; a version the archive has replaced comes from
+  Launchpad). A library that no Ubuntu package installed stops the build.
 - **Why profile for the integration tests**: a release build cannot be
   driven by a test (it has no VM service). Profile is compiled the same
   way (AOT, no asserts, tree-shaken) and still can, so it catches what only
@@ -79,10 +89,11 @@ job `release`), once every check has passed:
    The tag's message becomes the plugin's changelog in Jellyfin; a tag
    that is not the pubspec version stops the release.
 
-The Release holds the web zip, the Jellyfin plugin, and `manifest.json`
-(not the AppImage yet: the sources of the mpv and FFmpeg it bundles must
-come with it; CI still builds it as an artifact), the plugin repository (`tool/release_manifest.py`: every
-version so far, newest first, each with its zip's MD5). Jellyfin admins
+The Release holds the AppImage and `Lighthouse-<version>-x86_64-sources.tar`
+(the source of the libraries it carries, fetched by the release job), the
+web zip, the Jellyfin plugin, and `manifest.json`, the plugin repository
+(`tool/release_manifest.py`: every version so far, newest first, each with
+its zip's MD5). Jellyfin admins
 add, once, in Dashboard → Plugins → Repositories:
 
 ```

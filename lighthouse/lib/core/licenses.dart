@@ -1,5 +1,10 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
+import 'platform.dart';
 
 /// The licenses Flutter's license page cannot find by itself (it lists the
 /// Dart packages and the engine), each the asset holding its text
@@ -33,8 +38,9 @@ const bundledLicenses = <(List<String>, String)>[
   (['zlib'], 'assets/licenses/pdfium/zlib.txt'),
 ];
 
-/// Adds [bundledLicenses] to the license page (Settings → About), once.
-/// Their texts are read only when the page opens.
+/// Adds [bundledLicenses] to the license page (Settings → About), once,
+/// and in the AppImage those of the system libraries it carries. Their
+/// texts are read only when the page opens.
 void registerBundledLicenses(AssetBundle bundle) {
   if (_registered) return;
   _registered = true;
@@ -45,7 +51,35 @@ void registerBundledLicenses(AssetBundle bundle) {
         await bundle.loadString(asset),
       );
     }
+    final appDir = onLinux ? Platform.environment['APPDIR'] : null;
+    if (appDir != null) {
+      yield* systemLibraryLicenses(
+        Directory('$appDir/usr/share/lighthouse/licenses'),
+      );
+    }
   });
+}
+
+/// The licenses of the Ubuntu libraries the AppImage carries (libmpv,
+/// FFmpeg...): `<source package>/copyright` under [licenses], as
+/// tool/appimage_sources.sh puts them there. None when it is missing.
+Stream<LicenseEntry> systemLibraryLicenses(Directory licenses) async* {
+  if (!await licenses.exists()) return;
+  final packages = await licenses.list().where((e) => e is Directory).toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
+  for (final package in packages) {
+    final copyright = File('${package.path}/copyright');
+    if (!await copyright.exists()) continue;
+    // Not every package's file is UTF-8: one that is not must not break
+    // the whole page.
+    final text = utf8.decode(
+      await copyright.readAsBytes(),
+      allowMalformed: true,
+    );
+    yield LicenseEntryWithLineBreaks([
+      package.uri.pathSegments.lastWhere((s) => s.isNotEmpty),
+    ], text);
+  }
 }
 
 // The registry is global: a second call (a test, a hot restart) would list

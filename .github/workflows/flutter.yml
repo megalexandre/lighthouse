@@ -81,11 +81,17 @@ jobs:
           key: lighthouse-tools-${{ hashFiles('lighthouse/tool/build_appimage.sh') }}
       - if: env.RELEASE_CHECKS == 'true'
         run: tool/build_appimage.sh
+      # The source of every library the AppImage carries can be downloaded;
+      # the release job downloads it.
+      - if: env.RELEASE_CHECKS == 'true'
+        run: tool/appimage_sources.sh check build/Lighthouse-*-x86_64-libraries.tsv
       - if: env.RELEASE_CHECKS == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: appimage
-          path: lighthouse/build/Lighthouse-*-x86_64.AppImage
+          path: |
+            lighthouse/build/Lighthouse-*-x86_64.AppImage
+            lighthouse/build/Lighthouse-*-x86_64-libraries.tsv
           if-no-files-found: error
       - name: Server log on failure
         if: failure()
@@ -140,10 +146,9 @@ jobs:
         if: failure()
         run: docker logs jellyfin-test | tail -200
 
-  # The Release: the web zip, the Jellyfin plugin, and the plugin
-  # repository's manifest.json. Not the AppImage yet: it bundles mpv and
-  # FFmpeg (GPL), whose sources must come with it, and that step is still
-  # to do (docs/PLAN.md, W5); CI keeps building it as an artifact. Jellyfin admins add
+  # The Release: the AppImage and the source of the libraries it carries
+  # (mpv and FFmpeg are GPL: their source goes next to them), the web zip,
+  # the Jellyfin plugin, and the plugin repository's manifest.json. Jellyfin admins add
   #   https://github.com/<owner>/<repo>/releases/latest/download/manifest.json
   # (Dashboard > Plugins > Repositories): "latest" follows each new
   # release, and each manifest keeps the older versions too.
@@ -193,9 +198,19 @@ jobs:
             --image-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/thumb.png" \
             --changelog "$changelog" "${previous[@]}" --out dist/manifest.json
 
+      # Debian source packages, ~500 MB: downloaded here, once per release,
+      # not carried between jobs.
+      - name: Source of the AppImage's libraries
+        run: |
+          libraries=$(ls dist/Lighthouse-*-x86_64-libraries.tsv)
+          lighthouse/tool/appimage_sources.sh fetch "$libraries" "${libraries%-libraries.tsv}-sources.tar"
+
       - name: Publish
         run: |
+          version=${TAG#v}
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Lighthouse ${TAG#v}" --generate-notes \
+            --title "Lighthouse $version" --generate-notes \
+            --notes "\`Lighthouse-$version-x86_64-sources.tar\`: the source of the libraries the AppImage carries (libmpv, FFmpeg...), as Ubuntu built them. Lighthouse's own is the \"Source code\" archive." \
+            dist/Lighthouse-*-x86_64.AppImage dist/Lighthouse-*-x86_64-sources.tar \
             dist/Lighthouse-*-web.zip dist/Lighthouse-*-jellyfin-plugin.zip \
             dist/manifest.json lighthouse/plugin/thumb.png

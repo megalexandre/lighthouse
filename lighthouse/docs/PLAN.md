@@ -918,8 +918,8 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
   - O teste achou: com `BasePlugin` sem configuração, o 12.4 não grava o caminho da DLL, e a lista de plugins do
     painel, desinstalar e atualizar davam 500 (`CanUninstall`). O plugin é `BasePlugin<BasePluginConfiguration>`.
   - Release (job `release` do CI, numa tag `vX.Y.Z` igual à versão do `pubspec.yaml`, depois de todo o `check`):
-    um GitHub Release com o zip web, o zip do plugin e o `manifest.json` do repositório de plugins. O AppImage fica
-    fora até o passo do fonte do mpv e do FFmpeg (GPL) que ele leva; o CI segue gerando como artefato.
+    um GitHub Release com o AppImage e o fonte das bibliotecas que ele leva, o zip web, o zip do plugin e o
+    `manifest.json` do repositório de plugins.
     `tool/release_manifest.py` lê os campos do plugin do `meta.json` dentro do zip, calcula o MD5 e mantém as
     versões do manifesto do release anterior (refazer um release troca a própria entrada). O link que o
     administrador adiciona é `…/releases/latest/download/manifest.json`, que segue o último release. A mensagem
@@ -930,10 +930,27 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     Dart e o motor (CanvasKit incluído); `lib/core/licenses.dart` acrescenta o que ela não acha, de
     `assets/licenses/` (o `LICENSE` do Lighthouse, hls.js, PDFium e o que vai dentro dele) e das fontes (OFL).
     `test/core/licenses_test.dart` confere que cada texto carrega como UTF-8 (o do FreeType veio em Latin-1 e
-    quebrava a página) e que nenhum arquivo fica de fora. Isso cobre tudo o que o web e o plugin levam. Os avisos
-    das bibliotecas nativas do AppImage e do APK (mpv, FFmpeg, mimalloc...) vão com o passo do fonte delas.
-  - Falta: o fonte das bibliotecas
-    GPL empacotadas (libmpv, ffmpeg) em cada release.
+    quebrava a página) e que nenhum arquivo fica de fora. Isso cobre tudo o que o web e o plugin levam. No
+    AppImage a página lista também as bibliotecas do Ubuntu que ele leva (abaixo). Os avisos das bibliotecas
+    nativas do APK (mpv, FFmpeg, mimalloc...) vão com o passo do fonte delas, quando o APK entrar no release.
+  - Fonte das bibliotecas do AppImage: ele leva o libmpv e o FFmpeg do Ubuntu e o que eles ligam (~140
+    bibliotecas de ~110 pacotes-fonte), parte GPL, então o fonte exato vai junto, no mesmo release.
+    `tool/appimage_sources.sh list`, chamado pelo `build_appimage.sh` entre o deploy do linuxdeploy e o
+    empacotamento, descobre o pacote de cada biblioteca do `usr/lib` (o caminho pelo `ldd` do bundle,
+    `readlink -f` por causa das alternatives, `dpkg-query -S`) e grava
+    `build/Lighthouse-<versão>-x86_64-libraries.tsv` (biblioteca, pacote, versão, pacote-fonte, versão). Uma
+    biblioteca que nenhum pacote do Ubuntu instalou para o build: o fonte dela não teria como ir junto. O
+    `copyright` de cada pacote-fonte vai para `usr/share/lighthouse/licenses/<fonte>/` (o `usr/share/doc` do
+    linuxdeploy tem um por pacote binário: libavcodec60, libavformat60... todos o do FFmpeg), e a página de
+    licenças lê dali quando o app roda num AppImage (`$APPDIR`). `check` (job `linux` do CI) confere que todo
+    pacote-fonte pode ser baixado; `fetch` (job `release`) baixa os pacotes-fonte Debian (~500 MB) num tar com
+    README e o tsv. Um apt próprio, sem root, numa pasta temporária, só com o índice de fontes da versão do
+    Ubuntu do tsv: roda em qualquer Ubuntu. Uma versão que o arquivo já trocou vem do Launchpad, que guarda
+    todas (cada arquivo conferido pelo SHA-256 do `.dsc`). O fonte do próprio Lighthouse é o "Source code"
+    do release; os pacotes Dart estão no `pubspec.lock`.
+  - O `libdartjni.so` (pacote `jni`, que o `path_provider_android` puxa) sai do AppImage: é compilado no Linux
+    também, ligado ao JVM da máquina do build, e o linuxdeploy levava o `libjvm.so` junto. Só código Android
+    abre essa biblioteca.
 - **Plataforma:** o que o web não faz, por limite real: janela flutuante, temas numa pasta, log em arquivo.
 
 **F5+ — Pós-MVP (planejar em detalhe ao chegar)**

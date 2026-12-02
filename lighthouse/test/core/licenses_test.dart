@@ -34,4 +34,34 @@ void main() {
         .where((path) => !path.endsWith('README.md'));
     expect(listed, containsAll(files));
   });
+
+  test(
+    "the AppImage's system libraries: one entry per source package",
+    () async {
+      final doc = Directory.systemTemp.createTempSync('doc');
+      addTearDown(() => doc.deleteSync(recursive: true));
+      File('${doc.path}/mpv/copyright')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('mpv: GPL-2+');
+      // Latin-1, as some Debian copyright files are.
+      File('${doc.path}/ffmpeg/copyright')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([...'FFmpeg: LGPL-2.1+, '.codeUnits, 0xe9]);
+      Directory('${doc.path}/empty').createSync();
+
+      final entries = await systemLibraryLicenses(doc).toList();
+
+      expect([for (final e in entries) e.packages.single], ['ffmpeg', 'mpv']);
+      final texts = [
+        for (final e in entries) e.paragraphs.map((p) => p.text).join(),
+      ];
+      expect(texts.first, startsWith('FFmpeg: LGPL-2.1+'));
+      expect(texts.last, 'mpv: GPL-2+');
+    },
+  );
+
+  test('outside the AppImage: no system library licenses', () async {
+    final missing = Directory('${Directory.systemTemp.path}/no-such-doc-dir');
+    expect(await systemLibraryLicenses(missing).toList(), isEmpty);
+  });
 }

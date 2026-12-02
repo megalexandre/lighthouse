@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Builds the release app and packs it as an AppImage:
 #   build/Lighthouse-<version>-x86_64.AppImage
+#   build/Lighthouse-<version>-x86_64-libraries.tsv  the Ubuntu packages it
+#     carries, and their source packages (tool/appimage_sources.sh: their
+#     licenses go into the AppImage; "fetch" downloads their source)
 #
 # One file that runs on most x86_64 Linux desktops: it carries the Flutter
 # bundle and the libraries it needs that a desktop may lack (libmpv and
@@ -25,6 +28,7 @@ version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
 bundle=build/linux/x64/release/bundle
 appdir=build/appimage/AppDir
 output=build/Lighthouse-$version-x86_64.AppImage
+libraries=build/Lighthouse-$version-x86_64-libraries.tsv
 tools="${XDG_CACHE_HOME:-$HOME/.cache}/lighthouse/tools"
 
 step() { printf '\n\033[1;35m== %s\033[0m\n' "$*"; }
@@ -67,9 +71,13 @@ mkdir -p "$appdir/usr/bin"
 # The Flutter bundle keeps its layout (lib/, data/ next to the binary):
 # the engine finds libapp.so and the assets relative to the executable.
 cp -a "$bundle/." "$appdir/usr/bin/"
+# The jni package (path_provider_android needs it) builds libdartjni.so
+# on Linux too, linked against the build machine's JVM, which linuxdeploy
+# would then carry. Only Android code opens it: on Linux it is dead weight.
+rm "$appdir/usr/bin/lib/libdartjni.so"
 
-libraries=()
-for lib in "$appdir"/usr/bin/lib/*.so; do libraries+=(--library "$lib"); done
+bundle_libraries=()
+for lib in "$appdir"/usr/bin/lib/*.so; do bundle_libraries+=(--library "$lib"); done
 
 # The GPU video stack must be the host's, like its OpenGL: a bundled libva
 # looks for its drivers where the build machine (Ubuntu) keeps them, finds
@@ -110,16 +118,27 @@ for pattern in \
   excluded+=(--exclude-library "$pattern")
 done
 
+step "AppDir: libraries"
+deploy=(
+  "$linuxdeploy"
+  --appdir "$appdir"
+  --executable "$appdir/usr/bin/$binary"
+  "${bundle_libraries[@]}"
+  "${excluded[@]}"
+  --desktop-file "linux/packaging/$app_id.desktop"
+  --icon-file "linux/packaging/$app_id.png"
+)
+"${deploy[@]}"
+
+step "AppDir: where each library came from, and its license"
+rm -f "$libraries"
+tool/appimage_sources.sh list "$bundle" "$appdir" "$libraries"
+
 step "AppImage"
 rm -f "$output"
-LDAI_OUTPUT="$output" "$linuxdeploy" \
-  --appdir "$appdir" \
-  --executable "$appdir/usr/bin/$binary" \
-  "${libraries[@]}" \
-  "${excluded[@]}" \
-  --desktop-file "linux/packaging/$app_id.desktop" \
-  --icon-file "linux/packaging/$app_id.png" \
-  --output appimage
+# The same arguments: linuxdeploy deploys again what the AppDir needs,
+# and without them it would bring back what was left out.
+LDAI_OUTPUT="$output" "${deploy[@]}" --output appimage
 
 step "Smoke test: the AppImage starts"
 # It must get as far as writing its log: Dart code running, plugins and
