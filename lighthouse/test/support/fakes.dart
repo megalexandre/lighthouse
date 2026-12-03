@@ -44,6 +44,7 @@ import 'package:lighthouse/features/reader/data/book_document.dart';
 import 'package:lighthouse/features/reader/data/book_format.dart';
 import 'package:lighthouse/features/reader/data/book_repository.dart';
 import 'package:lighthouse/features/reader/data/book_source.dart';
+import 'package:lighthouse/features/reader/data/bookmark.dart';
 import 'package:lighthouse/features/reader/data/epub/epub_document.dart';
 import 'package:lighthouse/features/reader/data/highlight.dart';
 import 'package:lighthouse/features/reader/data/page_sounds.dart';
@@ -893,25 +894,45 @@ class FakeBookRepository implements BookRepository {
     this.read[itemId] = read;
   }
 
-  /// itemId → bookmarks, as saved.
-  final bookmarksOf = <String, List<double>>{};
+  /// itemId → bookmarks, as saved (the removed ones gone).
+  final bookmarksOf = <String, List<Bookmark>>{};
+
+  /// itemId → bookmarks the server has besides, given at the next sync.
+  final remoteBookmarksOf = <String, List<Bookmark>>{};
 
   @override
-  Future<List<double>> bookmarks(String itemId) async {
+  Future<List<Bookmark>> bookmarks(String itemId) async {
     if (failures['bookmarks'] case final Failure f) throw f;
     return bookmarksOf[itemId] ?? const [];
   }
 
   @override
-  Future<void> saveBookmarks(String itemId, List<double> bookmarks) async {
-    if (failures['saveBookmarks'] case final Failure f) throw f;
-    bookmarksOf[itemId] = [...bookmarks];
+  Future<BookAnnotations> updateBookmarks(
+    String itemId, {
+    List<Bookmark> added = const [],
+    List<String> removed = const [],
+  }) async {
+    if (failures['updateBookmarks'] case final Failure f) throw f;
+    final byId = {
+      for (final b in bookmarksOf[itemId] ?? const <Bookmark>[]) b.id: b,
+    };
+    for (final b in added) {
+      byId[b.id] = b;
+    }
+    removed.forEach(byId.remove);
+    bookmarksOf[itemId] = byId.values.toList()..sort(byPosition);
+    return _annotationsOf(itemId);
   }
+
+  BookAnnotations _annotationsOf(String itemId) => (
+    bookmarks: bookmarksOf[itemId] ?? const <Bookmark>[],
+    highlights: highlightsOf[itemId] ?? const <Highlight>[],
+  );
 
   /// itemId → highlights, as saved (the removed ones gone).
   final highlightsOf = <String, List<Highlight>>{};
 
-  /// itemId → what the server has besides, given at the next sync.
+  /// itemId → highlights the server has besides, given at the next sync.
   final remoteHighlightsOf = <String, List<Highlight>>{};
 
   @override
@@ -921,7 +942,7 @@ class FakeBookRepository implements BookRepository {
   }
 
   @override
-  Future<List<Highlight>> updateHighlights(
+  Future<BookAnnotations> updateHighlights(
     String itemId, {
     List<Highlight> changed = const [],
     List<String> removed = const [],
@@ -934,7 +955,8 @@ class FakeBookRepository implements BookRepository {
       byId[h.id] = h;
     }
     removed.forEach(byId.remove);
-    return highlightsOf[itemId] = byId.values.toList()..sort(byPlace);
+    highlightsOf[itemId] = byId.values.toList()..sort(byPlace);
+    return _annotationsOf(itemId);
   }
 
   /// Whether this device remembers the server keeping highlights (the
@@ -949,19 +971,26 @@ class FakeBookRepository implements BookRepository {
   Future<bool> highlightsKept() async => annotationsKept;
 
   @override
-  Future<List<Highlight>?> syncHighlights(String itemId) async {
+  Future<BookAnnotations?> syncAnnotations(String itemId) async {
     final answers = pluginAnswers;
     if (answers == null) return null;
     annotationsKept = answers;
     if (!answers) return null;
-    final remote = remoteHighlightsOf.remove(itemId) ?? const [];
-    return highlightsOf[itemId] = [
+    highlightsOf[itemId] = [
       for (final h in mergedHighlights(
         highlightsOf[itemId] ?? const [],
-        remote,
+        remoteHighlightsOf.remove(itemId) ?? const [],
       ))
         if (!h.deleted) h,
     ];
+    bookmarksOf[itemId] = [
+      for (final b in mergedBookmarks(
+        bookmarksOf[itemId] ?? const [],
+        remoteBookmarksOf.remove(itemId) ?? const [],
+      ))
+        if (!b.deleted) b,
+    ];
+    return _annotationsOf(itemId);
   }
 }
 

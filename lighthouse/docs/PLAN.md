@@ -273,8 +273,9 @@ bordas, teclado), progresso no servidor.
     - PDF: recolorido por matriz (branco vira papel, preto vira tinta); no tema claro fica intacto.
     - Quadrinhos e imagens mantêm as cores.
     - Na virada de página, o brilho da crista diminui no papel escuro.
-  - Preferências e marcadores ficam só neste aparelho, num arquivo JSON em
-    `~/.local/share/<app>/reader/` (`FileKeyValueStore`); marcadores por servidor e livro. O Jellyfin não tem onde
+  - Preferências ficam só neste aparelho, num arquivo JSON em `~/.local/share/<app>/reader/`
+    (`FileKeyValueStore`). Os marcadores também ficam ali, por servidor, usuário e livro, e vão para o servidor
+    quando ele tem o plugin Lighthouse (ver "Marcadores no servidor", abaixo): o Jellyfin sozinho não tem onde
     guardá-los.
 - **Roda do mouse (feita):** no computador, rolar para baixo avança a página e para cima volta, em todos os
   formatos. Cada entalhe (~40 px de rolagem) vira uma página, e depois de virar a rolagem é ignorada por 250 ms:
@@ -333,13 +334,27 @@ bordas, teclado), progresso no servidor.
     - Sem rede, fica no aparelho e vai na próxima sincronização: ao abrir o livro de novo ou na próxima
       mudança nele. Limite: uma mudança feita sem rede num livro que não é aberto de novo não sobe.
     - Servidor sem o plugin: o primeiro `GET` dá 404, e o app não pergunta mais naquela sessão.
-    - Testes: `highlight_sync_test.dart` (a junção, e o repositório contra um plugin falso: dois aparelhos,
+    - Testes: `annotation_sync_test.dart` (a junção, e o repositório contra um plugin falso: dois aparelhos,
       conflito `412`, sem rede, sem plugin, o que fica lembrado) e os cenários em `highlights.feature` (sem
       plugin só copia; plugin achado ao abrir; plugin que sumiu; servidor fora com plugin lembrado; destaque
       vindo de outro aparelho). O plugin em si não tem teste.
     - Notas de voz ficam fora do servidor: o destaque vai sem o arquivo, e cada aparelho mantém as suas na
       junção. Um destaque com áudio removido em outro aparelho some aqui, mas o arquivo de áudio fica na pasta.
-    - Marcadores continuam só no aparelho.
+  - **Marcadores no servidor (feita):** vão no mesmo documento do plugin que os destaques
+    (`{"bookmarks": [...], "highlights": [...]}`), com a mesma junção por `id` (`mergedBookmarks`), a mesma
+    sincronização e o mesmo bloqueio por livro: uma sincronização leva os dois, e salvar um não apaga o outro no
+    servidor. O que um app mais novo guardar no documento além disso fica (o `PUT` parte do que leu).
+    - Diferente dos destaques, os marcadores existem com ou sem o plugin: sem ele ficam só no aparelho, como
+      antes, e sobem quando o servidor passar a ter o plugin. Valem em todos os formatos (PDF, quadrinhos, EPUB),
+      então o leitor sincroniza ao abrir qualquer livro.
+    - Cada marcador tem `id`, `at` (a fração do livro, como antes), `updated` e `deleted`. Dois aparelhos que
+      marcam a mesma página criam dois marcadores: a aba "Marcadores" mostra uma linha por página, e remover
+      (pela linha ou pelo botão da página) tira todos os daquela página.
+    - O arquivo antigo (`bookmarks-*`, frações soltas, por servidor e livro) passa para o arquivo do usuário
+      (`annotations-*`) na primeira leitura, com ids novos, e sobe na próxima sincronização.
+    - Testes: `annotation_sync_test.dart` (junção, dois aparelhos, um tipo não apaga o outro, sem plugin,
+      migração) e cenários em `epub.feature` (de outro aparelho; a mesma página nos dois; sem plugin) e
+      `reading.feature` (quadrinhos).
   - **Notas de voz:** no menu do trecho (ou do destaque), "Gravar áudio" abre um diálogo com o tempo gravado,
     Cancelar e Salvar (no máximo 10 minutos; aí salva sozinho). Num trecho ainda sem destaque, salvar o cria em
     amarelo. O destaque com áudio mostra no menu e na aba "Anotações" um botão de ouvir/parar e a duração; no

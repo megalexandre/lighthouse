@@ -22,7 +22,14 @@ import '../../auth/data/session.dart';
 import '../../auth/data/session_client.dart';
 import '../../server/application/connection_controller.dart';
 import 'book_source.dart';
+import 'bookmark.dart';
 import 'highlight.dart';
+
+/// A book's bookmarks and highlights, each in the book's order.
+typedef BookAnnotations = ({
+  List<Bookmark> bookmarks,
+  List<Highlight> highlights,
+});
 
 /// Books for the reader: their files (downloaded once, then read from a
 /// local cache) and the user's place in them, kept on the server.
@@ -36,32 +43,38 @@ abstract interface class BookRepository {
   /// Marks the book read or not.
   Future<void> setRead(String itemId, {required bool read});
 
-  /// The user's bookmarks in the book, each a fraction of it (from 0 to
-  /// 1, as [BookDocument.fractionOf] tells a page's place), in order.
-  /// Kept on this device: the server has no place for them.
-  Future<List<double>> bookmarks(String itemId);
+  /// The user's bookmarks in the book, in order, as this device has them
+  /// (the server is not asked: [syncAnnotations]). Offered with or without
+  /// the Lighthouse plugin: without, they stay on this device.
+  Future<List<Bookmark>> bookmarks(String itemId);
 
-  Future<void> saveBookmarks(String itemId, List<double> bookmarks);
+  /// Saves [added] and removes the bookmarks whose ids are in [removed], on
+  /// this device; then sends them to the server (as [syncAnnotations]).
+  /// The book's annotations after, with what other devices saved when the
+  /// server could be asked.
+  Future<BookAnnotations> updateBookmarks(
+    String itemId, {
+    List<Bookmark> added = const [],
+    List<String> removed = const [],
+  });
 
   /// The user's highlights and notes in the book, in the book's order, as
-  /// this device has them (the server is not asked: [syncHighlights]).
+  /// this device has them (the server is not asked: [syncAnnotations]).
   Future<List<Highlight>> highlights(String itemId);
 
   /// Saves [changed] (new or edited highlights) and removes the ones whose
-  /// ids are in [removed], on this device; then sends them to the server
-  /// (as [syncHighlights]). The book's highlights after, with what other
-  /// devices saved when the server could be asked.
-  Future<List<Highlight>> updateHighlights(
+  /// ids are in [removed], as [updateBookmarks] does.
+  Future<BookAnnotations> updateHighlights(
     String itemId, {
     List<Highlight> changed = const [],
     List<String> removed = const [],
   });
 
-  /// Brings this device's highlights and the server's together, when the
-  /// server has the Lighthouse plugin: the book's highlights after. Null
-  /// when it could not be asked (no plugin, away): this device's stand,
-  /// and go with the next try.
-  Future<List<Highlight>?> syncHighlights(String itemId);
+  /// Brings this device's bookmarks and highlights and the server's
+  /// together, when the server has the Lighthouse plugin: the book's
+  /// annotations after. Null when it could not be asked (no plugin, away):
+  /// this device's stand, and go with the next try.
+  Future<BookAnnotations?> syncAnnotations(String itemId);
 
   /// Whether the server keeps highlights (the Lighthouse plugin answers
   /// there), as last found: remembered on this device per server, so it
@@ -261,43 +274,23 @@ class JellyfinBookRepository implements BookRepository {
         : api.markUnplayed(_client.userId, itemId),
   );
 
-  /// One file per server and book (named as in [bookCacheFile]).
-  String _bookmarksKey(String itemId) =>
-      'bookmarks-${base64Url.encode(utf8.encode('${_client.session.server.id}\n$itemId'))}';
-
-  @override
-  Future<List<double>> bookmarks(String itemId) async {
-    final raw = await _store.read(_bookmarksKey(itemId));
-    if (raw == null) return const [];
-    try {
-      return [
-        for (final value in jsonDecode(raw) as List<dynamic>)
-          if (value is num && value >= 0 && value <= 1) value.toDouble(),
-      ]..sort();
-    } on Object catch (e) {
-      log.warning('reader', 'bookmarks of $itemId unreadable', e);
-      return const [];
-    }
-  }
-
-  @override
-  Future<void> saveBookmarks(String itemId, List<double> bookmarks) =>
-      bookmarks.isEmpty
-      ? _store.delete(_bookmarksKey(itemId))
-      : _store.write(_bookmarksKey(itemId), jsonEncode(bookmarks));
-
   /// One file per server, user and book: each user's are their own,
   /// and go to their own account on the server.
   String _annotationsKey(String itemId) =>
       'annotations-${base64Url.encode(utf8.encode('${_client.session.server.id}\n${_client.userId}\n$itemId'))}';
 
-  /// Where an older app kept them: per server and book only.
+  /// Where an older app kept highlights: per server and book only.
   String _legacyHighlightsKey(String itemId) =>
       'highlights-${base64Url.encode(utf8.encode('${_client.session.server.id}\n$itemId'))}';
 
-  /// One change to a book's highlights at a time (a read, a save, a sync),
-  /// by book: each starts from what the last one left.
-  final _highlightLocks = <String, Future<void>>{};
+  /// Where an older app kept bookmarks, as bare fractions: per server and
+  /// book only.
+  String _legacyBookmarksKey(String itemId) =>
+      'bookmarks-${base64Url.encode(utf8.encode('${_client.session.server.id}\n$itemId'))}';
+
+  /// One change to a book's annotations at a time (a read, a save, a
+  /// sync), by book: each starts from what the last one left.
+  final _annotationLocks = <String, Future<void>>{};
 
   /// Set once the server answers 404: it has no Lighthouse plugin (asked
   /// again in the next session).
@@ -326,16 +319,16 @@ class JellyfinBookRepository implements BookRepository {
     }
   }
 
-  Future<T> _lockedHighlights<T>(String itemId, Future<T> Function() run) {
-    final result = (_highlightLocks[itemId] ?? Future<void>.value()).then(
+  Future<T> _locked<T>(String itemId, Future<T> Function() run) {
+    final result = (_annotationLocks[itemId] ?? Future<void>.value()).then(
       (_) => run(),
     );
     final done = result.then<void>((_) {}, onError: (_) {});
-    _highlightLocks[itemId] = done;
+    _annotationLocks[itemId] = done;
     unawaited(
       done.then((_) {
-        if (identical(_highlightLocks[itemId], done)) {
-          _highlightLocks.remove(itemId);
+        if (identical(_annotationLocks[itemId], done)) {
+          _annotationLocks.remove(itemId);
         }
       }),
     );
@@ -343,53 +336,95 @@ class JellyfinBookRepository implements BookRepository {
   }
 
   @override
-  Future<List<Highlight>> highlights(String itemId) => _lockedHighlights(
+  Future<List<Bookmark>> bookmarks(String itemId) => _locked(
     itemId,
-    () async => _shown(await _localHighlights(itemId)),
+    () async => _shown(await _localAnnotations(itemId)).bookmarks,
   );
 
   @override
-  Future<List<Highlight>> updateHighlights(
-    String itemId, {
-    List<Highlight> changed = const [],
-    List<String> removed = const [],
-  }) => _lockedHighlights(itemId, () async {
-    final byId = {for (final h in await _localHighlights(itemId)) h.id: h};
-    // Always after its last change, even when that came from a device
-    // whose clock runs ahead: else this change would lose to it.
-    DateTime now(Highlight? before) {
-      final now = DateTime.now().toUtc();
-      final after = before?.updated.add(const Duration(milliseconds: 1));
-      return after != null && after.isAfter(now) ? after : now;
-    }
+  Future<List<Highlight>> highlights(String itemId) => _locked(
+    itemId,
+    () async => _shown(await _localAnnotations(itemId)).highlights,
+  );
 
-    for (final edit in changed.map((h) => h.withId())) {
-      byId[edit.id] = edit.copyWith(updated: now(byId[edit.id]));
+  /// Now, or just after [before] when that is later: a change always
+  /// comes after the version it changes, even when that came from a
+  /// device whose clock runs ahead (else this change would lose to it).
+  static DateTime _after(DateTime? before) {
+    final now = DateTime.now().toUtc();
+    final after = before?.add(const Duration(milliseconds: 1));
+    return after != null && after.isAfter(now) ? after : now;
+  }
+
+  @override
+  Future<BookAnnotations> updateBookmarks(
+    String itemId, {
+    List<Bookmark> added = const [],
+    List<String> removed = const [],
+  }) => _update(itemId, (all) {
+    final byId = {for (final b in all.bookmarks) b.id: b};
+    for (final b in added) {
+      byId[b.id] = b.copyWith(updated: _after(byId[b.id]?.updated));
     }
     for (final id in removed) {
-      final h = byId[id];
-      if (h != null && !h.deleted) byId[id] = h.removedAt(now(h));
+      final b = byId[id];
+      if (b != null && !b.deleted) byId[id] = b.removedAt(_after(b.updated));
     }
-    final all = byId.values.toList()..sort(byPlace);
-    await _saveLocalHighlights(itemId, all);
-    return _shown(await _syncHighlights(itemId, all) ?? all);
+    return (
+      bookmarks: byId.values.toList()..sort(byPosition),
+      highlights: all.highlights,
+    );
   });
 
   @override
-  Future<List<Highlight>?> syncHighlights(String itemId) =>
-      _lockedHighlights(itemId, () async {
-        final synced = await _syncHighlights(
-          itemId,
-          await _localHighlights(itemId),
-        );
+  Future<BookAnnotations> updateHighlights(
+    String itemId, {
+    List<Highlight> changed = const [],
+    List<String> removed = const [],
+  }) => _update(itemId, (all) {
+    final byId = {for (final h in all.highlights) h.id: h};
+    for (final edit in changed.map((h) => h.withId())) {
+      byId[edit.id] = edit.copyWith(updated: _after(byId[edit.id]?.updated));
+    }
+    for (final id in removed) {
+      final h = byId[id];
+      if (h != null && !h.deleted) byId[id] = h.removedAt(_after(h.updated));
+    }
+    return (
+      bookmarks: all.bookmarks,
+      highlights: byId.values.toList()..sort(byPlace),
+    );
+  });
+
+  /// Changes this device's annotations of the book with [change], saves
+  /// them, then syncs: what the reader shows after.
+  Future<BookAnnotations> _update(
+    String itemId,
+    BookAnnotations Function(BookAnnotations all) change,
+  ) => _locked(itemId, () async {
+    final all = change(await _localAnnotations(itemId));
+    await _saveLocalAnnotations(itemId, all);
+    return _shown(await _sync(itemId, all) ?? all);
+  });
+
+  @override
+  Future<BookAnnotations?> syncAnnotations(String itemId) =>
+      _locked(itemId, () async {
+        final synced = await _sync(itemId, await _localAnnotations(itemId));
         return synced == null ? null : _shown(synced);
       });
 
   /// What the reader shows: not the removed ones.
-  static List<Highlight> _shown(List<Highlight> all) => [
-    for (final h in all)
-      if (!h.deleted) h,
-  ];
+  static BookAnnotations _shown(BookAnnotations all) => (
+    bookmarks: [
+      for (final b in all.bookmarks)
+        if (!b.deleted) b,
+    ],
+    highlights: [
+      for (final h in all.highlights)
+        if (!h.deleted) h,
+    ],
+  );
 
   static List<Highlight> _parseHighlights(Object? json) => json is List
       ? ([
@@ -398,81 +433,121 @@ class JellyfinBookRepository implements BookRepository {
         ]..sort(byPlace))
       : const [];
 
-  /// All of the book's highlights on this device, the removed ones too.
-  Future<List<Highlight>> _localHighlights(String itemId) async {
+  static List<Bookmark> _parseBookmarks(Object? json) => json is List
+      ? ([for (final value in json) ?Bookmark.fromJson(value)]
+          ..sort(byPosition))
+      : const [];
+
+  static BookAnnotations _parse(Map<String, dynamic> json) => (
+    bookmarks: _parseBookmarks(json['bookmarks']),
+    highlights: _parseHighlights(json['highlights']),
+  );
+
+  /// All of the book's annotations on this device, the removed ones too.
+  Future<BookAnnotations> _localAnnotations(String itemId) async {
     final raw = await _store.read(_annotationsKey(itemId));
+    var all = (bookmarks: const <Bookmark>[], highlights: const <Highlight>[]);
     if (raw != null) {
       try {
-        return _parseHighlights(
-          (jsonDecode(raw) as Map<String, dynamic>)['highlights'],
-        );
+        all = _parse(jsonDecode(raw) as Map<String, dynamic>);
       } on Object catch (e) {
-        log.warning('reader', 'highlights of $itemId unreadable', e);
-        return const [];
+        log.warning('reader', 'annotations of $itemId unreadable', e);
       }
     }
-    // An older app's: given ids and moved to this user's file, whoever
+    // An older app's files: given ids and moved to this user's, whoever
     // made them (it kept no user), to be sent with the next sync.
-    final legacy = await _store.read(_legacyHighlightsKey(itemId));
-    if (legacy == null) return const [];
-    var all = const <Highlight>[];
+    final legacyHighlights = raw == null
+        ? await _store.read(_legacyHighlightsKey(itemId))
+        : null;
+    final legacyBookmarks = await _store.read(_legacyBookmarksKey(itemId));
+    if (legacyHighlights == null && legacyBookmarks == null) return all;
+    var highlights = all.highlights;
+    var bookmarks = all.bookmarks;
     try {
-      all = _parseHighlights(jsonDecode(legacy));
+      if (legacyHighlights != null) {
+        highlights = _parseHighlights(jsonDecode(legacyHighlights));
+      }
+      if (legacyBookmarks != null) {
+        bookmarks = [
+          ...bookmarks,
+          for (final value in jsonDecode(legacyBookmarks) as List<dynamic>)
+            if (value is num && value >= 0 && value <= 1)
+              Bookmark.at(value.toDouble()),
+        ]..sort(byPosition);
+      }
     } on Object catch (e) {
-      log.warning('reader', 'old highlights of $itemId unreadable', e);
+      log.warning('reader', 'old annotations of $itemId unreadable', e);
     }
-    await _saveLocalHighlights(itemId, all);
-    await _store.delete(_legacyHighlightsKey(itemId));
+    all = (bookmarks: bookmarks, highlights: highlights);
+    await _saveLocalAnnotations(itemId, all);
+    if (legacyHighlights != null) {
+      await _store.delete(_legacyHighlightsKey(itemId));
+    }
+    if (legacyBookmarks != null) {
+      await _store.delete(_legacyBookmarksKey(itemId));
+    }
     return all;
   }
 
-  Future<void> _saveLocalHighlights(String itemId, List<Highlight> all) =>
-      all.isEmpty
+  Future<void> _saveLocalAnnotations(String itemId, BookAnnotations all) =>
+      all.bookmarks.isEmpty && all.highlights.isEmpty
       ? _store.delete(_annotationsKey(itemId))
-      : _store.write(_annotationsKey(itemId), jsonEncode({'highlights': all}));
+      : _store.write(
+          _annotationsKey(itemId),
+          jsonEncode({
+            'bookmarks': all.bookmarks,
+            'highlights': all.highlights,
+          }),
+        );
+
+  /// What goes to the server: highlights without their voice notes.
+  static Map<String, Object> _forServer(BookAnnotations all) => {
+    'bookmarks': [for (final b in all.bookmarks) b.toJson()],
+    'highlights': [for (final h in all.highlights) h.toJson(voice: false)],
+  };
 
   /// Reads the server's, merges [local] in, and writes the result back
   /// when it differs, if no other device wrote in between (else again,
-  /// from what that one wrote). All of the book's highlights after; null
+  /// from what that one wrote). All of the book's annotations after; null
   /// when the server could not be asked.
-  Future<List<Highlight>?> _syncHighlights(
-    String itemId,
-    List<Highlight> local,
-  ) async {
+  Future<BookAnnotations?> _sync(String itemId, BookAnnotations local) async {
     if (_noAnnotations) return null;
     try {
       for (var attempt = 0; attempt < 3; attempt++) {
         final remote = await _client.call((api) => api.annotations(itemId));
         await _rememberKept(true);
-        final theirs = _parseHighlights(remote.data['highlights']);
-        final merged = mergedHighlights(local, theirs);
-        String forServer(List<Highlight> list) =>
-            jsonEncode([for (final h in list) h.toJson(voice: false)]);
-        final sent = forServer(merged);
-        if (sent != forServer(theirs)) {
+        final theirs = _parse(remote.data);
+        final merged = (
+          bookmarks: mergedBookmarks(local.bookmarks, theirs.bookmarks),
+          highlights: mergedHighlights(local.highlights, theirs.highlights),
+        );
+        final sent = jsonEncode(_forServer(merged));
+        if (sent != jsonEncode(_forServer(theirs))) {
           final etag = await _client.call(
             (api) => api.putAnnotations(itemId, {
-              'highlights': jsonDecode(sent),
+              // What a newer app keeps there besides stays.
+              ...remote.data,
+              ...jsonDecode(sent) as Map<String, dynamic>,
             }, etag: remote.etag),
           );
           if (etag == null) continue;
         }
-        await _saveLocalHighlights(itemId, merged);
+        await _saveLocalAnnotations(itemId, merged);
         return merged;
       }
-      log.warning('reader', 'highlights of $itemId changed under every try');
+      log.warning('reader', 'annotations of $itemId changed under every try');
       return null;
     } on ServerError catch (e) {
       if (e.statusCode == 404) {
         _noAnnotations = true;
         await _rememberKept(false);
-        log.info('reader', 'no Lighthouse plugin: no highlights offered');
+        log.info('reader', 'no Lighthouse plugin: annotations stay here');
       } else {
-        log.warning('reader', 'highlights not synced', e);
+        log.warning('reader', 'annotations not synced', e);
       }
       return null;
     } on Failure catch (e) {
-      log.warning('reader', 'highlights not synced', e);
+      log.warning('reader', 'annotations not synced', e);
       return null;
     }
   }
@@ -648,26 +723,29 @@ class SignedOutBookRepository implements BookRepository {
       Future.error(const Unauthorized());
 
   @override
-  Future<List<double>> bookmarks(String itemId) =>
+  Future<List<Bookmark>> bookmarks(String itemId) =>
       Future.error(const Unauthorized());
 
   @override
-  Future<void> saveBookmarks(String itemId, List<double> bookmarks) =>
-      Future.error(const Unauthorized());
+  Future<BookAnnotations> updateBookmarks(
+    String itemId, {
+    List<Bookmark> added = const [],
+    List<String> removed = const [],
+  }) => Future.error(const Unauthorized());
 
   @override
   Future<List<Highlight>> highlights(String itemId) =>
       Future.error(const Unauthorized());
 
   @override
-  Future<List<Highlight>> updateHighlights(
+  Future<BookAnnotations> updateHighlights(
     String itemId, {
     List<Highlight> changed = const [],
     List<String> removed = const [],
   }) => Future.error(const Unauthorized());
 
   @override
-  Future<List<Highlight>?> syncHighlights(String itemId) =>
+  Future<BookAnnotations?> syncAnnotations(String itemId) =>
       Future.error(const Unauthorized());
 
   @override

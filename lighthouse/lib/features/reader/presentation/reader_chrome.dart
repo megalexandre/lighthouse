@@ -9,6 +9,7 @@ import '../../../core/touch.dart';
 import '../../../l10n/l10n.dart';
 import '../application/chapters.dart';
 import '../application/reader_controller.dart';
+import '../data/bookmark.dart';
 import 'reader_screen.dart';
 
 /// Draws page [page] about [size] (logical pixels): the ruler's preview.
@@ -914,7 +915,7 @@ class _RulerPainter extends CustomPainter {
   final double read;
   final double? at;
   final List<double> matches;
-  final List<double> bookmarks;
+  final List<Bookmark> bookmarks;
   final Color track;
   final Color fill;
   final Color ink;
@@ -956,7 +957,7 @@ class _RulerPainter extends CustomPainter {
     }
     paint.color = ink.withValues(alpha: 0.7);
     for (final b in bookmarks) {
-      final x = b * size.width;
+      final x = b.at * size.width;
       canvas.drawLine(Offset(x, middle + 5), Offset(x, middle + 11), paint);
     }
     if (at case final at?) {

@@ -10,8 +10,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Jellyfin.Plugin.Lighthouse;
 
 /// <summary>
-/// The signed-in user's annotations in a book (highlights and their
-/// notes), so every device of theirs sees the same. The user comes from
+/// The signed-in user's annotations in a book (bookmarks, highlights and
+/// their notes), so every device of theirs sees the same. The user comes from
 /// the token, never from the request: nobody reads another's.
 /// </summary>
 /// <remarks>

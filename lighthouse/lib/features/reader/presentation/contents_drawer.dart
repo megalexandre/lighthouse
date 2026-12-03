@@ -28,7 +28,9 @@ class ContentsDrawer extends StatefulWidget {
 
   /// Go to a fraction of the book.
   final ValueChanged<double> onGoTo;
-  final ValueChanged<double> onRemoveBookmark;
+
+  /// Removes the bookmarks on a page (0-based).
+  final ValueChanged<int> onRemoveBookmark;
   final ValueChanged<Highlight> onRemoveHighlight;
 
   /// The voice note playing (its path), and how to play or stop one.
@@ -144,12 +146,17 @@ class _ContentsDrawerState extends State<ContentsDrawer> {
       return _Empty(context.l10n.noBookmarks);
     }
     final document = session.document;
+    // One line a page: two devices may each have marked it.
+    final pages = <int, double>{};
+    for (final b in session.bookmarks) {
+      pages.putIfAbsent(document.pageAt(b.at), () => b.at);
+    }
     return ListView(
       children: [
-        for (final fraction in session.bookmarks)
+        for (final MapEntry(key: page, value: fraction) in pages.entries)
           ListTile(
             leading: const Icon(Icons.bookmark),
-            title: Text(context.l10n.page(document.pageAt(fraction) + 1)),
+            title: Text(context.l10n.page(page + 1)),
             subtitle: switch (_entryAt(toc, fraction)) {
               final TocEntry e when e.fraction >= 0 => Text(
                 e.title,
@@ -161,7 +168,7 @@ class _ContentsDrawerState extends State<ContentsDrawer> {
             trailing: IconButton(
               tooltip: context.l10n.removeBookmark,
               icon: const Icon(Icons.delete_outline),
-              onPressed: () => widget.onRemoveBookmark(fraction),
+              onPressed: () => widget.onRemoveBookmark(page),
             ),
             onTap: () => widget.onGoTo(fraction),
           ),

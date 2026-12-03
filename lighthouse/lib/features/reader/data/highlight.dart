@@ -1,7 +1,7 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Color, TextRange;
+
+import 'annotation.dart';
 
 /// The colours a passage can be highlighted in.
 enum HighlightColor {
@@ -67,13 +67,7 @@ class Highlight {
   final bool deleted;
 
   /// A new, random [id].
-  static String newId() {
-    final random = Random.secure();
-    return [
-      for (var i = 0; i < 16; i++)
-        random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-    ].join();
-  }
+  static String newId() => newAnnotationId();
 
   bool get hasVoice => voice.isNotEmpty;
 
@@ -178,14 +172,11 @@ class Highlight {
     if (start is! int || end is! int || start < 0 || end <= start) {
       return null;
     }
-    // Another device's entry may be anything: a wrong type is no date.
-    DateTime? date(String key) =>
-        json[key] is String ? DateTime.tryParse(json[key] as String) : null;
     final created =
-        date('created') ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+        annotationDate(json['created']) ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     return Highlight(
-      // Ids come from other devices too: letters, digits, '-' and '_' only.
-      id: id is String && RegExp(r'^[\w-]{1,64}$').hasMatch(id) ? id : '',
+      id: isAnnotationId(id) ? id as String : '',
       start: start,
       end: end,
       color: color ?? HighlightColor.yellow,
@@ -197,7 +188,7 @@ class Highlight {
           : '',
       voiceLength: Duration(milliseconds: voiceMs is int ? voiceMs : 0),
       created: created,
-      updated: date('updated'),
+      updated: annotationDate(json['updated']),
       deleted: json['deleted'] == true,
     );
   }
@@ -248,8 +239,12 @@ List<Highlight> mergedHighlights(
     final ours = byId[theirs.id];
     final Highlight winner;
     if (ours == null ||
-        theirs.updated.isAfter(ours.updated) ||
-        (theirs.updated == ours.updated && theirs.deleted && !ours.deleted)) {
+        theirsWins(
+          theirs: theirs.updated,
+          theirsDeleted: theirs.deleted,
+          ours: ours.updated,
+          oursDeleted: ours.deleted,
+        )) {
       winner = theirs;
     } else {
       winner = ours;

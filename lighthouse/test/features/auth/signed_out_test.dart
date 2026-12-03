@@ -62,7 +62,7 @@ void main() {
     'books: savePosition': () => books.savePosition('book-comic', 0),
     'books: setRead': () => books.setRead('book-comic', read: true),
     'books: bookmarks': () => books.bookmarks('book-comic'),
-    'books: saveBookmarks': () => books.saveBookmarks('book-comic', const []),
+    'books: updateBookmarks': () => books.updateBookmarks('book-comic'),
     'settings: userConfiguration': settings.userConfiguration,
     'settings: updateUserConfiguration': () =>
         settings.updateUserConfiguration(audioLanguage: 'por'),

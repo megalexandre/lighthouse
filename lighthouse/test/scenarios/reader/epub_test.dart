@@ -28,6 +28,8 @@ import './step/i_open_the_bookmarks.dart';
 import './step/i_tap_the_button.dart';
 import './step/i_see_a_line.dart';
 import './step/has_no_bookmarks.dart';
+import './step/another_device_bookmarks_this_page.dart';
+import './step/the_server_has_no_lighthouse_plugin.dart';
 import './step/the_bookmarks_cannot_be_read.dart';
 import './step/the_bookmarks_cannot_be_saved.dart';
 import './step/the_desk_is.dart';
@@ -237,6 +239,86 @@ void main() {
       } finally {
         await afterEach(
           '''The bookmark button takes the page's bookmark off again''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''A bookmark made on another device shows when the book opens again''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A bookmark made on another device shows when the book opens again''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-epub');
+        await iPress(tester, 'Right');
+        await anotherDeviceBookmarksThisPage(tester);
+        await iCloseTheBook(tester);
+        await iReadItAgain(tester);
+        await iOpenTheBookmarks(tester);
+        await iSee(tester, 'Page 2');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A bookmark made on another device shows when the book opens again''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''A page marked on two devices is listed once, and its button takes both off''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A page marked on two devices is listed once, and its button takes both off''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-epub');
+        await iPress(tester, 'Right');
+        await iBookmarkThePage(tester);
+        await anotherDeviceBookmarksThisPage(tester);
+        await iCloseTheBook(tester);
+        await iReadItAgain(tester);
+        await iOpenTheBookmarks(tester);
+        await iSee(tester, 'Page 2');
+        await iTapTheButton(tester, 'Remove bookmark');
+        await iSeeALine(tester, 'No bookmarks yet');
+        await hasNoBookmarks(tester, 'book-epub');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A page marked on two devices is listed once, and its button takes both off''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''Without the Lighthouse plugin, bookmarks are still kept on this device''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Without the Lighthouse plugin, bookmarks are still kept on this device''');
+        await bddSetUp(tester);
+        await theServerHasNoLighthousePlugin(tester);
+        await iRead(tester, 'book-epub');
+        await iPress(tester, 'Right');
+        await iBookmarkThePage(tester);
+        await iCloseTheBook(tester);
+        await iReadItAgain(tester);
+        await iOpenTheBookmarks(tester);
+        await iSee(tester, 'Page 2');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Without the Lighthouse plugin, bookmarks are still kept on this device''',
           success,
         );
       }

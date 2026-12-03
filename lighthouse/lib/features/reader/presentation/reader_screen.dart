@@ -584,7 +584,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               _scaffold.currentState?.closeDrawer();
               _controller.goToFraction(fraction);
             },
-            onRemoveBookmark: (f) => unawaited(_controller.removeBookmark(f)),
+            onRemoveBookmark: (page) =>
+                unawaited(_controller.removeBookmark(page)),
             onRemoveHighlight: (h) {
               if (_isPlaying(h)) unawaited(_voices.stop());
               unawaited(_controller.removeHighlight(h));

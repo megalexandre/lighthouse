@@ -123,6 +123,15 @@ Feature: Reading
       | 'Esc'       |
       | 'Backspace' |
 
+  Scenario: A comic's bookmarks come from the user's other devices too
+    When I read {'book-comic'}
+    And I press {'Right'}
+    And another device bookmarks this page
+    And I close the book
+    And I read it again
+    And I open the bookmarks
+    Then I see {'Page 2'}
+
   Scenario: A download that fails can be tried again
     Given the book cannot be downloaded
     When I open the page of {'book-comic'}

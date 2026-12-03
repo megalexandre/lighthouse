@@ -3,8 +3,9 @@ Feature: EPUB
   An EPUB is laid out for the sheet (here, the cover and a page per
   chapter) and turned like the other books. Its place is the fraction read, so a new layout,
   for another window size or bigger type, keeps it. The contents jump to
-  a chapter; bookmarks are kept on this device; links go to their target,
-  and back. The reader's theme and type are kept for the next book.
+  a chapter; bookmarks are kept on this device, and travel to the user's
+  other devices when the server has the Lighthouse plugin; links go to
+  their target, and back. The reader's theme and type are kept for the next book.
 
   Background:
     Given the app is signed in
@@ -76,6 +77,38 @@ Feature: EPUB
     When I bookmark the page
     Then I see a button {'Bookmark this page'}
     And {'book-epub'} has no bookmarks
+
+  Scenario: A bookmark made on another device shows when the book opens again
+    When I read {'book-epub'}
+    And I press {'Right'}
+    And another device bookmarks this page
+    And I close the book
+    And I read it again
+    And I open the bookmarks
+    Then I see {'Page 2'}
+
+  Scenario: A page marked on two devices is listed once, and its button takes both off
+    When I read {'book-epub'}
+    And I press {'Right'}
+    And I bookmark the page
+    And another device bookmarks this page
+    And I close the book
+    And I read it again
+    And I open the bookmarks
+    Then I see {'Page 2'}
+    When I tap the button {'Remove bookmark'}
+    Then I see a line {'No bookmarks yet'}
+    And {'book-epub'} has no bookmarks
+
+  Scenario: Without the Lighthouse plugin, bookmarks are still kept on this device
+    Given the server has no Lighthouse plugin
+    When I read {'book-epub'}
+    And I press {'Right'}
+    And I bookmark the page
+    And I close the book
+    And I read it again
+    And I open the bookmarks
+    Then I see {'Page 2'}
 
   Scenario: Bookmarks that cannot be read: the book opens all the same, without them
     Given the bookmarks cannot be read

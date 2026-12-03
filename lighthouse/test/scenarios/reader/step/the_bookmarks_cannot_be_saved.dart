@@ -7,5 +7,5 @@ import 'world.dart';
 ///
 /// The file on this device that keeps them cannot be written.
 Future<void> theBookmarksCannotBeSaved(WidgetTester tester) async {
-  app.books.failures['saveBookmarks'] = const NotReadable('bookmarks file');
+  app.books.failures['updateBookmarks'] = const NotReadable('bookmarks file');
 }

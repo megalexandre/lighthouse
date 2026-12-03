@@ -1,5 +1,5 @@
-// Highlights kept on the server by the Lighthouse plugin: merging two
-// devices' lists, and the repository talking to a fake plugin.
+// Bookmarks and highlights kept on the server by the Lighthouse plugin:
+// merging two devices' lists, and the repository talking to a fake plugin.
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -8,6 +8,7 @@ import 'package:lighthouse/api/client_info.dart';
 import 'package:lighthouse/core/storage.dart';
 import 'package:lighthouse/features/auth/data/session.dart';
 import 'package:lighthouse/features/reader/data/book_repository.dart';
+import 'package:lighthouse/features/reader/data/bookmark.dart';
 import 'package:lighthouse/features/reader/data/highlight.dart';
 
 import '../../support/fake_http.dart';
@@ -33,6 +34,19 @@ Highlight mark(
   voice: voice,
   voiceLength: voice.isEmpty ? Duration.zero : const Duration(seconds: 3),
 );
+
+/// The one book's file in [store] (beside what it remembers of the
+/// server).
+String bookKey(MemoryKeyValueStore store) =>
+    store.values.keys.where((k) => !k.startsWith('annotations-server-')).single;
+
+Bookmark pin(String id, double at, {DateTime? updated, bool deleted = false}) =>
+    Bookmark(
+      id: id,
+      at: at,
+      updated: updated ?? DateTime.utc(2026),
+      deleted: deleted,
+    );
 
 /// The plugin's annotations endpoint, in memory: one document per book,
 /// written only at the version read ([PUT] with If-Match), as the plugin.
@@ -87,6 +101,11 @@ class FakeAnnotationServer {
     versions[book] = (versions[book] ?? 0) + 1;
   }
 
+  List<Bookmark> bookmarksOf(String book) => [
+    for (final b in (docs[book]?['bookmarks'] as List?) ?? const <Object>[])
+      Bookmark.fromJson(b)!,
+  ];
+
   List<Highlight> of(String book) => [
     for (final h in (docs[book]?['highlights'] as List?) ?? const <Object>[])
       Highlight.fromJson(h)!,
@@ -130,6 +149,27 @@ void main() {
       expect(merged.voice, '1.wav');
       final foreign = mark('b', 5, voice: '2.wav');
       expect(mergedHighlights(const [], [foreign]).single.hasVoice, isFalse);
+    });
+
+    test('bookmarks: matched by id, the later wins, a removal stays', () {
+      final kept = pin('a', 0.5, updated: early);
+      final removed = pin('a', 0.5, updated: late, deleted: true);
+      expect(mergedBookmarks([kept, pin('c', 0.9)], [removed, pin('b', 0.1)]), [
+        pin('b', 0.1),
+        removed,
+        pin('c', 0.9),
+      ]);
+      expect(mergedBookmarks([removed], [kept]), [removed]);
+      expect(Bookmark.fromJson(removed.toJson()), removed);
+      // Another device's bad entries are dropped.
+      for (final bad in [
+        {'id': '../x', 'at': 0.5},
+        {'id': 'a', 'at': 7},
+        {'id': 'a', 'at': '0.5'},
+        'a',
+      ]) {
+        expect(Bookmark.fromJson(bad), isNull);
+      }
     });
 
     test('id, change time and removal survive JSON; the server copy has no '
@@ -181,7 +221,10 @@ void main() {
       expect(server.of('book').map((h) => h.id), ['a']);
 
       expect(await phone.highlights('book'), isEmpty); // Not asked yet.
-      expect((await phone.syncHighlights('book'))!.map((h) => h.id), ['a']);
+      expect(
+        (await phone.syncAnnotations('book'))!.highlights.map((h) => h.id),
+        ['a'],
+      );
       // Kept there too: it opens with it next time.
       expect((await phone.highlights('book')).map((h) => h.id), ['a']);
     });
@@ -190,10 +233,10 @@ void main() {
       final laptop = device(laptopStore);
       final phone = device(MemoryKeyValueStore());
       await laptop.updateHighlights('book', changed: [mark('a', 2)]);
-      await phone.syncHighlights('book');
+      await phone.syncAnnotations('book');
       await phone.updateHighlights('book', removed: ['a']);
 
-      expect(await laptop.syncHighlights('book'), isEmpty);
+      expect((await laptop.syncAnnotations('book'))!.highlights, isEmpty);
       expect(await laptop.highlights('book'), isEmpty);
       // The note's words left with it.
       expect(server.of('book').single.deleted, isTrue);
@@ -210,7 +253,7 @@ void main() {
         'book',
         changed: [mark('c', 20)],
       );
-      expect(after.map((h) => h.id), ['a', 'b', 'c']);
+      expect(after.highlights.map((h) => h.id), ['a', 'b', 'c']);
       expect(server.of('book').map((h) => h.id), ['a', 'b', 'c']);
     });
 
@@ -222,7 +265,7 @@ void main() {
         'book',
         changed: [mark('a', 2)],
       );
-      expect(after.map((h) => h.id), ['a', 'b']);
+      expect(after.highlights.map((h) => h.id), ['a', 'b']);
       expect(server.of('book').map((h) => h.id), ['a', 'b']);
       expect(server.writes, 1);
     });
@@ -230,8 +273,8 @@ void main() {
     test('nothing new: nothing written', () async {
       final laptop = device(laptopStore);
       await laptop.updateHighlights('book', changed: [mark('a', 2)]);
-      await laptop.syncHighlights('book');
-      await laptop.syncHighlights('book');
+      await laptop.syncAnnotations('book');
+      await laptop.syncAnnotations('book');
       expect(server.writes, 1);
     });
 
@@ -240,13 +283,13 @@ void main() {
       final ahead = DateTime.now().toUtc().add(const Duration(days: 1));
       server.put('book', [mark('a', 2, updated: ahead)]);
       final laptop = device(laptopStore);
-      await laptop.syncHighlights('book');
+      await laptop.syncAnnotations('book');
       final edited = await laptop.updateHighlights(
         'book',
         changed: [mark('a', 2, note: 'mine')],
       );
-      expect(edited.single.note, 'mine');
-      expect(edited.single.updated.isAfter(ahead), isTrue);
+      expect(edited.highlights.single.note, 'mine');
+      expect(edited.highlights.single.updated.isAfter(ahead), isTrue);
       expect(server.of('book').single.note, 'mine');
     });
 
@@ -256,11 +299,15 @@ void main() {
         server.installed = false;
         final adapter = FakeAdapter(server.answer);
         final laptop = device(laptopStore, adapter: adapter);
-        expect(await laptop.updateHighlights('book', changed: [mark('a', 2)]), [
-          isA<Highlight>(),
-        ]);
+        expect(
+          (await laptop.updateHighlights(
+            'book',
+            changed: [mark('a', 2)],
+          )).highlights,
+          [isA<Highlight>()],
+        );
         await laptop.updateHighlights('book', changed: [mark('b', 9)]);
-        expect(await laptop.syncHighlights('book'), isNull);
+        expect(await laptop.syncAnnotations('book'), isNull);
         expect(adapter.requests, hasLength(1));
         expect((await laptop.highlights('book')).map((h) => h.id), ['a', 'b']);
       },
@@ -283,7 +330,7 @@ void main() {
       await laptop.updateHighlights('book', changed: [mark('a', 2)]);
       expect(server.of('book'), isEmpty);
       away = false;
-      await laptop.syncHighlights('book');
+      await laptop.syncAnnotations('book');
       expect(server.of('book').map((h) => h.id), ['a']);
     });
 
@@ -292,7 +339,7 @@ void main() {
           'server', () async {
         final laptop = device(laptopStore);
         expect(await laptop.highlightsKept(), isFalse);
-        await laptop.syncHighlights('book');
+        await laptop.syncAnnotations('book');
         expect(await laptop.highlightsKept(), isTrue);
         // The next session, or another user of this server, knows at once.
         final bob = device(
@@ -304,14 +351,14 @@ void main() {
 
       test('a server without the plugin (404) is remembered as such', () async {
         final laptop = device(laptopStore);
-        await laptop.syncHighlights('book');
+        await laptop.syncAnnotations('book');
         server.installed = false;
-        await device(laptopStore).syncHighlights('book');
+        await device(laptopStore).syncAnnotations('book');
         expect(await device(laptopStore).highlightsKept(), isFalse);
       });
 
       test('while the server is away, the last answer holds', () async {
-        await device(laptopStore).syncHighlights('book');
+        await device(laptopStore).syncAnnotations('book');
         final away = device(
           laptopStore,
           adapter: FakeAdapter(
@@ -321,7 +368,7 @@ void main() {
             ),
           ),
         );
-        expect(await away.syncHighlights('book'), isNull);
+        expect(await away.syncAnnotations('book'), isNull);
         expect(await away.highlightsKept(), isTrue);
       });
     });
@@ -335,6 +382,85 @@ void main() {
         session: testSession.copyWith(userId: 'bob-id', userName: 'bob'),
       );
       expect(await bob.highlights('book'), isEmpty);
+    });
+
+    test('a bookmark made on one device shows on another; removed there, '
+        'it goes here', () async {
+      final laptop = device(laptopStore);
+      final phone = device(MemoryKeyValueStore());
+      final page = Bookmark.at(0.25);
+      await laptop.updateBookmarks('book', added: [page]);
+      expect(server.bookmarksOf('book').map((b) => b.id), [page.id]);
+
+      expect((await phone.syncAnnotations('book'))!.bookmarks, [
+        isA<Bookmark>().having((b) => b.at, 'at', 0.25),
+      ]);
+      await phone.updateBookmarks('book', removed: [page.id]);
+      expect((await laptop.syncAnnotations('book'))!.bookmarks, isEmpty);
+      expect(await laptop.bookmarks('book'), isEmpty);
+    });
+
+    test('saving one kind keeps the other, and what a newer app keeps '
+        'there', () async {
+      final laptop = device(laptopStore);
+      server.put('book', [mark('h', 2)]);
+      server.docs['book']!['future'] = {'kept': true};
+      await laptop.updateBookmarks('book', added: [pin('b', 0.5)]);
+      expect(server.of('book').map((h) => h.id), ['h']);
+      expect(server.docs['book']!['future'], {'kept': true});
+
+      final after = await laptop.updateHighlights(
+        'book',
+        changed: [mark('i', 9)],
+      );
+      expect(server.bookmarksOf('book').map((b) => b.id), ['b']);
+      expect(after.bookmarks.map((b) => b.id), ['b']);
+      expect(after.highlights.map((h) => h.id), ['h', 'i']);
+    });
+
+    test('without the plugin, bookmarks stay on this device, per '
+        'book', () async {
+      server.installed = false;
+      final laptop = device(laptopStore);
+      final a = Bookmark.at(0.5);
+      await laptop.updateBookmarks('item-1', added: [a, Bookmark.at(0.25)]);
+      expect((await laptop.bookmarks('item-1')).map((b) => b.at), [0.25, 0.5]);
+      expect(await laptop.bookmarks('item-2'), isEmpty);
+      // The key names server, user and book, encoded (no path in it).
+      final key = bookKey(laptopStore);
+      expect(key, startsWith('annotations-'));
+      expect(key, isNot(contains('/')));
+      await laptop.updateBookmarks(
+        'item-1',
+        removed: [for (final b in await laptop.bookmarks('item-1')) b.id],
+      );
+      // The removals stay, to reach the server once it has the plugin.
+      expect(await laptop.bookmarks('item-1'), isEmpty);
+    });
+
+    test('a broken file reads as no annotations', () async {
+      server.installed = false;
+      final laptop = device(laptopStore);
+      await laptop.updateBookmarks('book', added: [pin('a', 0.5)]);
+      laptopStore.values[bookKey(laptopStore)] = 'not json';
+      expect(await laptop.bookmarks('book'), isEmpty);
+      expect(await laptop.highlights('book'), isEmpty);
+    });
+
+    test('an older app\'s bookmarks move to the user\'s file, get ids and are '
+        'sent; odd values are skipped', () async {
+      final key =
+          'bookmarks-${base64Url.encode(utf8.encode('${testServer.id}\nbook'))}';
+      laptopStore.values[key] = '[0.1, "x", 7, -1, 0.9]';
+      final laptop = device(laptopStore);
+
+      final read = await laptop.bookmarks('book');
+      expect(read.map((b) => b.at), [0.1, 0.9]);
+      expect(read.map((b) => b.id.length), [32, 32]);
+      expect(laptopStore.values, isNot(contains(key)));
+      expect(await laptop.bookmarks('book'), read);
+      await laptop.syncAnnotations('book');
+      expect(server.bookmarksOf('book'), read);
     });
 
     test('an older app\'s file moves to the user\'s, gets ids and is sent', () async {
@@ -351,7 +477,7 @@ void main() {
       expect(laptopStore.values, isNot(contains(key)));
       // The same id every time from now on.
       expect((await laptop.highlights('book')).single.id, read.single.id);
-      await laptop.syncHighlights('book');
+      await laptop.syncAnnotations('book');
       expect(server.of('book').single.id, read.single.id);
     });
   });

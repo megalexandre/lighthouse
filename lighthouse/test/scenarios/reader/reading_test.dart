@@ -36,6 +36,9 @@ import './step/the_server_keeps_page_of.dart';
 import './step/the_server_has_as_read.dart';
 import './step/i_close_the_book.dart';
 import './step/i_am_back_on_the_books_page.dart';
+import './step/another_device_bookmarks_this_page.dart';
+import './step/i_read_it_again.dart';
+import './step/i_open_the_bookmarks.dart';
 import './step/the_book_cannot_be_downloaded.dart';
 import './step/i_tap.dart';
 import './step/the_server_is_back.dart';
@@ -395,6 +398,31 @@ void main() {
       } finally {
         await afterEach(
           '''<key> leaves too, and saves at once ('Backspace')''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''A comic's bookmarks come from the user's other devices too''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A comic's bookmarks come from the user's other devices too''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-comic');
+        await iPress(tester, 'Right');
+        await anotherDeviceBookmarksThisPage(tester);
+        await iCloseTheBook(tester);
+        await iReadItAgain(tester);
+        await iOpenTheBookmarks(tester);
+        await iSee(tester, 'Page 2');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A comic's bookmarks come from the user's other devices too''',
           success,
         );
       }

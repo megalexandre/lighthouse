@@ -14,6 +14,7 @@ import '../../library/data/library_repository.dart';
 import '../data/book_document.dart';
 import '../data/book_repository.dart';
 import '../data/book_source.dart';
+import '../data/bookmark.dart';
 import '../data/epub/epub_layout.dart';
 import '../data/highlight.dart';
 import '../data/reading_position.dart';
@@ -43,9 +44,9 @@ class ReaderSession {
   final BookDocument document;
   final int page;
 
-  /// The user's bookmarks, as fractions of the book (see
+  /// The user's bookmarks, in the book's order (see
   /// [BookRepository.bookmarks]).
-  final List<double> bookmarks;
+  final List<Bookmark> bookmarks;
 
   /// The user's highlights and notes, in the book's order (see
   /// [BookRepository.highlights]).
@@ -72,11 +73,11 @@ class ReaderSession {
 
   /// Whether a bookmark falls on page [index].
   bool isBookmarked(int index) =>
-      bookmarks.any((f) => document.pageAt(f) == index);
+      bookmarks.any((b) => document.pageAt(b.at) == index);
 
   ReaderSession copyWith({
     int? page,
-    List<double>? bookmarks,
+    List<Bookmark>? bookmarks,
     List<Highlight>? highlights,
     bool? annotations,
     double? Function()? linkedFrom,
@@ -146,7 +147,7 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
       _typography = typography;
       unawaited(_relayout());
     });
-    var bookmarks = const <double>[];
+    var bookmarks = const <Bookmark>[];
     try {
       bookmarks = await _books.bookmarks(itemId);
     } on Object catch (e) {
@@ -225,27 +226,27 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
     // after, without keeping the book closed while the server answers.
     // Started once this build is done: an answer shown before would be
     // overwritten by the session it returns.
-    if (document.selectable) {
-      unawaited(Future(() => ref.mounted ? _syncHighlights(moved) : null));
-    }
+    unawaited(Future(() => ref.mounted ? _syncAnnotations(moved) : null));
     return session;
   }
 
-  /// Counts the changes to the highlights: an answer from the server
-  /// that a later change overtook is not shown (that one's will be).
-  int _highlightChanges = 0;
+  /// Counts the changes to the bookmarks and highlights: an answer from
+  /// the server that a later change overtook is not shown (that one's
+  /// will be, with both lists).
+  int _annotationChanges = 0;
 
-  /// Sends [changed] (or nothing: only asks), and shows what the server
-  /// had besides; offers highlights, or stops, as the server now says.
-  Future<void> _syncHighlights(List<Highlight> changed) async {
-    final change = ++_highlightChanges;
-    List<Highlight>? synced;
+  /// Sends [changed] highlights (or nothing: only asks), and shows what
+  /// the server had besides; offers highlights, or stops, as the server
+  /// now says.
+  Future<void> _syncAnnotations(List<Highlight> changed) async {
+    final change = ++_annotationChanges;
+    BookAnnotations? synced;
     try {
       synced = changed.isEmpty
-          ? await _books.syncHighlights(itemId)
+          ? await _books.syncAnnotations(itemId)
           : await _books.updateHighlights(itemId, changed: changed);
     } on Failure catch (e) {
-      log.warning('reader', 'highlights not synced', e);
+      log.warning('reader', 'annotations not synced', e);
     }
     final kept = await _books.highlightsKept();
     final session = _session;
@@ -256,27 +257,43 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
       }
       return;
     }
-    if (!session.annotations) {
+    if (!session.annotations && session.document.selectable) {
       // Found now: this device's, unless the server's came with the answer.
-      final shown = synced ?? await _books.highlights(itemId);
+      final highlights = synced?.highlights ?? await _books.highlights(itemId);
       final now = _session;
       if (now == null || !ref.mounted) return;
-      _set(now.copyWith(annotations: true, highlights: shown));
+      _set(
+        now.copyWith(
+          annotations: true,
+          highlights: highlights,
+          bookmarks: change == _annotationChanges ? synced?.bookmarks : null,
+        ),
+      );
       return;
     }
     _showSynced(change, synced);
   }
 
-  void _showSynced(int change, List<Highlight>? highlights) {
+  /// Shows what a save or sync answered, unless a later change overtook
+  /// it. The highlights only where they are offered.
+  void _showSynced(int change, BookAnnotations? synced) {
     final session = _session;
-    if (highlights == null ||
+    if (synced == null ||
         session == null ||
         !ref.mounted ||
-        change != _highlightChanges ||
-        listEquals(highlights, session.highlights)) {
+        change != _annotationChanges) {
       return;
     }
-    _set(session.copyWith(highlights: highlights));
+    final bookmarks = listEquals(synced.bookmarks, session.bookmarks)
+        ? null
+        : synced.bookmarks;
+    final highlights =
+        !session.annotations ||
+            listEquals(synced.highlights, session.highlights)
+        ? null
+        : synced.highlights;
+    if (bookmarks == null && highlights == null) return;
+    _set(session.copyWith(bookmarks: bookmarks, highlights: highlights));
   }
 
   /// Where a reflowable book opens, until its first layout.
@@ -363,36 +380,59 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
   }
 
   /// Adds a bookmark on the page shown, or removes those on it. Kept on
-  /// this device (see [BookRepository.bookmarks]).
+  /// this device, and on the server when it has the Lighthouse plugin
+  /// (see [BookRepository.updateBookmarks]).
   Future<void> toggleBookmark() async {
     final session = _session;
     if (session == null || session.pageCount == 0) return;
-    final document = session.document;
-    final bookmarks = session.bookmarked
-        ? [
-            for (final f in session.bookmarks)
-              if (document.pageAt(f) != session.page) f,
-          ]
-        : ([...session.bookmarks, document.fractionOf(session.page)]..sort());
-    _set(session.copyWith(bookmarks: bookmarks));
-    await _saveBookmarks(bookmarks);
+    if (session.bookmarked) {
+      await removeBookmark(session.page);
+      return;
+    }
+    final added = Bookmark.at(session.document.fractionOf(session.page));
+    await _saveBookmarks(
+      [...session.bookmarks, added]..sort(byPosition),
+      added: [added],
+    );
   }
 
-  /// Removes the bookmark at [fraction].
-  Future<void> removeBookmark(double fraction) async {
+  /// Removes the bookmarks on page [page]: one made on each of two
+  /// devices is listed as one.
+  Future<void> removeBookmark(int page) async {
     final session = _session;
     if (session == null) return;
-    final bookmarks = [
-      for (final f in session.bookmarks)
-        if (f != fraction) f,
-    ];
-    _set(session.copyWith(bookmarks: bookmarks));
-    await _saveBookmarks(bookmarks);
+    final document = session.document;
+    bool on(Bookmark b) => document.pageAt(b.at) == page;
+    await _saveBookmarks(
+      [
+        for (final b in session.bookmarks)
+          if (!on(b)) b,
+      ],
+      removed: [
+        for (final b in session.bookmarks)
+          if (on(b)) b.id,
+      ],
+    );
   }
 
-  Future<void> _saveBookmarks(List<double> bookmarks) async {
+  /// Shows [bookmarks] at once, then saves [added] and [removed] (see
+  /// [BookRepository.updateBookmarks]) and shows what the server had
+  /// besides. A failure to save is only logged: the page stays marked
+  /// while the book is open.
+  Future<void> _saveBookmarks(
+    List<Bookmark> bookmarks, {
+    List<Bookmark> added = const [],
+    List<String> removed = const [],
+  }) async {
+    final session = _session;
+    if (session == null) return;
+    final change = ++_annotationChanges;
+    _set(session.copyWith(bookmarks: bookmarks));
     try {
-      await _books.saveBookmarks(itemId, bookmarks);
+      _showSynced(
+        change,
+        await _books.updateBookmarks(itemId, added: added, removed: removed),
+      );
     } on Failure catch (e) {
       log.warning('reader', 'could not save the bookmarks', e);
     }
@@ -523,7 +563,7 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
   }) async {
     final session = _session;
     if (session == null) return;
-    final change = ++_highlightChanges;
+    final change = ++_annotationChanges;
     _set(session.copyWith(highlights: highlights));
     try {
       _showSynced(
