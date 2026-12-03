@@ -21,6 +21,11 @@ typedef PlaybackStatus = ({
 /// [interval] and at every pause / resume, and where it stopped (the
 /// resume point). A failed report is logged and dropped: it must never
 /// interrupt playback.
+///
+/// Reports go one at a time: for each one the server reads the item's user
+/// data, changes it and saves all of it, so two at once can undo each other.
+/// At the end of a stream mpv pauses (a progress) and completes (the stop)
+/// together, and the progress saved last put the episode back to unwatched.
 class PlaybackReporter {
   PlaybackReporter(
     this._repository,
@@ -45,42 +50,65 @@ class PlaybackReporter {
   bool _started = false;
   Future<void>? _stopped;
 
+  /// The last report asked for; the next one waits for it.
+  Future<void> _last = Future.value();
+
   Future<void> start() async {
     if (_started) return;
     _started = true;
-    await _send(_repository.reportStart(_progress()));
+    await _inTurn(() => _send(_repository.reportStart(_progress())));
     _timer = Timer.periodic(interval, (_) => unawaited(progress()));
   }
 
   /// Reports the current position now (also called on pause / resume).
+  /// One still waiting for its turn when the stop comes is not sent.
   Future<void> progress() async {
     if (!_started || _stopped != null) return;
-    await _send(_repository.reportProgress(_progress()));
+    await _inTurn(() async {
+      if (_stopped != null) return;
+      await _send(_repository.reportProgress(_progress()));
+    });
   }
 
   /// Reports the stop once; later calls wait for that same report. [at]
   /// overrides the position: at the end of the media it is the length,
   /// since the player's own position may already have moved on.
   Future<void> stop({bool failed = false, Duration? at}) =>
-      _stopped ??= () async {
-        _timer?.cancel();
-        if (!_started) return;
-        final report = PlaybackStopInfo(
-          itemId: _plan.item.id,
-          mediaSourceId: _plan.source.id,
-          playSessionId: _plan.playSessionId,
-          positionTicks: durationToTicks(at ?? status().position),
-          failed: failed,
-        );
-        try {
-          await _repository.reportStopped(report);
-        } on ServerUnreachable catch (e) {
-          log.warning('player', 'stop report kept until the server is back', e);
-          onStopUnsent?.call(report);
-        } on Failure catch (e) {
-          log.warning('player', 'stop report failed', e);
-        }
-      }();
+      _stopped ??= _stop(failed: failed, at: at);
+
+  Future<void> _stop({required bool failed, Duration? at}) {
+    _timer?.cancel();
+    if (!_started) return Future.value();
+    // The position now, not when its turn comes: by then the engine may
+    // have moved on or gone.
+    final report = PlaybackStopInfo(
+      itemId: _plan.item.id,
+      mediaSourceId: _plan.source.id,
+      playSessionId: _plan.playSessionId,
+      positionTicks: durationToTicks(at ?? status().position),
+      failed: failed,
+    );
+    return _inTurn(() async {
+      try {
+        await _repository.reportStopped(report);
+      } on ServerUnreachable catch (e) {
+        log.warning('player', 'stop report kept until the server is back', e);
+        onStopUnsent?.call(report);
+      } on Failure catch (e) {
+        log.warning('player', 'stop report failed', e);
+      }
+    });
+  }
+
+  /// Runs [send] once every report asked for before it has finished.
+  Future<void> _inTurn(Future<void> Function() send) {
+    final before = _last;
+    return _last = () async {
+      // An error was already given to whoever awaited that report.
+      await before.catchError((Object _) {});
+      await send();
+    }();
+  }
 
   PlaybackProgressInfo _progress() {
     final now = status();

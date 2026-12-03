@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lighthouse/api/models/playback_report.dart';
@@ -120,6 +122,57 @@ void main() {
     await r.stop(at: const Duration(seconds: 10));
     expect(repo.stopped.single.positionTicks, ticks(10));
   });
+
+  test('the stop waits for a progress still on its way', () async {
+    final slow = _SlowRepository();
+    final r = PlaybackReporter(
+      slow,
+      await repo.prepare(TestItems.testMovie),
+      status: status,
+    );
+    await r.start();
+    // At the end of a stream mpv pauses and completes together.
+    final paused = r.progress();
+    await pumpEventQueue();
+    position = Duration.zero; // mpv after EOF
+    final stopped = r.stop(at: const Duration(seconds: 10));
+    await pumpEventQueue();
+    expect(slow.progress, hasLength(1));
+    expect(slow.stopped, isEmpty);
+
+    slow.progressDone.complete();
+    await Future.wait([paused, stopped]);
+    expect(slow.stopped.single.positionTicks, ticks(10));
+  });
+
+  test('a progress still waiting when the stop comes is not sent', () async {
+    final slow = _SlowRepository();
+    final r = PlaybackReporter(
+      slow,
+      await repo.prepare(TestItems.testMovie),
+      status: status,
+    );
+    await r.start();
+    final first = r.progress();
+    await pumpEventQueue();
+    final second = r.progress();
+    final stopped = r.stop();
+    slow.progressDone.complete();
+    await Future.wait([first, second, stopped]);
+    expect(slow.progress, hasLength(1));
+    expect(slow.stopped, hasLength(1));
+  });
+}
+
+/// Holds every progress report until [progressDone] completes.
+class _SlowRepository extends FakePlaybackRepository {
+  final progressDone = Completer<void>();
+
+  @override
+  Future<void> reportProgress(PlaybackProgressInfo info) async {
+    await super.reportProgress(info);
+    await progressDone.future;
+  }
 }
 
 class _FailingRepository extends FakePlaybackRepository {
