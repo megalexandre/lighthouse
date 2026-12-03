@@ -49,7 +49,7 @@ class _ContentsDrawerState extends State<ContentsDrawer> {
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
-    final notes = session.document.selectable;
+    final notes = session.annotations;
     return Drawer(
       width: (MediaQuery.sizeOf(context).width * 0.85).clamp(0, 360),
       child: SafeArea(

@@ -908,8 +908,11 @@ class FakeBookRepository implements BookRepository {
     bookmarksOf[itemId] = [...bookmarks];
   }
 
-  /// itemId → highlights, as saved.
+  /// itemId → highlights, as saved (the removed ones gone).
   final highlightsOf = <String, List<Highlight>>{};
+
+  /// itemId → what the server has besides, given at the next sync.
+  final remoteHighlightsOf = <String, List<Highlight>>{};
 
   @override
   Future<List<Highlight>> highlights(String itemId) async {
@@ -918,9 +921,47 @@ class FakeBookRepository implements BookRepository {
   }
 
   @override
-  Future<void> saveHighlights(String itemId, List<Highlight> highlights) async {
-    if (failures['saveHighlights'] case final Failure f) throw f;
-    highlightsOf[itemId] = [...highlights];
+  Future<List<Highlight>> updateHighlights(
+    String itemId, {
+    List<Highlight> changed = const [],
+    List<String> removed = const [],
+  }) async {
+    if (failures['updateHighlights'] case final Failure f) throw f;
+    final byId = {
+      for (final h in highlightsOf[itemId] ?? const <Highlight>[]) h.id: h,
+    };
+    for (final h in changed) {
+      byId[h.id] = h;
+    }
+    removed.forEach(byId.remove);
+    return highlightsOf[itemId] = byId.values.toList()..sort(byPlace);
+  }
+
+  /// Whether this device remembers the server keeping highlights (the
+  /// Lighthouse plugin answering there).
+  bool annotationsKept = true;
+
+  /// What the server says at the next sync: true, the plugin answers;
+  /// false, it has none (404); null, the server is away.
+  bool? pluginAnswers = true;
+
+  @override
+  Future<bool> highlightsKept() async => annotationsKept;
+
+  @override
+  Future<List<Highlight>?> syncHighlights(String itemId) async {
+    final answers = pluginAnswers;
+    if (answers == null) return null;
+    annotationsKept = answers;
+    if (!answers) return null;
+    final remote = remoteHighlightsOf.remove(itemId) ?? const [];
+    return highlightsOf[itemId] = [
+      for (final h in mergedHighlights(
+        highlightsOf[itemId] ?? const [],
+        remote,
+      ))
+        if (!h.deleted) h,
+    ];
   }
 }
 

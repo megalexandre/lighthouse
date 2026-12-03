@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -6,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../api/annotations.dart';
 import '../../../api/books.dart';
 import '../../../api/client_info.dart';
 import '../../../api/models/base_item_dto.dart';
@@ -41,11 +43,31 @@ abstract interface class BookRepository {
 
   Future<void> saveBookmarks(String itemId, List<double> bookmarks);
 
-  /// The user's highlights and notes in the book, in the book's order.
-  /// Kept on this device, as the bookmarks are.
+  /// The user's highlights and notes in the book, in the book's order, as
+  /// this device has them (the server is not asked: [syncHighlights]).
   Future<List<Highlight>> highlights(String itemId);
 
-  Future<void> saveHighlights(String itemId, List<Highlight> highlights);
+  /// Saves [changed] (new or edited highlights) and removes the ones whose
+  /// ids are in [removed], on this device; then sends them to the server
+  /// (as [syncHighlights]). The book's highlights after, with what other
+  /// devices saved when the server could be asked.
+  Future<List<Highlight>> updateHighlights(
+    String itemId, {
+    List<Highlight> changed = const [],
+    List<String> removed = const [],
+  });
+
+  /// Brings this device's highlights and the server's together, when the
+  /// server has the Lighthouse plugin: the book's highlights after. Null
+  /// when it could not be asked (no plugin, away): this device's stand,
+  /// and go with the next try.
+  Future<List<Highlight>?> syncHighlights(String itemId);
+
+  /// Whether the server keeps highlights (the Lighthouse plugin answers
+  /// there), as last found: remembered on this device per server, so it
+  /// holds while the server is away. False until a sync finds out. The
+  /// reader offers highlights and notes only then.
+  Future<bool> highlightsKept();
 }
 
 /// The reader's own files (preferences, bookmarks): small, not secret, in
@@ -264,29 +286,196 @@ class JellyfinBookRepository implements BookRepository {
       ? _store.delete(_bookmarksKey(itemId))
       : _store.write(_bookmarksKey(itemId), jsonEncode(bookmarks));
 
-  String _highlightsKey(String itemId) =>
+  /// One file per server, user and book: each user's are their own,
+  /// and go to their own account on the server.
+  String _annotationsKey(String itemId) =>
+      'annotations-${base64Url.encode(utf8.encode('${_client.session.server.id}\n${_client.userId}\n$itemId'))}';
+
+  /// Where an older app kept them: per server and book only.
+  String _legacyHighlightsKey(String itemId) =>
       'highlights-${base64Url.encode(utf8.encode('${_client.session.server.id}\n$itemId'))}';
 
+  /// One change to a book's highlights at a time (a read, a save, a sync),
+  /// by book: each starts from what the last one left.
+  final _highlightLocks = <String, Future<void>>{};
+
+  /// Set once the server answers 404: it has no Lighthouse plugin (asked
+  /// again in the next session).
+  bool _noAnnotations = false;
+
+  /// What [highlightsKept] last found, once read or found this session.
+  bool? _kept;
+
+  /// Per server: whether the plugin answers is the server's, not a user's.
+  String get _keptKey =>
+      'annotations-server-${base64Url.encode(utf8.encode(_client.session.server.id))}';
+
   @override
-  Future<List<Highlight>> highlights(String itemId) async {
-    final raw = await _store.read(_highlightsKey(itemId));
-    if (raw == null) return const [];
+  Future<bool> highlightsKept() async =>
+      _kept ??= await _store.read(_keptKey) == 'true';
+
+  /// Remembers whether the plugin answered; a failure to write leaves the
+  /// last answer, which the next sync corrects.
+  Future<void> _rememberKept(bool kept) async {
+    if (_kept == kept) return;
+    _kept = kept;
     try {
-      return [
-        for (final value in jsonDecode(raw) as List<dynamic>)
-          ?Highlight.fromJson(value),
-      ]..sort((a, b) => a.start.compareTo(b.start));
-    } on Object catch (e) {
-      log.warning('reader', 'highlights of $itemId unreadable', e);
-      return const [];
+      await _store.write(_keptKey, '$kept');
+    } on Failure catch (e) {
+      log.warning('reader', 'could not remember the Lighthouse plugin', e);
     }
   }
 
+  Future<T> _lockedHighlights<T>(String itemId, Future<T> Function() run) {
+    final result = (_highlightLocks[itemId] ?? Future<void>.value()).then(
+      (_) => run(),
+    );
+    final done = result.then<void>((_) {}, onError: (_) {});
+    _highlightLocks[itemId] = done;
+    unawaited(
+      done.then((_) {
+        if (identical(_highlightLocks[itemId], done)) {
+          _highlightLocks.remove(itemId);
+        }
+      }),
+    );
+    return result;
+  }
+
   @override
-  Future<void> saveHighlights(String itemId, List<Highlight> highlights) =>
-      highlights.isEmpty
-      ? _store.delete(_highlightsKey(itemId))
-      : _store.write(_highlightsKey(itemId), jsonEncode(highlights));
+  Future<List<Highlight>> highlights(String itemId) => _lockedHighlights(
+    itemId,
+    () async => _shown(await _localHighlights(itemId)),
+  );
+
+  @override
+  Future<List<Highlight>> updateHighlights(
+    String itemId, {
+    List<Highlight> changed = const [],
+    List<String> removed = const [],
+  }) => _lockedHighlights(itemId, () async {
+    final byId = {for (final h in await _localHighlights(itemId)) h.id: h};
+    // Always after its last change, even when that came from a device
+    // whose clock runs ahead: else this change would lose to it.
+    DateTime now(Highlight? before) {
+      final now = DateTime.now().toUtc();
+      final after = before?.updated.add(const Duration(milliseconds: 1));
+      return after != null && after.isAfter(now) ? after : now;
+    }
+
+    for (final edit in changed.map((h) => h.withId())) {
+      byId[edit.id] = edit.copyWith(updated: now(byId[edit.id]));
+    }
+    for (final id in removed) {
+      final h = byId[id];
+      if (h != null && !h.deleted) byId[id] = h.removedAt(now(h));
+    }
+    final all = byId.values.toList()..sort(byPlace);
+    await _saveLocalHighlights(itemId, all);
+    return _shown(await _syncHighlights(itemId, all) ?? all);
+  });
+
+  @override
+  Future<List<Highlight>?> syncHighlights(String itemId) =>
+      _lockedHighlights(itemId, () async {
+        final synced = await _syncHighlights(
+          itemId,
+          await _localHighlights(itemId),
+        );
+        return synced == null ? null : _shown(synced);
+      });
+
+  /// What the reader shows: not the removed ones.
+  static List<Highlight> _shown(List<Highlight> all) => [
+    for (final h in all)
+      if (!h.deleted) h,
+  ];
+
+  static List<Highlight> _parseHighlights(Object? json) => json is List
+      ? ([
+          for (final value in json)
+            if (Highlight.fromJson(value) case final h?) h.withId(),
+        ]..sort(byPlace))
+      : const [];
+
+  /// All of the book's highlights on this device, the removed ones too.
+  Future<List<Highlight>> _localHighlights(String itemId) async {
+    final raw = await _store.read(_annotationsKey(itemId));
+    if (raw != null) {
+      try {
+        return _parseHighlights(
+          (jsonDecode(raw) as Map<String, dynamic>)['highlights'],
+        );
+      } on Object catch (e) {
+        log.warning('reader', 'highlights of $itemId unreadable', e);
+        return const [];
+      }
+    }
+    // An older app's: given ids and moved to this user's file, whoever
+    // made them (it kept no user), to be sent with the next sync.
+    final legacy = await _store.read(_legacyHighlightsKey(itemId));
+    if (legacy == null) return const [];
+    var all = const <Highlight>[];
+    try {
+      all = _parseHighlights(jsonDecode(legacy));
+    } on Object catch (e) {
+      log.warning('reader', 'old highlights of $itemId unreadable', e);
+    }
+    await _saveLocalHighlights(itemId, all);
+    await _store.delete(_legacyHighlightsKey(itemId));
+    return all;
+  }
+
+  Future<void> _saveLocalHighlights(String itemId, List<Highlight> all) =>
+      all.isEmpty
+      ? _store.delete(_annotationsKey(itemId))
+      : _store.write(_annotationsKey(itemId), jsonEncode({'highlights': all}));
+
+  /// Reads the server's, merges [local] in, and writes the result back
+  /// when it differs, if no other device wrote in between (else again,
+  /// from what that one wrote). All of the book's highlights after; null
+  /// when the server could not be asked.
+  Future<List<Highlight>?> _syncHighlights(
+    String itemId,
+    List<Highlight> local,
+  ) async {
+    if (_noAnnotations) return null;
+    try {
+      for (var attempt = 0; attempt < 3; attempt++) {
+        final remote = await _client.call((api) => api.annotations(itemId));
+        await _rememberKept(true);
+        final theirs = _parseHighlights(remote.data['highlights']);
+        final merged = mergedHighlights(local, theirs);
+        String forServer(List<Highlight> list) =>
+            jsonEncode([for (final h in list) h.toJson(voice: false)]);
+        final sent = forServer(merged);
+        if (sent != forServer(theirs)) {
+          final etag = await _client.call(
+            (api) => api.putAnnotations(itemId, {
+              'highlights': jsonDecode(sent),
+            }, etag: remote.etag),
+          );
+          if (etag == null) continue;
+        }
+        await _saveLocalHighlights(itemId, merged);
+        return merged;
+      }
+      log.warning('reader', 'highlights of $itemId changed under every try');
+      return null;
+    } on ServerError catch (e) {
+      if (e.statusCode == 404) {
+        _noAnnotations = true;
+        await _rememberKept(false);
+        log.info('reader', 'no Lighthouse plugin: no highlights offered');
+      } else {
+        log.warning('reader', 'highlights not synced', e);
+      }
+      return null;
+    } on Failure catch (e) {
+      log.warning('reader', 'highlights not synced', e);
+      return null;
+    }
+  }
 }
 
 /// In a browser: books downloaded into memory and kept in [_blobs] (the
@@ -471,6 +660,16 @@ class SignedOutBookRepository implements BookRepository {
       Future.error(const Unauthorized());
 
   @override
-  Future<void> saveHighlights(String itemId, List<Highlight> highlights) =>
+  Future<List<Highlight>> updateHighlights(
+    String itemId, {
+    List<Highlight> changed = const [],
+    List<String> removed = const [],
+  }) => Future.error(const Unauthorized());
+
+  @override
+  Future<List<Highlight>?> syncHighlights(String itemId) =>
       Future.error(const Unauthorized());
+
+  @override
+  Future<bool> highlightsKept() async => false;
 }

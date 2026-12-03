@@ -1069,6 +1069,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           voicePlaying: open != null && _isPlaying(open),
           onPlayVoice: open == null ? null : () => unawaited(_playVoice(open)),
           onDeleteVoice: () => unawaited(_deleteVoice()),
+          annotations: session.annotations,
         ),
       ),
     );

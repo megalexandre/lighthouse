@@ -219,11 +219,24 @@ const apiContract = [
   ),
 ];
 
-/// The listed endpoint a request to [method] [path] (a concrete path, e.g.
-/// /Items/abc) goes to, or null when none does. A literal path
-/// (/Items/Latest) wins over a template (/Items/{itemId}).
+/// The endpoints of the Lighthouse plugin (plugin/), which only a server
+/// with it installed has. Not in the server's OpenAPI document, so the
+/// contract test leaves them out; the plugin owns their JSON (the app's
+/// own format, stored as sent).
+const pluginContract = [
+  ApiEndpoint('GET', '/Lighthouse/Api/Books/{itemId}/Annotations'),
+  ApiEndpoint('PUT', '/Lighthouse/Api/Books/{itemId}/Annotations'),
+];
+
+/// The listed endpoint ([apiContract] or [pluginContract]) a request to
+/// [method] [path] (a concrete path, e.g. /Items/abc) goes to, or null when
+/// none does. A literal path (/Items/Latest) wins over a template
+/// (/Items/{itemId}).
 ApiEndpoint? endpointFor(String method, String path) {
-  final candidates = apiContract.where((e) => e.method == method);
+  final candidates = [
+    ...apiContract,
+    ...pluginContract,
+  ].where((e) => e.method == method);
   for (final e in candidates) {
     if (e.path == path) return e;
   }

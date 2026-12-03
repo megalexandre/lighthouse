@@ -29,8 +29,13 @@ import './step/i_press.dart';
 import './step/the_book_is_still_open.dart';
 import './step/i_tap_the_button.dart';
 import './step/i_see_a_line.dart';
-import './step/i_read.dart';
+import './step/another_device_highlights.dart';
+import './step/the_server_has_no_lighthouse_plugin.dart';
 import './step/i_open_the_contents.dart';
+import './step/the_server_just_got_the_lighthouse_plugin.dart';
+import './step/the_server_has_lost_the_lighthouse_plugin.dart';
+import './step/the_server_is_away_after_the_lighthouse_plugin_was_found.dart';
+import './step/i_read.dart';
 import './step/i_wait_seconds.dart';
 import './step/i_save_the_recording.dart';
 import './step/has_a_voice_note_of_seconds.dart';
@@ -212,6 +217,126 @@ void main() {
       } finally {
         await afterEach(
           '''A highlight removed from the notes is gone from the page''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''A highlight made on another device shows when the book opens''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A highlight made on another device shows when the book opens''');
+        await bddSetUp(tester);
+        await iReadPastItsCover(tester, 'book-epub');
+        await anotherDeviceHighlights(tester, 'first', 'blue');
+        await iCloseTheBook(tester);
+        await iReadItAgain(tester);
+        await iOpenTheNotes(tester);
+        await iSee(tester, 'first');
+        await isHighlighted(tester, 'first', 'blue');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A highlight made on another device shows when the book opens''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''Without the Lighthouse plugin, selected text can only be copied''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Without the Lighthouse plugin, selected text can only be copied''');
+        await bddSetUp(tester);
+        await theServerHasNoLighthousePlugin(tester);
+        await iReadPastItsCover(tester, 'book-epub');
+        await iHoldTheWord(tester, 'first');
+        await iSee(tester, 'Copy');
+        await iDoNotSee(tester, 'Add note');
+        await iDoNotSee(tester, 'Remove highlight');
+        await iPress(tester, 'Esc');
+        await iOpenTheContents(tester);
+        await iDoNotSee(tester, 'Notes');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Without the Lighthouse plugin, selected text can only be copied''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A plugin found when the book opens brings the highlights''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A plugin found when the book opens brings the highlights''');
+        await bddSetUp(tester);
+        await theServerJustGotTheLighthousePlugin(tester);
+        await iReadPastItsCover(tester, 'book-epub');
+        await iHoldTheWord(tester, 'first');
+        await iHighlightIt(tester, 'red');
+        await isHighlighted(tester, 'first', 'red');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A plugin found when the book opens brings the highlights''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A plugin no longer there takes the highlights away''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A plugin no longer there takes the highlights away''');
+        await bddSetUp(tester);
+        await theServerHasLostTheLighthousePlugin(tester);
+        await iReadPastItsCover(tester, 'book-epub');
+        await iHoldTheWord(tester, 'first');
+        await iSee(tester, 'Copy');
+        await iDoNotSee(tester, 'Add note');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A plugin no longer there takes the highlights away''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''With the server away, a plugin found before still keeps the notes''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''With the server away, a plugin found before still keeps the notes''');
+        await bddSetUp(tester);
+        await theServerIsAwayAfterTheLighthousePluginWasFound(tester);
+        await iReadPastItsCover(tester, 'book-epub');
+        await iHoldTheWord(tester, 'test');
+        await iTap(tester, 'Add note');
+        await iWriteTheNote(tester, 'Read offline');
+        await hasTheNote(tester, 'test', 'Read offline');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''With the server away, a plugin found before still keeps the notes''',
           success,
         );
       }

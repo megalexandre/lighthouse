@@ -1,6 +1,8 @@
 // The browsing endpoints: what they send, and that everything they send is
 // in the API contract (which the contract test checks against the server).
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lighthouse/api/annotations.dart';
 import 'package:lighthouse/api/client_info.dart';
 import 'package:lighthouse/api/contract.dart';
 import 'package:lighthouse/api/images.dart';
@@ -32,6 +34,16 @@ void main() {
   setUp(() {
     adapter = FakeAdapter((options) async {
       final path = options.uri.path;
+      if (path.endsWith('/Annotations')) {
+        return ResponseBody.fromString(
+          '{}',
+          options.method == 'GET' ? 200 : 204,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+            'etag': ['"1"'],
+          },
+        );
+      }
       if (path == '/Items/Latest') return json([item]);
       if (path.startsWith('/Items/') || path == '/Users/Me') {
         return json({...item, 'Id': 'u'});
@@ -97,6 +109,8 @@ void main() {
     );
     await api.markPlayed('u', 'i');
     await api.markUnplayed('u', 'i');
+    final annotations = await api.annotations('i');
+    await api.putAnnotations('i', annotations.data, etag: annotations.etag);
   }
 
   test('every request goes to a contract endpoint, with listed parameters '

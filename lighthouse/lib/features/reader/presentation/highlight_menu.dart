@@ -22,6 +22,7 @@ class HighlightMenu extends StatelessWidget {
     this.voicePlaying = false,
     this.onPlayVoice,
     this.onDeleteVoice,
+    this.annotations = true,
   });
 
   /// The highlight's colour; null for a selection not highlighted yet.
@@ -42,6 +43,10 @@ class HighlightMenu extends StatelessWidget {
   final bool voicePlaying;
   final VoidCallback? onPlayVoice;
   final VoidCallback? onDeleteVoice;
+
+  /// Whether highlights and notes are offered (the server keeps them, see
+  /// ReaderSession.annotations): without, the menu only copies.
+  final bool annotations;
 
   static String colorName(BuildContext context, HighlightColor color) =>
       switch (color) {
@@ -82,7 +87,7 @@ class HighlightMenu extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: 8),
-            if (note.isNotEmpty)
+            if (annotations && note.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                 child: Text(
@@ -94,13 +99,16 @@ class HighlightMenu extends StatelessWidget {
                   ),
                 ),
               ),
-            action(
-              ReaderScreen.noteButton,
-              note.isEmpty ? Icons.note_add_outlined : Icons.edit_note,
-              note.isEmpty ? l10n.addNote : l10n.editNote,
-              onNote,
-            ),
-            if (voiceLength case final length?)
+            if (annotations)
+              action(
+                ReaderScreen.noteButton,
+                note.isEmpty ? Icons.note_add_outlined : Icons.edit_note,
+                note.isEmpty ? l10n.addNote : l10n.editNote,
+                onNote,
+              ),
+            if (!annotations)
+              const SizedBox.shrink()
+            else if (voiceLength case final length?)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Row(
@@ -143,30 +151,33 @@ class HighlightMenu extends StatelessWidget {
               l10n.copyText,
               onCopy,
             ),
-            if (onRemove case final remove?)
+            if (onRemove case final remove? when annotations)
               action(
                 ReaderScreen.removeHighlightButton,
                 Icons.delete_outline,
                 l10n.removeHighlight,
                 remove,
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-              child: Row(
-                children: [
-                  for (final c in HighlightColor.values)
-                    Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: _Swatch(
-                        color: c,
-                        chosen: c == color,
-                        label: colorName(context, c),
-                        onTap: () => onColor(c),
+            if (!annotations)
+              const SizedBox(height: 8)
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                child: Row(
+                  children: [
+                    for (final c in HighlightColor.values)
+                      Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: _Swatch(
+                          color: c,
+                          chosen: c == color,
+                          label: colorName(context, c),
+                          onTap: () => onColor(c),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),

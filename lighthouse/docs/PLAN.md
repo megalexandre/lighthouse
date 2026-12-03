@@ -305,9 +305,41 @@ bordas, teclado), progresso no servidor.
   editar a observação ou removê-lo. Esc fecha o menu; Ctrl+C copia. No mouse, arrastar sobre o texto seleciona em
   vez de virar a página (arrastar na margem ainda vira); no toque, arrastar continua virando. Os destaques são
   listados na aba "Anotações" do sumário. Guardados em caracteres do livro (`EpubBook.offsetOf`), então continuam
-  nas mesmas palavras depois de repaginar; só neste aparelho, como os marcadores (`highlights-*` no
-  `FileKeyValueStore`), sem enviar ao servidor. PDF e quadrinhos ficam de fora: o texto do PDF é desenhado pelo
+  nas mesmas palavras depois de repaginar. PDF e quadrinhos ficam de fora: o texto do PDF é desenhado pelo
   PDFium (seleção exigiria o texto do pdfrx) e quadrinhos são imagens.
+  - **No servidor (feita):** os destaques e as observações vão para o servidor pelo plugin Lighthouse, e os outros
+    aparelhos do mesmo usuário os veem.
+    - **Só com o plugin:** sem ele, o leitor não oferece destaques nem observações (nem notas de voz, que dependem
+      do destaque): o menu da seleção só copia, a aba "Anotações" some e os destaques guardados não aparecem.
+      Se o servidor tem o plugin fica lembrado no aparelho, por servidor (`annotations-server-*`): um `200` do
+      plugin marca sim, um `404` marca não, e sem resposta (servidor fora) vale o último. O leitor abre com o
+      que está lembrado e confirma com o servidor depois de abrir: o plugin recém-instalado traz os destaques
+      nessa hora; o que sumiu os leva. Nunca perguntado ainda: não oferece até a primeira resposta.
+    - Cada aparelho guarda a sua cópia (`annotations-*` no `FileKeyValueStore`, por servidor, **usuário** e
+      livro; o arquivo antigo, `highlights-*`, sem usuário, passa para o primeiro usuário que abrir o livro).
+    - Cada destaque tem um `id` (aleatório), `updated` (a última mudança) e `deleted`: removido, ele fica
+      marcado, sem o texto e a observação, para a remoção chegar aos outros aparelhos (sumido da lista, outro
+      aparelho o traria de volta). As marcas ficam para sempre por enquanto: são pequenas.
+    - Juntar (`mergedHighlights`): por `id`; das duas versões de um, vale a de `updated` mais recente (no
+      empate, a remoção). Uma mudança sempre fica depois da versão que ela muda, mesmo se o relógio do outro
+      aparelho estiver adiantado.
+    - O leitor abre com os do aparelho, sem esperar o servidor; depois pede os do servidor, junta e mostra.
+      Cada criação, edição ou remoção grava no aparelho e então sincroniza: `GET` (a lista e o ETag), junta,
+      `PUT` com `If-Match` se mudou algo; `412` (outro aparelho gravou no meio) lê, junta e tenta de novo
+      (até 3 vezes). O repositório mexe nos destaques de um livro um de cada vez.
+    - O controller passa só o que mudou (`updateHighlights(changed:, removed:)`), nunca a lista inteira:
+      assim um destaque que chegou de outro aparelho e a tela ainda não mostrou não é apagado sem querer. E
+      procura cada destaque pelo `id`, porque a cópia que a tela guarda pode ser mais velha.
+    - Sem rede, fica no aparelho e vai na próxima sincronização: ao abrir o livro de novo ou na próxima
+      mudança nele. Limite: uma mudança feita sem rede num livro que não é aberto de novo não sobe.
+    - Servidor sem o plugin: o primeiro `GET` dá 404, e o app não pergunta mais naquela sessão.
+    - Testes: `highlight_sync_test.dart` (a junção, e o repositório contra um plugin falso: dois aparelhos,
+      conflito `412`, sem rede, sem plugin, o que fica lembrado) e os cenários em `highlights.feature` (sem
+      plugin só copia; plugin achado ao abrir; plugin que sumiu; servidor fora com plugin lembrado; destaque
+      vindo de outro aparelho). O plugin em si não tem teste.
+    - Notas de voz ficam fora do servidor: o destaque vai sem o arquivo, e cada aparelho mantém as suas na
+      junção. Um destaque com áudio removido em outro aparelho some aqui, mas o arquivo de áudio fica na pasta.
+    - Marcadores continuam só no aparelho.
   - **Notas de voz:** no menu do trecho (ou do destaque), "Gravar áudio" abre um diálogo com o tempo gravado,
     Cancelar e Salvar (no máximo 10 minutos; aí salva sozinho). Num trecho ainda sem destaque, salvar o cria em
     amarelo. O destaque com áudio mostra no menu e na aba "Anotações" um botão de ouvir/parar e a duração; no
@@ -931,6 +963,16 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     404. Tudo com `Cache-Control: no-cache` e ETag. O `index.html` sai com a base URL do servidor
     (Networking → Base URL, por exemplo `/jellyfin`) na base href e numa `<meta name="jellyfin-server">`, para o
     app saber de que servidor veio.
+  - **Anotações dos livros** (`AnnotationsController`, `AnnotationStore`): `GET` e `PUT` em
+    `/Lighthouse/Api/Books/{itemId}/Annotations`, com `[Authorize]`. O usuário vem do token, nunca da URL:
+    ninguém lê as de outro. O plugin guarda o JSON como o app mandou (o formato é do app) em
+    `<data do servidor>/lighthouse/annotations/<usuário>/<livro>.json`, com uma versão que sobe a cada escrita;
+    não na pasta do plugin, que leva a versão no nome e ficaria para trás numa atualização. O ETag é a versão
+    (`"0"` sem nada ainda); o `PUT` exige `If-Match` (sem ele, `428`) e só grava se a versão ainda for aquela
+    (senão `412`). Corpo até 1 MB; grava num arquivo ao lado e renomeia. Quando um usuário é apagado, as dele
+    vão junto (`UserDeletedConsumer`): o 12.4 reaproveita o id, e o próximo usuário as herdaria. A rota é literal
+    e ganha do `{**path}` do app web. Essas rotas não estão no OpenAPI do servidor de teste (sem o plugin), então
+    ficam em `pluginContract`, fora do `contract_test.dart`; sem teste próprio do plugin, por decisão.
   - `tool/build_plugin.sh`: o build web com base href `/Lighthouse/`, `dotnet publish`, e o zip no formato que o
     Jellyfin instala (`build/Lighthouse-<versão>-jellyfin-plugin.zip`: a DLL, `meta.json` com `targetAbi`
     12.4.0.0, `LICENSE`, `web/`). Imprime o MD5, o checksum do manifesto de um repositório de plugins.

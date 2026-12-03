@@ -5,8 +5,12 @@ Feature: Highlights and notes
   red or blue, writes a note on it, records a voice note, or copies it. A tap on a highlight
   brings the menu back, to change its colour or note, play or delete its
   voice note, or remove it.
-  Highlights are listed under Notes, beside the contents, and kept on this
-  device only.
+  Highlights are listed under Notes, beside the contents. They are kept on
+  the server by the Lighthouse plugin, where the user's other devices find
+  them, and on this device (voice notes stay on the device that recorded
+  them). Without the plugin there are no highlights or notes: selected
+  text can only be copied. Whether the server has it is remembered, so
+  they stay while the server is away.
 
   Background:
     Given the app is signed in
@@ -72,6 +76,48 @@ Feature: Highlights and notes
     And I tap the button {'Remove highlight'}
     Then I see a line {'No highlights yet'}
     And {'book-epub'} has no highlights
+
+  Scenario: A highlight made on another device shows when the book opens
+    When I read {'book-epub'} past its cover
+    And another device highlights {'first'} {'blue'}
+    And I close the book
+    And I read it again
+    And I open the notes
+    Then I see {'first'}
+    And {'first'} is highlighted {'blue'}
+
+  Scenario: Without the Lighthouse plugin, selected text can only be copied
+    Given the server has no Lighthouse plugin
+    When I read {'book-epub'} past its cover
+    And I hold the word {'first'}
+    Then I see {'Copy'}
+    And I do not see {'Add note'}
+    And I do not see {'Remove highlight'}
+    When I press {'Esc'}
+    And I open the contents
+    Then I do not see {'Notes'}
+
+  Scenario: A plugin found when the book opens brings the highlights
+    Given the server just got the Lighthouse plugin
+    When I read {'book-epub'} past its cover
+    And I hold the word {'first'}
+    And I highlight it {'red'}
+    Then {'first'} is highlighted {'red'}
+
+  Scenario: A plugin no longer there takes the highlights away
+    Given the server has lost the Lighthouse plugin
+    When I read {'book-epub'} past its cover
+    And I hold the word {'first'}
+    Then I see {'Copy'}
+    And I do not see {'Add note'}
+
+  Scenario: With the server away, a plugin found before still keeps the notes
+    Given the server is away, after the Lighthouse plugin was found
+    When I read {'book-epub'} past its cover
+    And I hold the word {'test'}
+    And I tap {'Add note'}
+    And I write the note {'Read offline'}
+    Then {'test'} has the note {'Read offline'}
 
   Scenario: A comic's pages have no text to select, so no notes
     When I read {'book-comic'}

@@ -2,10 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lighthouse/api/client_info.dart';
-import 'package:lighthouse/core/storage.dart';
 import 'package:lighthouse/features/reader/data/book_document.dart';
-import 'package:lighthouse/features/reader/data/book_repository.dart';
 import 'package:lighthouse/features/reader/data/epub/epub_book.dart';
 import 'package:lighthouse/features/reader/data/epub/epub_document.dart';
 import 'package:lighthouse/features/reader/data/epub/epub_layout.dart';
@@ -14,8 +11,6 @@ import 'package:lighthouse/features/reader/data/voice_note.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/epub.dart';
-import '../../support/fake_http.dart';
-import '../../support/fakes.dart';
 
 void main() {
   /// "alpha beta gamma ..." in paragraphs, after a heading.
@@ -177,6 +172,7 @@ void main() {
 
   test('a highlight survives JSON; a broken entry is dropped', () {
     final h = Highlight(
+      id: 'h-1',
       start: 3,
       end: 9,
       color: HighlightColor.blue,
@@ -191,6 +187,7 @@ void main() {
 
   test('a voice note survives JSON; a path instead of a name does not', () {
     final h = Highlight(
+      id: 'h-1',
       start: 1,
       end: 4,
       color: HighlightColor.yellow,
@@ -229,31 +226,6 @@ void main() {
     );
   });
 
-  test('highlights are kept per book on this device, in order', () async {
-    final store = MemoryKeyValueStore();
-    final books = JellyfinBookRepository(
-      testSession,
-      () async => const ClientInfo(deviceId: 'dev-1', device: 'pc'),
-      () async => throw UnimplementedError(),
-      store,
-      onUnauthorized: () {},
-      adapter: FakeAdapter((_) async => throw UnimplementedError()),
-    );
-    Highlight at(int start) => Highlight(
-      start: start,
-      end: start + 4,
-      color: HighlightColor.red,
-      text: 'text',
-      created: DateTime.utc(2026),
-    );
-    expect(await books.highlights('book-epub'), isEmpty);
-    await books.saveHighlights('book-epub', [at(40), at(2)]);
-    expect(await books.highlights('book-epub'), [at(2), at(40)]);
-    expect(await books.highlights('book-other'), isEmpty);
-    await books.saveHighlights('book-epub', const []);
-    expect(store.values, isEmpty);
-  });
-
   test('highlights whose characters moved go back onto their words', () {
     const book = '#The first chapter of the test novel.';
     // As the book's own: what of the range is in it.
@@ -262,6 +234,7 @@ void main() {
       r.end.clamp(0, book.length),
     );
     Highlight on(int start, String text) => Highlight(
+      id: text,
       start: start,
       end: start + text.length,
       color: HighlightColor.blue,

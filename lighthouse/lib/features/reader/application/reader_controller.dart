@@ -34,6 +34,7 @@ class ReaderSession {
     required this.page,
     this.bookmarks = const [],
     this.highlights = const [],
+    this.annotations = false,
     this.linkedFrom,
     this.contents = const [],
   });
@@ -49,6 +50,11 @@ class ReaderSession {
   /// The user's highlights and notes, in the book's order (see
   /// [BookRepository.highlights]).
   final List<Highlight> highlights;
+
+  /// Whether highlights and notes are offered: the book has text, and the
+  /// server keeps them (see [BookRepository.highlightsKept]). Without,
+  /// selected text can only be copied.
+  final bool annotations;
 
   /// Where the reader was when they followed a link (a fraction of the
   /// book), until they go back there.
@@ -72,6 +78,7 @@ class ReaderSession {
     int? page,
     List<double>? bookmarks,
     List<Highlight>? highlights,
+    bool? annotations,
     double? Function()? linkedFrom,
   }) => ReaderSession(
     item: item,
@@ -79,6 +86,7 @@ class ReaderSession {
     page: page ?? this.page,
     bookmarks: bookmarks ?? this.bookmarks,
     highlights: highlights ?? this.highlights,
+    annotations: annotations ?? this.annotations,
     linkedFrom: linkedFrom == null ? this.linkedFrom : linkedFrom(),
     contents: contents,
   );
@@ -145,17 +153,24 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
       log.warning('reader', 'bookmarks not read', e);
     }
     var highlights = const <Highlight>[];
+    var moved = const <Highlight>[];
+    var annotations = false;
     if (document.selectable) {
       try {
-        highlights = await _books.highlights(itemId);
-        final moved = realigned(highlights, document.textOf);
-        if (!listEquals(moved, highlights)) {
+        // As last found: the server is asked after the book opens.
+        annotations = await books.highlightsKept();
+        if (annotations) highlights = await books.highlights(itemId);
+        final realignedOnes = realigned(highlights, document.textOf);
+        moved = [
+          for (final h in realignedOnes)
+            if (!highlights.contains(h)) h,
+        ];
+        if (moved.isNotEmpty) {
           log.info(
             'reader',
             'highlights of $itemId moved back onto their words',
           );
-          highlights = moved;
-          await _books.saveHighlights(itemId, highlights);
+          highlights = realignedOnes;
         }
       } on Object catch (e) {
         log.warning('reader', 'highlights not read', e);
@@ -197,14 +212,71 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
           : '"${item.name}": ${document.pageCount} pages, '
                 'opened at ${start + 1}',
     );
-    return _session = ReaderSession(
+    final session = _session = ReaderSession(
       item: item,
       document: document,
       page: start,
       bookmarks: bookmarks,
       highlights: highlights,
+      annotations: annotations,
       contents: contents,
     );
+    // The book opens with this device's; what other devices saved comes
+    // after, without keeping the book closed while the server answers.
+    // Started once this build is done: an answer shown before would be
+    // overwritten by the session it returns.
+    if (document.selectable) {
+      unawaited(Future(() => ref.mounted ? _syncHighlights(moved) : null));
+    }
+    return session;
+  }
+
+  /// Counts the changes to the highlights: an answer from the server
+  /// that a later change overtook is not shown (that one's will be).
+  int _highlightChanges = 0;
+
+  /// Sends [changed] (or nothing: only asks), and shows what the server
+  /// had besides; offers highlights, or stops, as the server now says.
+  Future<void> _syncHighlights(List<Highlight> changed) async {
+    final change = ++_highlightChanges;
+    List<Highlight>? synced;
+    try {
+      synced = changed.isEmpty
+          ? await _books.syncHighlights(itemId)
+          : await _books.updateHighlights(itemId, changed: changed);
+    } on Failure catch (e) {
+      log.warning('reader', 'highlights not synced', e);
+    }
+    final kept = await _books.highlightsKept();
+    final session = _session;
+    if (session == null || !ref.mounted) return;
+    if (!kept) {
+      if (session.annotations) {
+        _set(session.copyWith(annotations: false, highlights: const []));
+      }
+      return;
+    }
+    if (!session.annotations) {
+      // Found now: this device's, unless the server's came with the answer.
+      final shown = synced ?? await _books.highlights(itemId);
+      final now = _session;
+      if (now == null || !ref.mounted) return;
+      _set(now.copyWith(annotations: true, highlights: shown));
+      return;
+    }
+    _showSynced(change, synced);
+  }
+
+  void _showSynced(int change, List<Highlight>? highlights) {
+    final session = _session;
+    if (highlights == null ||
+        session == null ||
+        !ref.mounted ||
+        change != _highlightChanges ||
+        listEquals(highlights, session.highlights)) {
+      return;
+    }
+    _set(session.copyWith(highlights: highlights));
   }
 
   /// Where a reflowable book opens, until its first layout.
@@ -327,16 +399,22 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
   }
 
   /// Highlights [range] of the book in [color]. A highlight of exactly
-  /// that range takes the new colour. Kept on this device (see
-  /// [BookRepository.highlights]).
+  /// that range takes the new colour. Kept on this device and sent to the
+  /// server (see [BookRepository.updateHighlights]).
   Future<Highlight?> highlight(TextRange range, HighlightColor color) async {
     final session = _session;
-    if (session == null || range.isCollapsed || !range.isValid) return null;
+    if (session == null ||
+        !session.annotations ||
+        range.isCollapsed ||
+        !range.isValid) {
+      return null;
+    }
     final existing = session.highlights
         .where((h) => h.start == range.start && h.end == range.end)
         .firstOrNull;
     if (existing != null) return updateHighlight(existing, color: color);
     final added = Highlight(
+      id: Highlight.newId(),
       start: range.start,
       end: range.end,
       color: color,
@@ -344,11 +422,17 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
       created: DateTime.now(),
     );
     await _saveHighlights(
-      [...session.highlights, added]
-        ..sort((a, b) => a.start.compareTo(b.start)),
+      [...session.highlights, added]..sort(byPlace),
+      changed: [added],
     );
     return added;
   }
+
+  /// [highlight] as the reader has it now: the screen may hold an older
+  /// copy (another device's change came in since).
+  Highlight _current(ReaderSession session, Highlight highlight) =>
+      session.highlights.where((h) => h.id == highlight.id).firstOrNull ??
+      highlight;
 
   /// Gives [highlight] another colour or note.
   Future<Highlight?> updateHighlight(
@@ -358,21 +442,28 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
   }) async {
     final session = _session;
     if (session == null) return null;
-    final updated = highlight.copyWith(color: color, note: note?.trim());
-    await _saveHighlights([
-      for (final h in session.highlights) h == highlight ? updated : h,
-    ]);
+    final updated = _current(
+      session,
+      highlight,
+    ).copyWith(color: color, note: note?.trim());
+    await _saveHighlights(
+      [for (final h in session.highlights) h.id == highlight.id ? updated : h],
+      changed: [updated],
+    );
     return updated;
   }
 
   Future<void> removeHighlight(Highlight highlight) async {
     final session = _session;
     if (session == null) return;
-    await _saveHighlights([
-      for (final h in session.highlights)
-        if (h != highlight) h,
-    ]);
-    await _deleteVoice(highlight.voice);
+    await _saveHighlights(
+      [
+        for (final h in session.highlights)
+          if (h.id != highlight.id) h,
+      ],
+      removed: [highlight.id],
+    );
+    await _deleteVoice(_current(session, highlight).voice);
   }
 
   /// Gives [highlight] the voice note just recorded in [file] (in the voice
@@ -395,10 +486,14 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
   ) async {
     final session = _session;
     if (session == null) return null;
-    final updated = highlight.copyWith(voice: file, voiceLength: length);
-    await _saveHighlights([
-      for (final h in session.highlights) h == highlight ? updated : h,
-    ]);
+    final updated = _current(
+      session,
+      highlight,
+    ).copyWith(voice: file, voiceLength: length);
+    await _saveHighlights(
+      [for (final h in session.highlights) h.id == highlight.id ? updated : h],
+      changed: [updated],
+    );
     return updated;
   }
 
@@ -418,14 +513,27 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
     }
   }
 
-  /// Shows [highlights] at once; a failure to save them is only logged, as
-  /// for bookmarks.
-  Future<void> _saveHighlights(List<Highlight> highlights) async {
+  /// Shows [highlights] at once, then saves [changed] and [removed] (see
+  /// [BookRepository.updateHighlights]) and shows what the server had
+  /// besides. A failure to save is only logged, as for bookmarks.
+  Future<void> _saveHighlights(
+    List<Highlight> highlights, {
+    List<Highlight> changed = const [],
+    List<String> removed = const [],
+  }) async {
     final session = _session;
     if (session == null) return;
+    final change = ++_highlightChanges;
     _set(session.copyWith(highlights: highlights));
     try {
-      await _books.saveHighlights(itemId, highlights);
+      _showSynced(
+        change,
+        await _books.updateHighlights(
+          itemId,
+          changed: changed,
+          removed: removed,
+        ),
+      );
     } on Failure catch (e) {
       log.warning('reader', 'could not save the highlights', e);
     }
