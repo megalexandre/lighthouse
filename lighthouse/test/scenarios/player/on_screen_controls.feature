@@ -50,6 +50,10 @@ Feature: On-screen controls
     When I play {'movie-1'}
     Then the seek bar is {'under'} the buttons
 
+  Scenario: The buttons on the right end at the right edge, over the time left
+    When I play {'movie-1'}
+    Then the last button ends where the seek bar's row does
+
   Scenario: The bar says when the video ends
     When I play {'movie-1'}
     Then the bar says it ends {10} minutes from now

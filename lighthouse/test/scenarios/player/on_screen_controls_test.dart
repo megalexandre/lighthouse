@@ -20,6 +20,7 @@ import './step/i_drag_the_volume_all_the_way_down.dart';
 import './step/the_volume_is.dart';
 import './step/i_turn_the_wheel_over_the_volume.dart';
 import './step/the_seek_bar_is_the_buttons.dart';
+import './step/the_last_button_ends_where_the_seek_bars_row_does.dart';
 import './step/the_bar_says_it_ends_minutes_from_now.dart';
 import './step/the_video_is_pixels_high.dart';
 import './step/the_player_shows_the_badge.dart';
@@ -194,6 +195,26 @@ void main() {
       } finally {
         await afterEach(
           '''The seek bar runs along the bottom, under the buttons''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''The buttons on the right end at the right edge, over the time left''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The buttons on the right end at the right edge, over the time left''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'movie-1');
+        await theLastButtonEndsWhereTheSeekBarsRowDoes(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The buttons on the right end at the right edge, over the time left''',
           success,
         );
       }

@@ -322,11 +322,20 @@ class _ControlBar extends StatelessWidget {
             slider: !narrow,
           ),
         ],
-        if (!narrow) ...[
+        // The time takes the room between the groups, so the right-hand
+        // buttons end at the bar's end. A Flexible beside a Spacer would
+        // split that room in half and leave them partway along.
+        if (narrow)
+          const Spacer()
+        else ...[
           SizedBox(width: tokens.space(3)),
-          Flexible(child: _EndsAt(engine: engine)),
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _EndsAt(engine: engine),
+            ),
+          ),
         ],
-        const Spacer(),
         // No room for the quality badge on a phone.
         _Extras(osd: osd, badges: !compact),
         if (lock != null && !touch) LockButton(onPressed: lock),
