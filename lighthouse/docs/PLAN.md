@@ -224,7 +224,10 @@ bordas, teclado), progresso no servidor.
   pelo próprio paginador, então a virada de página funciona igual. O lugar é contado em caracteres, que não
   mudam com o tamanho: redimensionar a janela repagina e mantém o trecho. Posição no servidor: o 12.4 dá ao
   EPUB "duração" de 10^7 ticks e guarda a **fração lida** nessa escala (a mesma do jellyfin-web).
-  Abrir, descompactar e ler o EPUB acontece num isolate.
+  Abrir, descompactar e ler o EPUB acontece num isolate. Imagens que o leitor não desenha (SVG) não são
+  descompactadas: o bloco fica, em branco, para as posições contarem igual (as ilustrações SVG de um livro
+  somam dezenas de MB). A paginação roda na thread da tela, em fatias de ~8 ms entre quadros
+  (`EpubBookDocument.layoutGradually`): as páginas antigas ficam até as novas estarem prontas.
   No Android, WebView + epub.js continua sendo alternativa, se o paginador não bastar.
 - **Virada de página (feita, página única):** guiada pelo dedo como no Play Livros. A folha (no formato da página,
   sobre um fundo neutro) enrola num cilindro (`page_curl/curl_geometry.dart`, Dart puro e testado) desenhado por um
@@ -876,8 +879,10 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
 - **W3, leitor (feita, no Chrome):**
   - O repositório entrega um `BookSource` (`reader/data/book_source.dart`) em vez de um `File`: o caminho no
     disco (desktop, Android) ou os bytes (navegador). O `openBook` abre os dois: PDF por `openFile` ou
-    `openData` (o pdfrx no web é o PDFium em WebAssembly), zip por `compute` (num isolate fora do navegador; no
-    navegador, que não tem isolates, na própria thread).
+    `openData` (o pdfrx no web é o PDFium em WebAssembly), zip por `compute` num isolate fora do navegador; no
+    navegador, que não tem isolates, na própria thread, um passo por vez (um capítulo, uma página, uma imagem)
+    com quadros entre eles (`readZipBookGradually`), para o loading não congelar. Um web worker tiraria até
+    isso da thread, mas pede um segundo programa Dart compilado à parte e o livro serializado de volta.
   - Cache no navegador: `BrowserBookRepository` baixa o livro para a memória e o guarda no IndexedDB
     (`BlobStore`, `core/browser_web.dart`), com o mesmo limite e a mesma ordem do cache em disco (os abertos há
     mais tempo saem primeiro). A lista do que está guardado fica no `localStorage`. IndexedDB, não a Cache API:

@@ -59,7 +59,12 @@ class EpubBook {
 
   /// Reads the EPUB in [zip]. Throws [FormatException] when it is not one
   /// (no container, no package, no readable chapter).
-  factory EpubBook.read(Archive zip) {
+  factory EpubBook.read(Archive zip) => reading(zip).last!;
+
+  /// [EpubBook.read] a step at a time: null after each chapter and each
+  /// image, then the book. A browser, which has no other thread to read it
+  /// on, lets a frame through between steps (see `readZipBookGradually`).
+  static Iterable<EpubBook?> reading(Archive zip) sync* {
     final container = _text(zip, 'META-INF/container.xml');
     if (container == null) throw const FormatException('no container.xml');
     final opfPath = XmlDocument.parse(container)
@@ -84,6 +89,7 @@ class EpubBook {
               props: item.getAttribute('properties') ?? '',
             ),
     };
+    final typeOf = {for (final i in manifest.values) i.path: i.type};
     final title = opf
         .findAllElements('title', namespaceUri: '*')
         .map((e) => e.innerText.trim())
@@ -99,11 +105,22 @@ class EpubBook {
       final source = _text(zip, item.path);
       if (source == null) continue;
       final read = readChapter(source, item.path);
+      yield null;
+      final inZip = <String>{};
       for (final block in read.blocks) {
-        if (block is ImageBlock && !images.containsKey(block.path)) {
-          final bytes = zip.findFile(block.path)?.content;
-          if (bytes != null) images[block.path] = bytes;
+        if (block is! ImageBlock || inZip.contains(block.path)) continue;
+        final file = zip.findFile(block.path);
+        if (file == null) continue;
+        inZip.add(block.path);
+        // One the reader cannot draw (SVG) stays compressed: a book's SVG
+        // illustrations can be tens of megabytes. Its block stays, blank,
+        // so places in the book count the same.
+        if (images.containsKey(block.path) ||
+            !drawableImage(typeOf[block.path], block.path)) {
+          continue;
         }
+        images[block.path] = file.content;
+        yield null;
       }
       // Images missing from the zip are left out; anchors move with the
       // blocks after them.
@@ -111,7 +128,7 @@ class EpubBook {
       final newIndex = <int>[];
       for (final b in read.blocks) {
         newIndex.add(shown.length);
-        if (b is! ImageBlock || images.containsKey(b.path)) shown.add(b);
+        if (b is! ImageBlock || inZip.contains(b.path)) shown.add(b);
       }
       newIndex.add(shown.length);
       if (shown.isNotEmpty) {
@@ -144,7 +161,7 @@ class EpubBook {
             .firstOrNull ??
         manifest[coverId];
     if (cover != null &&
-        cover.type.startsWith('image/') &&
+        drawableImage(cover.type, cover.path) &&
         chapters.first.blocks.first is! ImageBlock) {
       if (images[cover.path] ?? zip.findFile(cover.path)?.content
           case final Uint8List bytes) {
@@ -185,9 +202,23 @@ class EpubBook {
     } on FormatException {
       toc = const []; // A broken table of contents: the book still reads.
     }
-    return EpubBook(title: title, chapters: chapters, images: images, toc: toc);
+    yield EpubBook(title: title, chapters: chapters, images: images, toc: toc);
   }
 }
+
+/// Whether the reader draws the image at [path], of [type] (its media type
+/// in the package, if it has one): the formats it reads the size of (see
+/// `encodedImageSize`). Either says so: books get the type wrong
+/// ("image/jpg") as often as the name.
+bool drawableImage(String? type, String path) {
+  final dot = path.lastIndexOf('.');
+  return _drawableTypes.contains(type?.toLowerCase()) ||
+      (dot >= 0 &&
+          _drawableExtensions.contains(path.substring(dot).toLowerCase()));
+}
+
+const _drawableTypes = {'image/png', 'image/jpeg', 'image/gif', 'image/webp'};
+const _drawableExtensions = {'.png', '.jpg', '.jpeg', '.gif', '.webp'};
 
 class EpubChapter {
   const EpubChapter({

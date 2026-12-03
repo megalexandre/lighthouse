@@ -55,6 +55,67 @@ void main() {
     expect(toc.map((e) => doc.pageAt(e.fraction)), [0, 2]);
   });
 
+  group('cut a slice at a time', () {
+    // Long enough for many slices of one block each (Duration.zero).
+    EpubBook longBook() => EpubBook.read(
+      buildEpub([
+        for (var c = 0; c < 4; c++)
+          [
+            '<h1>Chapter $c</h1>',
+            for (var p = 0; p < 30; p++)
+              '<p>${'Paragraph $p of chapter $c, long enough to wrap. ' * 4}</p>',
+          ].join(),
+      ]),
+    );
+    List<int> starts(EpubBookDocument doc) => [
+      for (var i = 0; i < doc.pageCount; i++)
+        (doc.fractionOf(i) * doc.textLength).round(),
+    ];
+
+    test('the same pages as cut at once; the old ones until then', () async {
+      final book = longBook();
+      final atOnce = EpubBookDocument(book);
+      addTearDown(atOnce.dispose);
+      atOnce.layout(size, type);
+
+      final doc = EpubBookDocument(book, slice: Duration.zero);
+      addTearDown(doc.dispose);
+      doc.layout(const Size(300, 500), type);
+      final before = doc.pageCount;
+      var pagesSeenBeforeChange = -1;
+      final cutting = doc.layoutGradually(
+        size,
+        type,
+        beforeChange: () => pagesSeenBeforeChange = doc.pageCount,
+      );
+      // Still cutting: the old pages are shown meanwhile.
+      expect(doc.pageCount, before);
+      expect(await cutting, isTrue);
+      expect(pagesSeenBeforeChange, before);
+      expect(starts(doc), starts(atOnce));
+      // Asked again for the same: nothing to do.
+      expect(await doc.layoutGradually(size, type), isFalse);
+    });
+
+    test('a later layout takes over from one being cut', () async {
+      final doc = EpubBookDocument(longBook(), slice: Duration.zero);
+      addTearDown(doc.dispose);
+      final first = doc.layoutGradually(const Size(300, 500), type);
+      final second = doc.layoutGradually(size, type);
+      expect(await first, isFalse);
+      expect(await second, isTrue);
+      expect(doc.pageAspectRatio(0), size.aspectRatio);
+    });
+
+    test('closed while cutting: stops', () async {
+      final doc = EpubBookDocument(longBook(), slice: Duration.zero);
+      final cutting = doc.layoutGradually(size, type);
+      await doc.dispose();
+      expect(await cutting, isFalse);
+      expect(doc.pageCount, 0);
+    });
+  });
+
   test('no link where there is none, or to a file not in the book', () {
     final doc = EpubBookDocument(
       EpubBook.read(

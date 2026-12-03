@@ -136,7 +136,7 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
       final typography = next.value?.typography;
       if (typography == null || typography == _typography) return;
       _typography = typography;
-      _relayout();
+      unawaited(_relayout());
     });
     var bookmarks = const <double>[];
     try {
@@ -222,23 +222,34 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
   void layout(Size size, {EdgeInsets keepClear = EdgeInsets.zero}) {
     _size = size;
     _keepClear = keepClear;
-    _relayout();
+    unawaited(_relayout());
   }
 
-  void _relayout() {
-    final session = _session;
+  /// Cuts the pages again, between frames (a long book takes a while):
+  /// the old ones stay, and can be turned, until the new ones are ready.
+  Future<void> _relayout() async {
     final size = _size;
-    if (session == null || size == null) return;
-    final document = session.document;
-    final fraction =
-        _openAt ??
-        (document.pageCount > 0 ? document.fractionOf(session.page) : 0.0);
-    if (!document.layout(size, _typography, keepClear: _keepClear)) return;
+    final document = _session?.document;
+    if (document == null || size == null) return;
+    var fraction = 0.0;
+    final watch = Stopwatch()..start();
+    final changed = await document.layoutGradually(
+      size,
+      _typography,
+      keepClear: _keepClear,
+      // Where the reader is now, maybe pages on from where the cut began.
+      beforeChange: () => fraction =
+          _openAt ??
+          (document.pageCount > 0 ? document.fractionOf(_session!.page) : 0),
+    );
+    final session = _session;
+    if (!changed || session == null || !ref.mounted) return;
     _openAt = null;
     log.debug(
       'reader',
       '${document.pageCount} pages of ${size.width.round()} × '
-          '${size.height.round()}, ${_typography.fontSize} px type',
+          '${size.height.round()}, ${_typography.fontSize} px type, cut in '
+          '${watch.elapsedMilliseconds} ms',
     );
     _set(session.copyWith(page: document.pageAt(fraction)));
   }

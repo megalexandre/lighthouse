@@ -82,14 +82,23 @@ class EpubTypography {
 /// [length]): unlike page numbers, that does not change with the size, so
 /// the place survives a resize, and its fraction is what the server keeps.
 class EpubLayout {
+  /// The whole book cut at once.
   EpubLayout(
     this.book,
     this.size, {
     this.typography = const EpubTypography(),
     this.keepClear = EdgeInsets.zero,
   }) {
-    _paginate();
+    paginate();
   }
+
+  /// Not cut yet: [paginate] does it, a slice at a time.
+  EpubLayout.uncut(
+    this.book,
+    this.size, {
+    this.typography = const EpubTypography(),
+    this.keepClear = EdgeInsets.zero,
+  });
 
   final EpubBook book;
   final Size size;
@@ -159,22 +168,43 @@ class EpubLayout {
     _pieces.add(piece);
   }
 
-  void _paginate() {
-    for (final chapter in book.chapters) {
-      _newPage();
-      for (final block in chapter.blocks) {
-        switch (block) {
-          case TextBlock():
+  /// Where cutting has got to: the chapter, and the block in it.
+  int _chapter = 0;
+  int _block = 0;
+
+  /// Whether the whole book is cut into [pages].
+  bool get cut => _cut;
+  bool _cut = false;
+
+  /// Cuts the book into pages, for at most about [budget] when given (a
+  /// long book takes a while: a slice per frame keeps the screen moving),
+  /// else to the end. True when the whole book is cut.
+  bool paginate({Duration? budget}) {
+    final clock = budget == null ? null : (Stopwatch()..start());
+    final chapters = book.chapters;
+    while (_chapter < chapters.length) {
+      final blocks = chapters[_chapter].blocks;
+      if (_block == 0) _newPage();
+      while (_block < blocks.length) {
+        switch (blocks[_block++]) {
+          case final TextBlock block:
             _text(block);
-          case ImageBlock():
+          case final ImageBlock block:
             _image(block);
           case RuleBlock():
             _rule();
         }
+        if (clock != null && clock.elapsed >= budget!) return false;
       }
+      _chapter++;
+      _block = 0;
     }
-    _newPage();
-    if (pages.isEmpty) pages.add(const EpubPage(0, []));
+    if (!_cut) {
+      _newPage();
+      if (pages.isEmpty) pages.add(const EpubPage(0, []));
+      _cut = true;
+    }
+    return true;
   }
 
   /// Space before a block, unless it starts the page.

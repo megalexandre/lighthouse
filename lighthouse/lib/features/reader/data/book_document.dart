@@ -164,6 +164,18 @@ abstract interface class BookDocument {
   /// pages changed.
   bool layout(Size size, EpubTypography typography, {EdgeInsets keepClear});
 
+  /// As [layout], but a slice at a time between frames, so a long book
+  /// does not hold the screen still while it is cut. The pages stay as
+  /// they were until all the new ones are cut; then [beforeChange] runs,
+  /// still on the old ones, and the new ones go in. Completes with whether
+  /// they did (not when the book closed, or a later layout took over).
+  Future<bool> layoutGradually(
+    Size size,
+    EpubTypography typography, {
+    EdgeInsets keepClear,
+    VoidCallback? beforeChange,
+  });
+
   /// Changes whenever the pages do: pictures of the old ones are stale.
   int get layoutVersion;
 
@@ -208,6 +220,14 @@ mixin FixedPages implements BookDocument {
     EpubTypography typography, {
     EdgeInsets keepClear = EdgeInsets.zero,
   }) => false;
+
+  @override
+  Future<bool> layoutGradually(
+    Size size,
+    EpubTypography typography, {
+    EdgeInsets keepClear = EdgeInsets.zero,
+    VoidCallback? beforeChange,
+  }) async => false;
 
   @override
   int get layoutVersion => 0;
@@ -262,8 +282,9 @@ mixin FixedPages implements BookDocument {
 ///
 /// A PDF on disk stays there (PDFium reads what it needs); only its first
 /// bytes are read here. A comic or an EPUB is unzipped and parsed in
-/// another isolate (in a browser, which has none, on the page's own
-/// thread), so a big one does not freeze the screen.
+/// another isolate, so a big one does not freeze the screen; in a browser,
+/// which has none, on the page's own thread, a step at a time between
+/// frames.
 Future<BookDocument> openBook(BookSource source) async {
   final head = switch (source) {
     BookFile(:final path) => await _readHead(File(path)),
@@ -284,7 +305,9 @@ Future<BookDocument> openBook(BookSource source) async {
     case HeadFormat.zip:
       final zip = await switch (source) {
         BookFile(:final path) => compute(_readZipFile, path),
-        BookBytes(:final bytes) => compute(readZipBook, bytes),
+        // compute() in a browser would run it all at once, right here.
+        BookBytes(:final bytes) =>
+          kIsWeb ? readZipBookGradually(bytes) : compute(readZipBook, bytes),
       };
       return switch (zip.format) {
         BookFormat.comic => ComicBookDocument(zip.pages),

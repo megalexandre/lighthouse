@@ -13,6 +13,7 @@ import 'package:lighthouse/features/reader/data/epub/epub_layout.dart';
 import 'package:lighthouse/features/reader/data/reading_position.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/epub.dart';
 import '../../support/fakes.dart';
 
 void main() {
@@ -81,6 +82,34 @@ void main() {
       readZipBook(Uint8List.fromList([1, 2, 3])).format,
       BookFormat.unknown,
     );
+  });
+
+  test('read between frames (a browser): the same book as at once', () async {
+    String describe(ZipBook b) => [
+      b.format.name,
+      b.pages.map((p) => p.length).join(','),
+      if (b.epub case final e?) ...[
+        '${e.chapters.length} chapters',
+        '${e.length} characters',
+        e.images.keys.join(','),
+      ],
+    ].join(' | ');
+    for (final bytes in [
+      File(FakeBookRepository.files['book-epub']!).readAsBytesSync(),
+      File(FakeBookRepository.files['book-comic']!).readAsBytesSync(),
+      Uint8List.fromList(ZipEncoder().encode(buildEpub(['<p>x</p>']))),
+      Uint8List.fromList(ZipEncoder().encode(buildEpub(['<div> </div>']))),
+      Uint8List.fromList([1, 2, 3]),
+    ]) {
+      // A frame after every step.
+      final gradual = await readZipBookGradually(bytes, slice: Duration.zero);
+      expect(describe(gradual), describe(readZipBook(bytes)));
+    }
+    final steps = readingZipBook(
+      File(FakeBookRepository.files['book-epub']!).readAsBytesSync(),
+    ).toList();
+    expect(steps.where((s) => s == null), isNotEmpty, reason: 'in steps');
+    expect(steps.last?.epub, isNotNull);
   });
 
   test('from memory too (a browser): a comic, an EPUB, and junk', () async {

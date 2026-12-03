@@ -1211,7 +1211,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           // The sheet that turns: the page, or with two pages the one on the
           // right, bound at the spine, turning over onto the left one.
           final curl = session.pageCount == 0
-              ? const SizedBox.shrink()
+              // An EPUB being cut into its first pages: still opening.
+              ? document.reflowable
+                    ? const Center(child: LoadingRing(size: 48, onMedia: true))
+                    : const SizedBox.shrink()
               : PageCurlView(
                   key: _curl,
                   pageCount: spreads.count,

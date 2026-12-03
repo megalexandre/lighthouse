@@ -16,9 +16,13 @@ import 'epub_layout.dart';
 /// for a size ([layout]); the reader screen does that for the sheet it
 /// shows, and again when the window changes.
 class EpubBookDocument implements BookDocument {
-  EpubBookDocument(this.book);
+  /// [slice]: how long [layoutGradually] cuts pages before it lets a frame
+  /// through; null cuts the whole book at once (the widget tests' fake
+  /// clock would otherwise need a pump per slice).
+  EpubBookDocument(this.book, {this.slice = const Duration(milliseconds: 8)});
 
   final EpubBook book;
+  final Duration? slice;
 
   /// The type of the current layout.
   EpubTypography get typography =>
@@ -61,28 +65,70 @@ class EpubBookDocument implements BookDocument {
   @override
   int get layoutVersion => _version;
 
+  /// The layout being cut by [layoutGradually], not shown yet.
+  EpubLayout? _cutting;
+
+  /// Whether [layout] would change nothing: the pages, or those being cut,
+  /// are already for this.
+  bool _laidOutFor(Size size, EpubTypography typography, EdgeInsets clear) {
+    final target = _cutting ?? _layout;
+    return size.isEmpty ||
+        (target?.size == size &&
+            target?.typography == typography &&
+            target?.keepClear == clear);
+  }
+
   @override
   bool layout(
     Size size,
     EpubTypography typography, {
     EdgeInsets keepClear = EdgeInsets.zero,
   }) {
-    if (size.isEmpty ||
-        (_layout?.size == size &&
-            _layout?.typography == typography &&
-            _layout?.keepClear == keepClear)) {
+    if (_laidOutFor(size, typography, keepClear) && _cutting == null) {
       return false;
     }
-    _retired?.dispose();
-    _retired = _layout;
-    _layout = EpubLayout(
+    _stopCutting();
+    _show(EpubLayout(book, size, typography: typography, keepClear: keepClear));
+    return true;
+  }
+
+  @override
+  Future<bool> layoutGradually(
+    Size size,
+    EpubTypography typography, {
+    EdgeInsets keepClear = EdgeInsets.zero,
+    VoidCallback? beforeChange,
+  }) async {
+    if (_laidOutFor(size, typography, keepClear)) return false;
+    _stopCutting();
+    final next = _cutting = EpubLayout.uncut(
       book,
       size,
       typography: typography,
       keepClear: keepClear,
     );
-    _version++;
+    // The first slice right away: a short book is ready in this call.
+    while (!next.paginate(budget: slice)) {
+      await Future<void>.delayed(Duration.zero);
+      // Closed, or cut for another size since.
+      if (_cutting != next) return false;
+    }
+    _cutting = null;
+    beforeChange?.call();
+    _show(next);
     return true;
+  }
+
+  void _stopCutting() {
+    _cutting?.dispose();
+    _cutting = null;
+  }
+
+  void _show(EpubLayout layout) {
+    _retired?.dispose();
+    _retired = _layout;
+    _layout = layout;
+    _version++;
   }
 
   @override
@@ -374,6 +420,7 @@ class EpubBookDocument implements BookDocument {
   @override
   Future<void> dispose() async {
     _disposed = true;
+    _stopCutting();
     _layout?.dispose();
     _retired?.dispose();
     _layout = _retired = null;

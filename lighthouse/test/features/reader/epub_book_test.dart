@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
@@ -151,6 +152,32 @@ void main() {
       'paragraph: After',
     ]);
     expect(book.images.keys, ['OEBPS/images/pic 1.png']);
+  });
+
+  test('images the reader cannot draw (SVG) stay in the zip; their place '
+      'in the book stays', () {
+    final book = EpubBook.read(
+      buildEpub(
+        ['<p>Before</p><img src="../images/art.svg"/><p>After</p>'],
+        files: {'images/art.svg': utf8.encode('<svg/>')},
+      ),
+    );
+    expect(describe(book.chapters.single.blocks), [
+      'paragraph: Before',
+      'image OEBPS/images/art.svg',
+      'paragraph: After',
+    ]);
+    expect(book.images, isEmpty);
+  });
+
+  test('drawable images: the media type or the name says so', () {
+    expect(drawableImage('image/png', 'a.png'), isTrue);
+    expect(drawableImage('image/jpg', 'a.jpg'), isTrue, reason: 'bad type');
+    expect(drawableImage('image/webp', 'no-extension'), isTrue);
+    expect(drawableImage(null, 'A.JPEG'), isTrue);
+    expect(drawableImage('image/svg+xml', 'a.svg'), isFalse);
+    expect(drawableImage(null, 'a.svg'), isFalse);
+    expect(drawableImage('', 'a'), isFalse);
   });
 
   test('empty chapters are left out; a book with none is not an EPUB', () {

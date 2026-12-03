@@ -47,28 +47,76 @@ HeadFormat headFormat(Uint8List head) {
 /// zip). Plain data, so it can come back from an isolate.
 typedef ZipBook = ({BookFormat format, List<Uint8List> pages, EpubBook? epub});
 
-ZipBook readZipBook(Uint8List bytes) {
+ZipBook readZipBook(Uint8List bytes) => readingZipBook(bytes).last!;
+
+/// [readZipBook] cut between frames: a step about every [slice], then a
+/// frame goes by. For a browser, which has no other thread to read a big
+/// book on: there it would hold the page still, its loading ring too.
+Future<ZipBook> readZipBookGradually(
+  Uint8List bytes, {
+  Duration slice = const Duration(milliseconds: 8),
+}) async {
+  final clock = Stopwatch()..start();
+  for (final step in readingZipBook(bytes)) {
+    if (step != null) return step;
+    if (clock.elapsed >= slice) {
+      await Future<void>.delayed(Duration.zero);
+      clock.reset();
+    }
+  }
+  throw StateError('a zip read to its end without a book');
+}
+
+/// [readZipBook] a step at a time: null after each chapter, page or image
+/// read, then the book (always one: [BookFormat.unknown] when not a
+/// readable zip).
+Iterable<ZipBook?> readingZipBook(Uint8List bytes) sync* {
   const none = (format: BookFormat.unknown, pages: <Uint8List>[], epub: null);
+  final Archive zip;
+  final bool isEpub;
   try {
-    final zip = ZipDecoder().decodeBytes(bytes);
+    zip = ZipDecoder().decodeBytes(bytes);
     final mimetype = zip.findFile('mimetype');
-    if (mimetype != null &&
-        utf8.decode(mimetype.content).trim() == 'application/epub+zip') {
-      EpubBook? epub;
+    isEpub =
+        mimetype != null &&
+        utf8.decode(mimetype.content).trim() == 'application/epub+zip';
+  } on Object {
+    yield none;
+    return;
+  }
+  if (isEpub) {
+    EpubBook? epub;
+    final steps = EpubBook.reading(zip).iterator;
+    while (true) {
       try {
-        epub = EpubBook.read(zip);
+        if (!steps.moveNext()) break;
       } on Object {
         // An EPUB, but a broken one.
+        break;
       }
-      return (format: BookFormat.epub, pages: <Uint8List>[], epub: epub);
+      final step = steps.current;
+      if (step == null) {
+        yield null;
+      } else {
+        epub = step;
+      }
     }
-    final pages = [for (final f in comicPages(zip)) f.content];
-    return pages.isEmpty
-        ? none
-        : (format: BookFormat.comic, pages: pages, epub: null);
-  } on Object {
-    return none;
+    yield (format: BookFormat.epub, pages: <Uint8List>[], epub: epub);
+    return;
   }
+  final pages = <Uint8List>[];
+  try {
+    for (final f in comicPages(zip)) {
+      pages.add(f.content);
+      yield null;
+    }
+  } on Object {
+    yield none;
+    return;
+  }
+  yield pages.isEmpty
+      ? none
+      : (format: BookFormat.comic, pages: pages, epub: null);
 }
 
 bool _startsWith(Uint8List bytes, String prefix) {

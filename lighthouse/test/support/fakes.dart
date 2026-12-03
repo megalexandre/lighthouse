@@ -937,7 +937,7 @@ Future<BookDocument> openBookForTests(BookSource source) async {
   return switch (detectBookFormat(bytes)) {
     BookFormat.comic => ComicBookDocument(readZipBook(bytes).pages),
     BookFormat.pdf => const _BlankDocument(5),
-    BookFormat.epub => EpubBookDocument(readZipBook(bytes).epub!),
+    BookFormat.epub => EpubBookDocument(readZipBook(bytes).epub!, slice: null),
     BookFormat.unknown => throw const NotReadable('this file type'),
   };
 }
