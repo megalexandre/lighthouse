@@ -27,6 +27,14 @@ dialogs on top, with the keys and the touch version of each.
 Running the app against the development server, where the logs are,
 code generation, and the project's layout.
 
+## Tech stack
+
+[docs/guides/tech-stack.md](docs/guides/tech-stack.md)
+
+The versions the app is built and tested with: Flutter, Dart, .NET,
+Android SDK and NDK, the Jellyfin server, and the main libraries, with
+where each one is pinned.
+
 ## Tests
 
 [docs/guides/testing.md](docs/guides/testing.md)

@@ -1,42 +1,45 @@
 # Lighthouse
 
-Licença: GPL-3.0-or-later (`LICENSE`).
+Um cliente alternativo para o [Jellyfin](https://github.com/jellyfin/jellyfin),
+com interface nativa em Flutter.
 
-## Rodar os testes `.feature`
+O Jellyfin é um projeto incrível que você deveria conhecer e, quem sabe, apoiar!
 
-Os cenários de comportamento são arquivos `.feature` (Gherkin). Cada um vira
-um `x_test.dart` ao lado dele, gerado pelo build_runner. Há dois tipos:
+## O que ele faz
 
-| Onde | Contra o quê | Precisa de |
-| --- | --- | --- |
-| `lighthouse/test/scenarios/**/*.feature` | o app com fakes, sem rede | nada |
-| `lighthouse/integration_test/features/*.feature` | o app real no Linux, sob Xvfb | o servidor de teste (`$JELLYFIN_TEST_URL`) |
+- **Vídeo e música**, tocados com [media_kit](https://github.com/media-kit/media-kit) (libmpv).
+- **Livros**: PDF, quadrinhos em CBZ e EPUB, com a página que se curva ao virar.
+- **Temas** feitos a partir de tokens de design system.
+- Fala direto com a API REST do servidor, sem WebView.
 
-Rode de dentro de `lighthouse/`, no dev container. O script gera os testes a
-partir dos `.feature` antes de rodar, então um cenário editado sempre roda como
-está escrito.
+Roda no **Linux**, no **Android** e no **navegador** (servido por um plugin do
+próprio Jellyfin).
 
-```bash
-cd lighthouse
+## Instalar
 
-tool/scenarios.sh                                    # todos os cenários
-tool/scenarios.sh test/scenarios                     # só os que rodam com fakes
-tool/scenarios.sh integration_test/features          # só os do app real
-tool/scenarios.sh test/scenarios/search/search.feature           # um arquivo
-tool/scenarios.sh test/scenarios/search/search.feature "Ctrl+F"  # só os cenários com "Ctrl+F" no nome
-```
+Baixe a versão mais recente em
+[Releases](https://github.com/megalexandre/lighthouse/releases):
 
-No lugar do `.feature` também serve o `_test.dart` gerado ou qualquer arquivo
-do `step/` ou do `hook/` daquele cenário.
+| Plataforma | Arquivo |
+| --- | --- |
+| Linux | AppImage |
+| Android | APK |
+| Navegador | plugin do Jellyfin, que serve o app em `<servidor>/Lighthouse/` |
 
-### No VS Code
+## Por que
 
-Em **Terminal → Run Task**:
+<!-- TODO: completar a parte pessoal ("Eu, ...") -->
 
-- **lighthouse: scenarios (all features)**: todos os cenários.
-- **lighthouse: scenarios (this feature)**: o cenário aberto no editor; pede
-  parte do nome de um cenário (vazio roda todos do arquivo).
-- **lighthouse: scenarios (regenerate on save)**: deixa o build_runner
-  regenerando os testes a cada vez que um `.feature` é salvo, e cria o
-  esqueleto de um passo novo em `step/`. Pare-o pela lixeira do terminal.
-`
+## Desenvolvimento
+
+O código fica em [`lighthouse/`](lighthouse/). Comece pelo
+[README de lá](lighthouse/README.md), que aponta para os guias de
+desenvolvimento, testes e publicação.
+
+As versões do Flutter, do Dart, do SDK do Android, do servidor Jellyfin e
+das bibliotecas principais estão em
+[especificações técnicas](lighthouse/docs/guides/tech-stack.md).
+
+## Licença
+
+GPL-3.0-or-later. Veja [LICENSE](LICENSE).
