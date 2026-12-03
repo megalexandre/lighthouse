@@ -12,19 +12,25 @@
 #       package: libavcodec60, libavformat60... each FFmpeg's).
 #       Fails on a library no Ubuntu package installed: its source could
 #       not be published.
-#   tool/appimage_sources.sh check <tsv>
-#       Every source package can be downloaded (nothing is).
-#   tool/appimage_sources.sh fetch <tsv> <out.tar>
+#   tool/appimage_sources.sh download <tsv>
 #       Downloads them (Debian source packages: .dsc, .orig.tar, .debian.tar)
-#       into one tar, with a README and the tsv.
+#       into ${XDG_CACHE_HOME:-~/.cache}/lighthouse/sources, once: a
+#       package already there is only checked against its .dsc. Fails on
+#       one that cannot be downloaded.
+#   tool/appimage_sources.sh fetch <tsv> <out.tar>
+#       download, then all of them into one tar, with a README and the tsv.
 #
-# check and fetch run on any Ubuntu with apt, not only on the build
+# download and fetch run on any Ubuntu with apt, not only on the build
 # machine: apt reads the Ubuntu release's source index into a folder of
 # its own, without root. A version the archive has replaced since the
 # build comes from Launchpad, which keeps every version ever published.
 set -euo pipefail
 
 die() { echo "appimage_sources: $*" >&2; exit 1; }
+
+# Removed on exit, however the script ends.
+temporary=()
+trap 'rm -rf "${temporary[@]}"' EXIT
 
 list() {
   local bundle=$1 appdir=$2 out=$3
@@ -96,6 +102,7 @@ codename() { sed -n '1s/^# Ubuntu [^ ]* (\([a-z]*\)).*/\1/p' "$1"; }
 setup_apt() {
   local codename=$1
   apt_root=$(mktemp -d)
+  temporary+=("$apt_root")
   mkdir -p "$apt_root"/sources "$apt_root"/lists/partial "$apt_root"/cache/archives/partial
   : > "$apt_root"/status
   cat > "$apt_root"/sources/ubuntu.sources <<EOF
@@ -119,53 +126,99 @@ EOF
 
 launchpad() { echo "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/$1/$2/$3"; }
 
-check() {
-  local tsv=$1 source version missing=0
-  setup_apt "$(codename "$tsv")"
-  trap 'rm -rf "$apt_root"' EXIT
+# Downloaded source packages, one folder each, kept between runs: a source
+# package at one version never changes. CI keeps this folder in its cache.
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/lighthouse/sources
+
+# A source package's folder name, as Debian names its files (no epoch).
+folder() { echo "${1}_${2#*:}"; }
+
+# The files a .dsc lists: "sha256 size name" per line.
+checksums() { sed -n '/^Checksums-Sha256:/,/^[^ ]/{/^ /p}' "$1"; }
+
+# <dir> holds the .dsc named after it and every file it lists, each with
+# its SHA-256.
+complete() {
+  local dir=$1 sha file
+  local dsc=$dir/${dir##*/}.dsc
+  [[ -f $dsc ]] || return 1
+  while read -r sha _ file; do
+    echo "$sha  $dir/$file" | sha256sum --check --status 2>/dev/null || return 1
+  done < <(checksums "$dsc")
+}
+
+# Every source package of <tsv> into the cache. Those already there are
+# checked, not downloaded again; those <tsv> no longer names leave it.
+download() {
+  local tsv=$1 source version name dir fetched=0 kept=0
+  declare -A wanted=()
   while read -r source version; do
-    apt-get -qq "${apt_options[@]}" source --print-uris "$source=$version" >/dev/null 2>&1 && continue
-    curl -fsIL -o /dev/null --retry 3 "$(launchpad "$source" "$version" "${source}_${version#*:}.dsc")" &&
-      continue
-    echo "no source for $source $version" >&2
-    missing=1
+    wanted[$(folder "$source" "$version")]=1
   done < <(sources "$tsv")
-  ((missing == 0)) || die "some source packages cannot be downloaded"
-  echo "$(sources "$tsv" | wc -l) source packages, all available"
+  mkdir -p "$cache"
+  for dir in "$cache"/* "$cache"/.partial; do
+    if [[ -e $dir && ! -v wanted[${dir##*/}] ]]; then rm -rf "$dir"; fi
+  done
+  while read -r source version; do
+    name=$(folder "$source" "$version")
+    if complete "$cache/$name"; then
+      kept=$((kept + 1))
+      continue
+    fi
+    # The index only when something is missing: a full cache needs no network.
+    [[ -v apt_options ]] || setup_apt "$(codename "$tsv")"
+    # Into the cache only once whole: a broken-off run leaves nothing there.
+    dir=$cache/.partial/$name
+    rm -rf "$dir" "${cache:?}/$name"
+    mkdir -p "$dir"
+    # One line per package, so a slow mirror does not look like a hang.
+    if (cd "$dir" && apt-get -qq "${apt_options[@]}" source --download-only "$source=$version" >/dev/null 2>&1); then
+      echo "$source $version: downloaded"
+    else
+      from_launchpad "$source" "$version" "$dir"
+      echo "$source $version: downloaded from Launchpad"
+    fi
+    complete "$dir" || die "$source $version: its files do not match its .dsc"
+    mv "$dir" "$cache/$name"
+    fetched=$((fetched + 1))
+  done < <(sources "$tsv")
+  rm -rf "$cache"/.partial
+  echo "${#wanted[@]} source packages: $fetched downloaded, $kept already in $cache"
 }
 
 fetch() {
   local tsv=$1 out=$2 source version
   local out_abs
   out_abs=$(realpath -m "$out")
-  setup_apt "$(codename "$tsv")"
-  # Global: the trap runs after this function has returned.
+  download "$tsv"
+  local work
   work=$(mktemp -d)
-  trap 'rm -rf "$apt_root" "$work"' EXIT
+  temporary+=("$work")
   local name=${out_abs##*/}
   name=${name%.tar}
   mkdir "$work/$name"
+  # Links into the cache: tar stores the files they point to.
   while read -r source version; do
-    (cd "$work/$name" && apt-get -qq "${apt_options[@]}" source --download-only "$source=$version" >/dev/null 2>&1) ||
-      from_launchpad "$source" "$version" "$work/$name"
+    ln -s "$cache/$(folder "$source" "$version")"/* "$work/$name"/
   done < <(sources "$tsv")
   cp "$tsv" "$work/$name/libraries.tsv"
   readme > "$work/$name/README.md"
   # The source files are compressed already.
-  tar -cf "$out_abs" -C "$work" "$name"
+  tar -chf "$out_abs" -C "$work" "$name"
   echo "$out ($(du -h "$out_abs" | cut -f1), $(sources "$tsv" | wc -l) source packages)"
 }
 
-# The .dsc, then the files it lists, each checked against its SHA-256.
+# The .dsc, then the files it lists (complete() checks them).
 from_launchpad() {
   local source=$1 version=$2 into=$3
-  local dsc=${source}_${version#*:}.dsc sha size file
+  local dsc file
+  dsc=$(folder "$source" "$version").dsc
   curl -fsSL --retry 3 -o "$into/$dsc" "$(launchpad "$source" "$version" "$dsc")" ||
     die "no source for $source $version"
-  while read -r sha size file; do
-    curl -fsSL --retry 3 -o "$into/$file" "$(launchpad "$source" "$version" "$file")"
-    echo "$sha  $into/$file" | sha256sum --check --quiet
-  done < <(sed -n '/^Checksums-Sha256:/,/^[^ ]/{/^ /p}' "$into/$dsc")
+  while read -r _ _ file; do
+    curl -fsSL --retry 3 -o "$into/$file" "$(launchpad "$source" "$version" "$file")" ||
+      die "$source $version: no $file"
+  done < <(checksums "$into/$dsc")
 }
 
 readme() {
@@ -194,7 +247,7 @@ EOF
 
 case "${1:-}" in
   list) (($# == 4)) || die "usage: $0 list <bundle> <appdir> <out.tsv>"; list "$2" "$3" "$4" ;;
-  check) (($# == 2)) || die "usage: $0 check <tsv>"; check "$2" ;;
+  download) (($# == 2)) || die "usage: $0 download <tsv>"; download "$2" ;;
   fetch) (($# == 3)) || die "usage: $0 fetch <tsv> <out.tar>"; fetch "$2" "$3" ;;
-  *) die "usage: $0 list|check|fetch ..." ;;
+  *) die "usage: $0 list|download|fetch ..." ;;
 esac

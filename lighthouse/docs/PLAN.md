@@ -1034,9 +1034,12 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     biblioteca que nenhum pacote do Ubuntu instalou para o build: o fonte dela não teria como ir junto. O
     `copyright` de cada pacote-fonte vai para `usr/share/lighthouse/licenses/<fonte>/` (o `usr/share/doc` do
     linuxdeploy tem um por pacote binário: libavcodec60, libavformat60... todos o do FFmpeg), e a página de
-    licenças lê dali quando o app roda num AppImage (`$APPDIR`). `check` (job `linux` do CI) confere que todo
-    pacote-fonte pode ser baixado; `fetch` (job `release`) baixa os pacotes-fonte Debian (~500 MB) num tar com
-    README e o tsv. Um apt próprio, sem root, numa pasta temporária, só com o índice de fontes da versão do
+    licenças lê dali quando o app roda num AppImage (`$APPDIR`). `download` (job `linux` do CI) baixa os
+    pacotes-fonte Debian (~500 MB) para `~/.cache/lighthouse/sources`, uma vez: um que já está lá só é conferido
+    pelo `.dsc`, e os que o tsv não cita mais saem; `fetch` (job `release`) faz o mesmo e junta tudo num tar
+    com README e o tsv. O CI guarda essa pasta no cache do GitHub: quem enche é o job `linux`, em `main` e nas
+    tags, porque um cache salvo numa tag só é visto por ela, e o de `main` por todas; o `release` só lê. Antes
+    o `release` baixava tudo a cada versão (2 a 15 min). Um apt próprio, sem root, numa pasta temporária, só com o índice de fontes da versão do
     Ubuntu do tsv: roda em qualquer Ubuntu. Uma versão que o arquivo já trocou vem do Launchpad, que guarda
     todas (cada arquivo conferido pelo SHA-256 do `.dsc`). O fonte do próprio Lighthouse é o "Source code"
     do release; os pacotes Dart estão no `pubspec.lock`.

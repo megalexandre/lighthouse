@@ -23,10 +23,13 @@ tool/build_appimage.sh   # release build → build/Lighthouse-<version>-x86_64.A
   `build/Lighthouse-<version>-x86_64-libraries.tsv` (each library, its
   Ubuntu package, the source package and version) and puts each source
   package's copyright file in the AppImage, shown on the app's license page.
-  `tool/appimage_sources.sh check <tsv>` checks that every source package
-  can be downloaded; `tool/appimage_sources.sh fetch <tsv> <out.tar>`
-  downloads them (~500 MB; a version the archive has replaced comes from
-  Launchpad). A library that no Ubuntu package installed stops the build.
+  `tool/appimage_sources.sh download <tsv>` downloads every source package
+  (~500 MB; a version the archive has replaced comes from Launchpad) into
+  `~/.cache/lighthouse/sources`, once: one already there is only checked
+  against its `.dsc`. `tool/appimage_sources.sh fetch <tsv> <out.tar>`
+  does the same and puts them all in one tar. CI keeps that folder in its
+  cache: the `linux` job fills it (on `main` and on tags), the `release`
+  job reads it. A library that no Ubuntu package installed stops the build.
 - **Why profile for the integration tests**: a release build cannot be
   driven by a test (it has no VM service). Profile is compiled the same
   way (AOT, no asserts, tree-shaken) and still can, so it catches what only

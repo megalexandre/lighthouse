@@ -81,10 +81,19 @@ jobs:
           key: lighthouse-tools-${{ hashFiles('lighthouse/tool/build_appimage.sh') }}
       - if: env.RELEASE_CHECKS == 'true'
         run: tool/build_appimage.sh
-      # The source of every library the AppImage carries can be downloaded;
-      # the release job downloads it.
+      # The source of every library the AppImage carries (~500 MB of Debian
+      # source packages), downloaded once and kept in the cache, where the
+      # release job finds it. Filled here, not there: a cache saved on a tag
+      # is seen by that tag only, one saved on main by every tag. A partial
+      # hit (one package updated) downloads only what changed.
       - if: env.RELEASE_CHECKS == 'true'
-        run: tool/appimage_sources.sh check build/Lighthouse-*-x86_64-libraries.tsv
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/lighthouse/sources
+          key: appimage-sources-${{ hashFiles('lighthouse/build/Lighthouse-*-x86_64-libraries.tsv') }}
+          restore-keys: appimage-sources-
+      - if: env.RELEASE_CHECKS == 'true'
+        run: tool/appimage_sources.sh download build/Lighthouse-*-x86_64-libraries.tsv
       - if: env.RELEASE_CHECKS == 'true'
         uses: actions/upload-artifact@v4
         with:
@@ -198,8 +207,13 @@ jobs:
             --image-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/thumb.png" \
             --changelog "$changelog" "${previous[@]}" --out dist/manifest.json
 
-      # Debian source packages, ~500 MB: downloaded here, once per release,
-      # not carried between jobs.
+      # Debian source packages, ~500 MB: from the cache the linux job
+      # filled, not carried between jobs. Whatever it lacks is downloaded.
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/lighthouse/sources
+          key: appimage-sources-${{ hashFiles('dist/Lighthouse-*-x86_64-libraries.tsv') }}
+          restore-keys: appimage-sources-
       - name: Source of the AppImage's libraries
         run: |
           libraries=$(ls dist/Lighthouse-*-x86_64-libraries.tsv)
