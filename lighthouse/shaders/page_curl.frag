@@ -82,6 +82,9 @@ vec3 backOfSheet(vec2 src, float theta) {
   return ink * light + vec3(sheen * crest * uShadow);
 }
 
+// One exit, at the end: Windows' shader compiler can fail on a main() that
+// samples textures and returns early (flutter/flutter#190809). Each layer
+// draws only where none above it did.
 void main() {
   // Sheet coordinates: the spine at x = 0.
   vec2 p = FlutterFragCoord().xy - vec2(uSpine, 0.0);
@@ -89,6 +92,8 @@ void main() {
   float r = max(uRadius, 0.0001);
   float d = dot(p - uPoint, uDir);
   vec2 foot = p - uDir * d;
+  vec4 color = vec4(0.0);
+  bool drawn = false;
 
   // 1. The back of the sheet, on top of everything where it is.
   if (d <= r) {
@@ -103,47 +108,43 @@ void main() {
     }
     vec2 src = foot + uDir * s;
     if (inSheet(src)) {
-      fragColor = vec4(backOfSheet(src, theta), 1.0);
-      return;
+      color = vec4(backOfSheet(src, theta), 1.0);
+      drawn = true;
     }
   }
 
   // 2. The front of the sheet, rising up the cylinder.
-  if (d >= 0.0 && d <= r) {
+  if (!drawn && d >= 0.0 && d <= r) {
     float theta = asin(clamp(d / r, 0.0, 1.0));
     vec2 src = foot + uDir * (theta * r);
     if (inSheet(src)) {
       // Turning away from the light, and into the shade of the fold.
       float light = 0.62 + 0.38 * cos(theta);
-      fragColor = vec4(sampleFront(src) * light, 1.0);
-      return;
+      color = vec4(sampleFront(src) * light, 1.0);
+      drawn = true;
     }
   }
 
-  // 3. Left of the spine (two pages): the left page beneath, or the desk
-  //    (nothing drawn) beside the cover.
-  if (p.x < 0.0) {
-    fragColor = uHasLeft > 0.5
-        ? vec4(texture(uUnderLeft, uv(vec2(p.x + uSize.x, p.y))).rgb, 1.0)
-        : vec4(0.0);
-    return;
+  if (!drawn) {
+    if (p.x < 0.0) {
+      // 3. Left of the spine (two pages): the left page beneath, or the
+      //    desk (nothing drawn) beside the cover.
+      if (uHasLeft > 0.5) {
+        color = vec4(texture(uUnderLeft, uv(vec2(p.x + uSize.x, p.y))).rgb, 1.0);
+      }
+    } else if (d < 0.0) {
+      // 4. The sheet still lying flat, face up. Near the fold it is shaded
+      //    by the curl above it.
+      float shade = 1.0 - 0.22 * uShadow * exp(d / (0.7 * r + 2.0));
+      color = vec4(sampleFront(p) * shade, 1.0);
+    } else if (uHasUnder > 0.5) {
+      // 5. The page beneath, under the shadow of the lifted sheet: dark and
+      //    sharp close to the curl, soft further away. None: the desk.
+      float spread = 0.9 * r + 6.0;
+      float shadow = 0.5 * uShadow * exp(-(d - r) / spread);
+      color = vec4(sampleUnder(p) * (1.0 - shadow), 1.0);
+    }
   }
 
-  // 4. The sheet still lying flat, face up. Near the fold it is shaded by
-  //    the curl above it.
-  if (d < 0.0) {
-    float shade = 1.0 - 0.22 * uShadow * exp(d / (0.7 * r + 2.0));
-    fragColor = vec4(sampleFront(p) * shade, 1.0);
-    return;
-  }
-
-  // 5. The page beneath, under the shadow of the lifted sheet: dark and
-  //    sharp close to the curl, soft further away. None: the desk.
-  if (uHasUnder < 0.5) {
-    fragColor = vec4(0.0);
-    return;
-  }
-  float spread = 0.9 * r + 6.0;
-  float shadow = 0.5 * uShadow * exp(-(d - r) / spread);
-  fragColor = vec4(sampleUnder(p) * (1.0 - shadow), 1.0);
+  fragColor = color;
 }
