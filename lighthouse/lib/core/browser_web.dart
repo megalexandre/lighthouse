@@ -191,9 +191,26 @@ class _BrowserWindow implements AppWindow {
         : web.document.exitFullscreen().toDart;
     done?.catchError((Object e) {
       log.warning('window', 'full screen refused', e);
+      // No change comes: what shows it goes back to how the page is.
+      _changes.add(isFullScreen);
       return null;
     });
   }
+
+  // Unprefixed: the package's own provider has only WebKit's old name.
+  static const _change = web.EventStreamProvider<web.Event>('fullscreenchange');
+
+  StreamSubscription<web.Event>? _page;
+
+  late final StreamController<bool> _changes = StreamController.broadcast(
+    onListen: () => _page = _change
+        .forTarget(web.document)
+        .listen((_) => _changes.add(isFullScreen)),
+    onCancel: () => unawaited(_page?.cancel()),
+  );
+
+  @override
+  Stream<bool> get fullScreenChanges => _changes.stream;
 
   @override
   bool isLandscape = false;

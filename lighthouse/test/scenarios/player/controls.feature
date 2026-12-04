@@ -99,6 +99,16 @@ Feature: Player controls
     When I press {'Esc'}
     Then the window is not full screen
 
+  Scenario: Full screen left outside the app shows on the button
+    When I play {'movie-1'}
+    And I press {'F'}
+    Then the player is full screen
+    When the window leaves full screen by itself
+    Then I see a button {'Full screen (F)'}
+    When I tap the {'full screen'} button
+    Then the player is full screen
+    And I see a button {'Exit full screen (F)'}
+
   Scenario: In a transcode, another audio track is a new stream from the same place
     Given the movie plays as a transcode
     When I play {'movie-1'}

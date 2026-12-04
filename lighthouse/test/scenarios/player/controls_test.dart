@@ -26,6 +26,7 @@ import './step/i_see_a_button.dart';
 import './step/the_server_is_told_the_volume_is_muted.dart';
 import './step/the_player_is_full_screen.dart';
 import './step/the_window_is_not_full_screen.dart';
+import './step/the_window_leaves_full_screen_by_itself.dart';
 import './step/the_movie_plays_as_a_transcode.dart';
 import './step/seconds_have_played.dart';
 import './step/the_server_is_asked_for_a_new_stream_from_seconds_with_the_audio_track.dart';
@@ -294,6 +295,31 @@ void main() {
       } finally {
         await afterEach(
           '''Full screen from F11, the button and F; leaving gives the window back''',
+          success,
+        );
+      }
+    });
+    testWidgets('''Full screen left outside the app shows on the button''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Full screen left outside the app shows on the button''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'movie-1');
+        await iPress(tester, 'F');
+        await thePlayerIsFullScreen(tester);
+        await theWindowLeavesFullScreenByItself(tester);
+        await iSeeAButton(tester, 'Full screen (F)');
+        await iTapTheButton(tester, 'full screen');
+        await thePlayerIsFullScreen(tester);
+        await iSeeAButton(tester, 'Exit full screen (F)');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Full screen left outside the app shows on the button''',
           success,
         );
       }

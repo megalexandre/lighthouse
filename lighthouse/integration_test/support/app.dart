@@ -19,6 +19,8 @@ class TestWindow implements AppWindow {
   @override
   bool isFullScreen = false;
   @override
+  Stream<bool> get fullScreenChanges => const Stream.empty();
+  @override
   bool isLandscape = false;
   @override
   bool staysOn = false;

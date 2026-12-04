@@ -1144,8 +1144,26 @@ class FakePageSounds implements PageSounds {
 
 /// A window that only remembers what it was asked.
 class FakeAppWindow implements AppWindow {
+  bool _fullScreen = false;
+
   @override
-  bool isFullScreen = false;
+  bool get isFullScreen => _fullScreen;
+
+  @override
+  set isFullScreen(bool value) {
+    if (value == _fullScreen) return;
+    _fullScreen = value;
+    _changes.add(value);
+  }
+
+  final _changes = StreamController<bool>.broadcast(sync: true);
+
+  @override
+  Stream<bool> get fullScreenChanges => _changes.stream;
+
+  /// Leaves full screen without the app, as Esc does in a browser.
+  void leaveByItself() => isFullScreen = false;
+
   @override
   bool isLandscape = false;
   @override

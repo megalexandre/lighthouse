@@ -40,7 +40,18 @@ class PlayerFullscreenNotifier extends Notifier<bool> {
   AppWindow get _window => ref.read(appWindowProvider);
 
   @override
-  bool build() => false;
+  bool build() {
+    final changes = ref.watch(appWindowProvider).fullScreenChanges.listen(_on);
+    ref.onDispose(changes.cancel);
+    return false;
+  }
+
+  /// The window changed: by itself too (Esc in a browser), and then the
+  /// button shows it and the next press goes the other way. Only while a
+  /// player is open: the reader's full screen is the reader's.
+  void _on(bool fullScreen) {
+    if (_screens > 0) state = fullScreen;
+  }
 
   /// A player screen opened.
   void enter() => _screens++;

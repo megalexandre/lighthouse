@@ -201,6 +201,19 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _window.isFullScreen = value;
   }
 
+  StreamSubscription<bool>? _windowChanges;
+
+  /// Out of full screen without the reader (Esc in a browser): the bars
+  /// come back, and the button shows the way in again.
+  void _onFullScreen(bool fullScreen) {
+    if (fullScreen || !_fullScreen) return;
+    _hide?.cancel();
+    setState(() {
+      _fullScreen = false;
+      _chromeVisible = true;
+    });
+  }
+
   // --- The islands fading out in full screen ---------------------------------
 
   /// In full screen with a mouse, the islands go once the mouse rests this
@@ -373,6 +386,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   void initState() {
     super.initState();
     _window.staysOn = true;
+    _windowChanges = _window.fullScreenChanges.listen(_onFullScreen);
     _voices; // Read now: dispose cannot.
     // The buttons on the page show play or stop.
     _voices.playing.addListener(_voiceChanged);
@@ -386,6 +400,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     unawaited(_voices.stop());
     _rubbing?.stopRubbing();
     _window.staysOn = false;
+    unawaited(_windowChanges?.cancel());
     if (_fullScreen) _window.isFullScreen = false;
     _focus.dispose();
     _wheelRest?.cancel();

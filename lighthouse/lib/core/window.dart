@@ -15,6 +15,11 @@ abstract interface class AppWindow {
   bool get isFullScreen;
   set isFullScreen(bool value);
 
+  /// Whether it is full screen, each time that changes, the app's own
+  /// requests included: the user can leave it without the app (Esc in a
+  /// browser, the window manager's key), and what shows it must follow.
+  Stream<bool> get fullScreenChanges;
+
   /// Held sideways, whichever way the phone is (a video playing). Nothing
   /// on a desktop.
   bool get isLandscape;
@@ -46,6 +51,28 @@ class NativeAppWindow implements AppWindow {
   @override
   set isFullScreen(bool value) => _window?.isFullScreen = value;
 
+  ListenerId? _listener;
+
+  late final StreamController<bool> _changes = StreamController.broadcast(
+    onListen: () => _listener = _window?.addListener((event) {
+      switch (event) {
+        case WindowEnteredFullScreenEvent():
+          _changes.add(true);
+        case WindowExitedFullScreenEvent():
+          _changes.add(false);
+        case _:
+      }
+    }),
+    onCancel: () {
+      final id = _listener;
+      _listener = null;
+      if (id != null) _window?.removeListener(id);
+    },
+  );
+
+  @override
+  Stream<bool> get fullScreenChanges => _changes.stream;
+
   @override
   bool isLandscape = false;
 
@@ -70,6 +97,11 @@ class ImmersiveAppWindow implements AppWindow {
       ),
     );
   }
+
+  /// None: sticky, the bars hide again by themselves, so only the app
+  /// leaves full screen.
+  @override
+  Stream<bool> get fullScreenChanges => const Stream.empty();
 
   bool _landscape = false;
 

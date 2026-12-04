@@ -43,6 +43,16 @@ Feature: Full screen with a mouse
     When I tap the full screen button
     Then the window is not full screen
 
+  Scenario: Full screen left outside the app brings the bars back
+    When I read {'book-comic'}
+    And I tap the full screen button
+    Then the bars are hidden
+    When the window leaves full screen by itself
+    Then the bars are shown
+    When I tap the full screen button
+    Then the window is full screen
+    And the bars are hidden
+
   Scenario: Leaving the book leaves full screen
     When I read {'book-epub'}
     And I press {'F'}

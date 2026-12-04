@@ -19,6 +19,7 @@ import './step/the_book_is_still_open.dart';
 import './step/i_am_back_on_the_books_page.dart';
 import './step/i_tap_the_full_screen_button.dart';
 import './step/i_tap_the_middle.dart';
+import './step/the_window_leaves_full_screen_by_itself.dart';
 import './step/i_close_the_book.dart';
 
 void main() {
@@ -114,6 +115,31 @@ void main() {
       } finally {
         await afterEach(
           '''The button goes full screen, a click brings the bars back''',
+          success,
+        );
+      }
+    });
+    testWidgets('''Full screen left outside the app brings the bars back''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Full screen left outside the app brings the bars back''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-comic');
+        await iTapTheFullScreenButton(tester);
+        await theBarsAreHidden(tester);
+        await theWindowLeavesFullScreenByItself(tester);
+        await theBarsAreShown(tester);
+        await iTapTheFullScreenButton(tester);
+        await theWindowIsFullScreen(tester);
+        await theBarsAreHidden(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Full screen left outside the app brings the bars back''',
           success,
         );
       }
