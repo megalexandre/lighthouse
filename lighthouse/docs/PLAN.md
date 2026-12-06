@@ -700,10 +700,20 @@ Achados no código, que no Android quebram sem erro visível:
     Android e a cortina de notificações continuam funcionando sobre o vídeo.
 - **Painel lateral do player (código feito; falta conferir no aparelho):** como o do Stremio. Cenários em
   `test/scenarios/player/side_panel.feature`.
-  - Num episódio, os episódios da série por temporada (abas, começando pela do que toca): miniatura com o progresso,
-    número e nome, duração, marca de assistido; o que toca fica marcado ("Reproduzindo") e a lista abre rolada até
-    ele. Um toque toca outro episódio pelo mesmo caminho do Próximo (guarda o ponto antes). A lista vem do mesmo
-    `seriesEpisodesProvider` do Próximo/Anterior: um pedido só.
+  - Num episódio, os episódios da série numa roleta vertical (`osd/episode_wheel.dart`; protótipo aprovado antes,
+    "Lighthouse — roleta de episódios"): uma faixa fixa no meio, em `osd-accent`, e o episódio dentro dela em
+    destaque (miniatura maior, opaco, botão de play); os vizinhos menores, mais apagados e inclinados como num
+    tambor. Corre por todas as temporadas em ordem; em cima, o nome da temporada da faixa, "Episódio N de M" e ‹ ›
+    para o começo da temporada anterior ou seguinte. Tudo que move a roleta anda episódios inteiros e para sempre
+    com um na faixa: cada volta da roda do mouse é um (a roda não chega ao volume), as setas ↑ ↓ (e PageUp/PageDown,
+    cinco), os botões ↑ ↓ embaixo (só com mouse), e arrastar (dedo ou mouse) acompanha e, ao soltar, encaixa no
+    mais perto, levado um pouco pelo impulso; um arrasto de verdade anda ao menos um. Tocar num vizinho o traz à
+    faixa; tocar no da faixa (ou Enter/Espaço) o reproduz pelo mesmo caminho do Próximo (guarda o ponto antes), e
+    o que já toca só fecha o painel. Abre com o que toca na faixa. Cada episódio: miniatura com o progresso,
+    número e nome, duração, marca de assistido; o que toca diz "Reproduzindo". Painel baixo (celular deitado):
+    linhas menores. A lista vem do mesmo `seriesEpisodesProvider` do Próximo/Anterior: um pedido só.
+  - O protótipo também tem o celular em pé (vídeo em cima, roleta sempre embaixo). Fica para depois: hoje o vídeo
+    no celular sempre roda deitado e em tela cheia, e isso pede um modo em pé do player.
   - Num filme com dois capítulos ou mais, os capítulos: nome (ou "Capítulo N") e início, o atual acompanha a
     posição, um toque pula para ele. A miniatura é o quadro do trickplay no início do capítulo
     (`TrickplayThumbnails.still`, uma imagem própria: a barra de tempo guarda só três tiles). Sem trickplay, um
@@ -712,7 +722,8 @@ Achados no código, que no Android quebram sem erro visível:
   - Abre pelo botão da barra (Episódios ou Capítulos) ou C; fica à direita, por cima do vídeo, com cerca de 42% da
     largura entre 300 e 400 px. Fecha no X, num clique fora, com Esc ou o voltar do Android, antes de sair do
     player. Os controles ficam visíveis enquanto ele está aberto, e os gestos de deslizar param (o clique fora
-    cobre o vídeo). No teclado, as setas percorrem a lista e Enter escolhe; ao fechar, as teclas voltam ao player.
+    cobre o vídeo). No teclado, as setas percorrem a lista (a roleta, nos episódios) e Enter escolhe; ao fechar,
+    as teclas voltam ao player.
   - Igual no desktop e no Android (no celular, sempre em paisagem); só muda a entrada.
 - **Bloqueio dos controles (código feito; falta conferir no aparelho):** no modelo do app Android do Jellyfin,
   contra toques sem querer (bolso, palma da mão, criança). Cenários em `test/scenarios/player/lock.feature`; no

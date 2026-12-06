@@ -12,16 +12,30 @@ import '../../../../widgets/player_glyph.dart';
 class ControlButton extends StatelessWidget {
   const ControlButton({
     super.key,
-    required this.icon,
+    required PlayerGlyph this.icon,
     required this.label,
     required this.onPressed,
     this.shortcut,
     this.active = false,
     this.size = 44,
     this.iconSize = 24,
-  });
+  }) : material = null;
 
-  final PlayerGlyph icon;
+  /// With one of Material's icons, for what the player's own glyphs do not
+  /// draw (the arrows of a list).
+  const ControlButton.material({
+    super.key,
+    required IconData this.material,
+    required this.label,
+    required this.onPressed,
+    this.shortcut,
+    this.active = false,
+    this.size = 44,
+    this.iconSize = 24,
+  }) : icon = null;
+
+  final PlayerGlyph? icon;
+  final IconData? material;
 
   /// What it does ("Subtitles"), for the tooltip and screen readers.
   final String label;
@@ -47,7 +61,7 @@ class ControlButton extends StatelessWidget {
             : context.l10n.withShortcut(label, shortcut!),
         onPressed: onPressed,
         iconSize: iconSize,
-        icon: GlyphIcon(icon),
+        icon: icon == null ? Icon(material) : GlyphIcon(icon!),
         style: ButtonStyle(
           fixedSize: WidgetStatePropertyAll(Size.square(size)),
           minimumSize: WidgetStatePropertyAll(Size.square(size)),

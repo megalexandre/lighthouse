@@ -67,6 +67,10 @@ const buttons = <String, Key>{
   'chapters': PlayerScreen.sidePanelButton,
   'close panel': PlayerScreen.sidePanelClose,
   'panel tab': PlayerScreen.sidePanelTab,
+  'previous season': PlayerScreen.panelPreviousSeason,
+  'next season': PlayerScreen.panelNextSeason,
+  'previous episode in the panel': PlayerScreen.panelPreviousEpisode,
+  'next episode in the panel': PlayerScreen.panelNextEpisode,
   'resume after break': PlayerScreen.resumeAfterBreak,
   'floating window': PlayerScreen.floatingButton,
   'back to the window': PlayerScreen.floatingExpand,
@@ -126,6 +130,28 @@ Finder panelRow(String title) => find.ancestor(
   ),
   matching: find.byType(InkWell),
 );
+
+/// A drag on the episodes' wheel, [rows] episodes long, [up] or down,
+/// slowly (a second): where it comes to rest is the drag's, not a flick's.
+Future<void> dragEpisodes(
+  WidgetTester tester,
+  num rows, {
+  required bool up,
+}) async {
+  // Rows are a pitch apart, whatever their size on the drum.
+  final pitch =
+      tester.getCenter(panelRow('2. Episode 2')).dy -
+      tester.getCenter(panelRow('1. Episode 1')).dy;
+  final by = rows * pitch;
+  await tester.timedDrag(
+    find.byKey(PlayerScreen.panelSlot),
+    Offset(0, up ? -by : by),
+    const Duration(seconds: 1),
+    // On the slot, under the episode in it: the wheel takes the drag.
+    warnIfMissed: false,
+  );
+  await tester.pumpAndSettle();
+}
 
 /// Time passing while a finger or a key stays down, a frame at a time
 /// (the padlock's ring fills meanwhile).

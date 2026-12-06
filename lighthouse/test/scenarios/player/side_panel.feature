@@ -1,8 +1,10 @@
 Feature: The player's side panel
 
-  As Stremio's: on an episode, the series' episodes by season, the one
-  playing marked, and a tap plays another (where it was left off is
-  saved first, as with Next); on a movie with chapters, its chapters, the
+  As Stremio's, on the right: on an episode, the series' episodes on a
+  wheel through every season, the one playing in the slot in the middle.
+  Anything that moves the wheel rolls it by whole episodes, so one is
+  always in the slot; a tap rolls an episode there, and a tap on the one
+  in the slot plays it (where it was left off is saved first, as with Next); on a movie with chapters, its chapters, the
   one playing marked, and a tap goes there. It opens from its button, the
   tab on the right edge (while the controls show) or C, over the picture, and closes with its X, a click beside it, Esc or
   the phone's Back, before they leave the player.
@@ -10,24 +12,87 @@ Feature: The player's side panel
   Background:
     Given the app is signed in
 
-  Scenario: An episode's panel lists the series and plays another
+  Scenario: An episode's panel is a wheel with the one playing in its slot
     Given {'episode-1'} has been watched
     When I play {'episode-2'}
     And I tap the {'episodes'} button
     Then the panel lists {'1. Episode 1, 2. Episode 2, 3. Episode 3'}
+    And {'2. Episode 2'} is in the panel's slot
     And the panel marks {'2. Episode 2'} as playing
     And the panel marks {'episode-1'} as watched
+
+  Scenario: A tap rolls an episode into the slot, a second tap plays it
+    When I play {'episode-2'}
+    And I tap the {'episodes'} button
+    And I pick {'3. Episode 3'} in the panel
+    Then {'3. Episode 3'} is in the panel's slot
+    And the stream of {'episode-2'} is open
     When I pick {'3. Episode 3'} in the panel
     Then the stream of {'episode-3'} is open
     And the server is told {'episode-2'} stopped at {0} seconds
 
-  Scenario: The seasons are tabs, the playing one's first
-    Given the series has a second season with {'Episode 4'}
+  Scenario: One turn of the mouse wheel rolls one episode
     When I play {'episode-1'}
     And I tap the {'episodes'} button
-    Then the panel lists {'1. Episode 1, 2. Episode 2, 3. Episode 3'}
-    When I pick {'Season 2'} in the panel
-    Then the panel lists {'1. Episode 4'}
+    And I turn the wheel {'down'} over the episodes
+    Then {'2. Episode 2'} is in the panel's slot
+    When I turn the wheel {'down'} over the episodes
+    Then {'3. Episode 3'} is in the panel's slot
+    When I turn the wheel {'up'} over the episodes
+    Then {'2. Episode 2'} is in the panel's slot
+    And the volume is {100}
+
+  Scenario: A drag always comes to rest on a whole episode
+    Given the series has {3} seasons
+    When I play {'episode-1'}
+    And I tap the {'episodes'} button
+    And I drag the episodes up by {1.6} rows
+    Then {'3. Episode 3'} is in the panel's slot
+    When I drag the episodes down by {0.3} rows
+    Then {'2. Episode 2'} is in the panel's slot
+
+  Scenario: On a phone a finger rolls it, and it has no arrows
+    Given the app runs on a {'phone'}
+    And the series has {3} seasons
+    When I play {'episode-1'}
+    And I tap the {'episodes'} button
+    Then there is no {'next episode in the panel'} button
+    When I drag the episodes up by {1} rows
+    Then {'2. Episode 2'} is in the panel's slot
+    When I pick {'2. Episode 2'} in the panel
+    Then the stream of {'episode-2'} is open
+
+  Scenario: The keys roll it and Enter plays the one in the slot
+    When I play {'episode-1'}
+    And I tap the {'episodes'} button
+    And I press {'Down'}
+    And I press {'Down'}
+    Then {'3. Episode 3'} is in the panel's slot
+    When I press {'Up'}
+    And I press {'Enter'}
+    Then the stream of {'episode-2'} is open
+
+  Scenario: The wheel runs on through the seasons, and jumps between them
+    Given the series has {12} seasons
+    When I play {'episode-3'}
+    And I tap the {'episodes'} button
+    And I press {'Down'}
+    Then {'1. Episode of season 2'} is in the panel's slot
+    And I see {'Season 2'}
+    When I tap the {'next season'} button
+    Then {'1. Episode of season 3'} is in the panel's slot
+    When I tap the {'previous season'} button
+    And I tap the {'previous season'} button
+    Then {'1. Episode 1'} is in the panel's slot
+    And I see {'Season 1'}
+
+  Scenario: The playing one's season opens with it in the slot
+    Given the series has {12} seasons
+    When I play {'episode-s12'}
+    And I tap the {'episodes'} button
+    Then {'1. Episode of season 12'} is in the panel's slot
+    And I see {'Season 12'}
+    And I see {'Episode 1 of 1'}
 
   Scenario: A movie's panel lists its chapters and goes to one
     Given {'movie-1'} has a chapter {'Storm'} from minute {5}

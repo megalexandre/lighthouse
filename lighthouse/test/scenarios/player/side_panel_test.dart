@@ -10,19 +10,25 @@ import './step/has_been_watched.dart';
 import './step/i_play.dart';
 import './step/i_tap_the_button.dart';
 import './step/the_panel_lists.dart';
+import './step/is_in_the_panels_slot.dart';
 import './step/the_panel_marks_as_playing.dart';
 import './step/the_panel_marks_as_watched.dart';
 import './step/i_pick_in_the_panel.dart';
 import './step/the_stream_of_is_open.dart';
 import './step/the_server_is_told_stopped_at_seconds.dart';
-import './step/the_series_has_a_second_season_with.dart';
+import './step/i_turn_the_wheel_over_the_episodes.dart';
+import './step/the_volume_is.dart';
+import './step/the_series_has_seasons.dart';
+import './step/i_drag_the_episodes_up_by_rows.dart';
+import './step/i_drag_the_episodes_down_by_rows.dart';
+import './step/the_app_runs_on_a.dart';
+import './step/there_is_no_button.dart';
+import './step/i_press.dart';
+import './step/i_see.dart';
 import './step/has_a_chapter_from_minute.dart';
 import './step/it_is_at_seconds.dart';
-import './step/there_is_no_button.dart';
-import './step/the_app_runs_on_a.dart';
 import './step/the_side_panel_is_open.dart';
 import './step/the_side_panel_is_closed.dart';
-import './step/i_press.dart';
 import './step/the_player_is_still_open.dart';
 import './step/it_is_paused.dart';
 import './step/i_use_the_phones_back.dart';
@@ -50,19 +56,44 @@ void main() {
       await Hooks.afterEach(title, success, tags);
     }
 
-    testWidgets('''An episode's panel lists the series and plays another''',
+    testWidgets(
+        '''An episode's panel is a wheel with the one playing in its slot''',
         (tester) async {
       var success = true;
       try {
         await beforeEach(
-            '''An episode's panel lists the series and plays another''');
+            '''An episode's panel is a wheel with the one playing in its slot''');
         await bddSetUp(tester);
         await hasBeenWatched(tester, 'episode-1');
         await iPlay(tester, 'episode-2');
         await iTapTheButton(tester, 'episodes');
         await thePanelLists(tester, '1. Episode 1, 2. Episode 2, 3. Episode 3');
+        await isInThePanelsSlot(tester, '2. Episode 2');
         await thePanelMarksAsPlaying(tester, '2. Episode 2');
         await thePanelMarksAsWatched(tester, 'episode-1');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''An episode's panel is a wheel with the one playing in its slot''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''A tap rolls an episode into the slot, a second tap plays it''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A tap rolls an episode into the slot, a second tap plays it''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'episode-2');
+        await iTapTheButton(tester, 'episodes');
+        await iPickInThePanel(tester, '3. Episode 3');
+        await isInThePanelsSlot(tester, '3. Episode 3');
+        await theStreamOfIsOpen(tester, 'episode-2');
         await iPickInThePanel(tester, '3. Episode 3');
         await theStreamOfIsOpen(tester, 'episode-3');
         await theServerIsToldStoppedAtSeconds(tester, 'episode-2', 0);
@@ -71,29 +102,159 @@ void main() {
         rethrow;
       } finally {
         await afterEach(
-          '''An episode's panel lists the series and plays another''',
+          '''A tap rolls an episode into the slot, a second tap plays it''',
           success,
         );
       }
     });
-    testWidgets('''The seasons are tabs, the playing one's first''',
+    testWidgets('''One turn of the mouse wheel rolls one episode''',
         (tester) async {
       var success = true;
       try {
-        await beforeEach('''The seasons are tabs, the playing one's first''');
+        await beforeEach('''One turn of the mouse wheel rolls one episode''');
         await bddSetUp(tester);
-        await theSeriesHasASecondSeasonWith(tester, 'Episode 4');
         await iPlay(tester, 'episode-1');
         await iTapTheButton(tester, 'episodes');
-        await thePanelLists(tester, '1. Episode 1, 2. Episode 2, 3. Episode 3');
-        await iPickInThePanel(tester, 'Season 2');
-        await thePanelLists(tester, '1. Episode 4');
+        await iTurnTheWheelOverTheEpisodes(tester, 'down');
+        await isInThePanelsSlot(tester, '2. Episode 2');
+        await iTurnTheWheelOverTheEpisodes(tester, 'down');
+        await isInThePanelsSlot(tester, '3. Episode 3');
+        await iTurnTheWheelOverTheEpisodes(tester, 'up');
+        await isInThePanelsSlot(tester, '2. Episode 2');
+        await theVolumeIs(tester, 100);
       } catch (_) {
         success = false;
         rethrow;
       } finally {
         await afterEach(
-          '''The seasons are tabs, the playing one's first''',
+          '''One turn of the mouse wheel rolls one episode''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A drag always comes to rest on a whole episode''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''A drag always comes to rest on a whole episode''');
+        await bddSetUp(tester);
+        await theSeriesHasSeasons(tester, 3);
+        await iPlay(tester, 'episode-1');
+        await iTapTheButton(tester, 'episodes');
+        await iDragTheEpisodesUpByRows(tester, 1.6);
+        await isInThePanelsSlot(tester, '3. Episode 3');
+        await iDragTheEpisodesDownByRows(tester, 0.3);
+        await isInThePanelsSlot(tester, '2. Episode 2');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A drag always comes to rest on a whole episode''',
+          success,
+        );
+      }
+    });
+    testWidgets('''On a phone a finger rolls it, and it has no arrows''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''On a phone a finger rolls it, and it has no arrows''');
+        await bddSetUp(tester);
+        await theAppRunsOnA(tester, 'phone');
+        await theSeriesHasSeasons(tester, 3);
+        await iPlay(tester, 'episode-1');
+        await iTapTheButton(tester, 'episodes');
+        await thereIsNoButton(tester, 'next episode in the panel');
+        await iDragTheEpisodesUpByRows(tester, 1);
+        await isInThePanelsSlot(tester, '2. Episode 2');
+        await iPickInThePanel(tester, '2. Episode 2');
+        await theStreamOfIsOpen(tester, 'episode-2');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''On a phone a finger rolls it, and it has no arrows''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The keys roll it and Enter plays the one in the slot''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The keys roll it and Enter plays the one in the slot''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'episode-1');
+        await iTapTheButton(tester, 'episodes');
+        await iPress(tester, 'Down');
+        await iPress(tester, 'Down');
+        await isInThePanelsSlot(tester, '3. Episode 3');
+        await iPress(tester, 'Up');
+        await iPress(tester, 'Enter');
+        await theStreamOfIsOpen(tester, 'episode-2');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The keys roll it and Enter plays the one in the slot''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''The wheel runs on through the seasons, and jumps between them''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The wheel runs on through the seasons, and jumps between them''');
+        await bddSetUp(tester);
+        await theSeriesHasSeasons(tester, 12);
+        await iPlay(tester, 'episode-3');
+        await iTapTheButton(tester, 'episodes');
+        await iPress(tester, 'Down');
+        await isInThePanelsSlot(tester, '1. Episode of season 2');
+        await iSee(tester, 'Season 2');
+        await iTapTheButton(tester, 'next season');
+        await isInThePanelsSlot(tester, '1. Episode of season 3');
+        await iTapTheButton(tester, 'previous season');
+        await iTapTheButton(tester, 'previous season');
+        await isInThePanelsSlot(tester, '1. Episode 1');
+        await iSee(tester, 'Season 1');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The wheel runs on through the seasons, and jumps between them''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The playing one's season opens with it in the slot''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The playing one's season opens with it in the slot''');
+        await bddSetUp(tester);
+        await theSeriesHasSeasons(tester, 12);
+        await iPlay(tester, 'episode-s12');
+        await iTapTheButton(tester, 'episodes');
+        await isInThePanelsSlot(tester, '1. Episode of season 12');
+        await iSee(tester, 'Season 12');
+        await iSee(tester, 'Episode 1 of 1');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The playing one's season opens with it in the slot''',
           success,
         );
       }

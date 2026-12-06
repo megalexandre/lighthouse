@@ -423,6 +423,23 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get previousSeason => 'Temporada anterior';
+
+  @override
+  String get nextSeason => 'Próxima temporada';
+
+  @override
+  String get panelPreviousEpisode => 'Episódio anterior';
+
+  @override
+  String get panelNextEpisode => 'Próximo episódio';
+
+  @override
+  String episodeOfTotal(int number, int total) {
+    return 'Episódio $number de $total';
+  }
+
+  @override
   String get playingNow => 'Reproduzindo';
 
   @override

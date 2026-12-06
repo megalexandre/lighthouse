@@ -801,6 +801,36 @@ abstract class AppLocalizations {
   /// **'Season {number}'**
   String seasonNumber(int number);
 
+  /// Player side panel: goes to the first episode of the season before.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous season'**
+  String get previousSeason;
+
+  /// Player side panel: goes to the first episode of the season after.
+  ///
+  /// In en, this message translates to:
+  /// **'Next season'**
+  String get nextSeason;
+
+  /// Player side panel: rolls the episodes' wheel up by one.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous episode'**
+  String get panelPreviousEpisode;
+
+  /// Player side panel: rolls the episodes' wheel down by one.
+  ///
+  /// In en, this message translates to:
+  /// **'Next episode'**
+  String get panelNextEpisode;
+
+  /// Player side panel, under the season's name: where the episode in the wheel's slot is in its season.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode {number} of {total}'**
+  String episodeOfTotal(int number, int total);
+
   /// Under the episode or chapter playing now, in the player's side panel.
   ///
   /// In en, this message translates to:

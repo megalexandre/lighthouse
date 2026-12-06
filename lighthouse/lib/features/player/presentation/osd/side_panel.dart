@@ -13,13 +13,13 @@ import '../../../../l10n/l10n.dart';
 import '../../../../widgets/error_retry.dart';
 import '../../../../widgets/player_glyph.dart';
 import '../../../../widgets/skeleton.dart';
-import '../../../library/presentation/item_card.dart';
 import '../../application/play_queue.dart';
 import '../../application/player_controller.dart';
 import '../../application/trickplay.dart';
 import '../../data/playback_repository.dart';
 import '../player_screen.dart';
 import 'control_button.dart';
+import 'episode_wheel.dart';
 import 'seek_bar.dart';
 
 /// What the player's side panel shows for an item: an episode, its
@@ -40,9 +40,9 @@ enum PanelContents {
 }
 
 /// The panel on the right of the player, over the picture: the series'
-/// episodes (a tap plays one) or the movie's chapters (a tap goes there),
-/// the one playing marked and scrolled to. Keys: the arrows move through
-/// it, Enter picks, Esc closes.
+/// episodes on a wheel ([EpisodeWheel]) or the movie's chapters (a tap goes
+/// there, the one playing marked and scrolled to). Keys: the arrows move
+/// through it, Enter picks, Esc closes.
 class PlayerSidePanel extends StatelessWidget {
   const PlayerSidePanel({
     super.key,
@@ -164,8 +164,9 @@ void _scrollTo(GlobalKey key) =>
       }
     });
 
-/// The series' episodes, a season at a time (the playing one's first).
-class _Episodes extends ConsumerStatefulWidget {
+/// The series' episodes, once loaded: a wheel through every season, the
+/// playing one in its slot.
+class _Episodes extends ConsumerWidget {
   const _Episodes({
     required this.playing,
     required this.onPlay,
@@ -177,30 +178,15 @@ class _Episodes extends ConsumerStatefulWidget {
   final VoidCallback onClose;
 
   @override
-  ConsumerState<_Episodes> createState() => _EpisodesState();
-}
-
-class _EpisodesState extends ConsumerState<_Episodes> {
-  /// The season shown: its key (see [_seasonOf]); null, the playing one's.
-  String? _season;
-  final _current = GlobalKey();
-
-  /// Seasons by id; episodes without one by their number.
-  static String _seasonOf(BaseItemDto e) =>
-      e.seasonId ?? 'number:${e.parentIndexNumber}';
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollTo(_current);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final seriesId = widget.playing.seriesId!;
-    final provider = seriesEpisodesProvider(seriesId);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = seriesEpisodesProvider(playing.seriesId!);
     return switch (ref.watch(provider)) {
-      AsyncData(value: final episodes) => _list(context, episodes),
+      AsyncData(value: final episodes) => EpisodeWheel(
+        episodes: episodes,
+        playing: playing,
+        onPlay: onPlay,
+        onClose: onClose,
+      ),
       AsyncError(:final error) => Center(
         child: ErrorRetry(
           error: error,
@@ -210,75 +196,6 @@ class _EpisodesState extends ConsumerState<_Episodes> {
       _ => const _PanelSkeleton(),
     };
   }
-
-  Widget _list(BuildContext context, List<BaseItemDto> episodes) {
-    final tokens = context.tokens;
-    // In the series' order, which is the seasons' too.
-    final seasons = <String, List<BaseItemDto>>{};
-    for (final e in episodes) {
-      (seasons[_seasonOf(e)] ??= []).add(e);
-    }
-    final shown =
-        _season ??
-        (seasons.containsKey(_seasonOf(widget.playing))
-            ? _seasonOf(widget.playing)
-            : seasons.keys.firstOrNull);
-    final list = seasons[shown] ?? const <BaseItemDto>[];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (seasons.length > 1)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(
-              horizontal: tokens.space(4),
-              vertical: tokens.space(2),
-            ),
-            child: Row(
-              children: [
-                for (final MapEntry(:key, :value) in seasons.entries)
-                  Padding(
-                    padding: EdgeInsets.only(right: tokens.space(2)),
-                    child: ChoiceChip(
-                      key: PlayerScreen.panelSeason(key),
-                      label: Text(_seasonName(context, value.first)),
-                      selected: key == shown,
-                      onSelected: (_) => setState(() => _season = key),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.only(bottom: tokens.space(3)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final episode in list)
-                  _EpisodeTile(
-                    key: episode.id == widget.playing.id ? _current : null,
-                    episode: episode,
-                    playing: episode.id == widget.playing.id,
-                    // The one playing: the panel just closes.
-                    onTap: episode.id == widget.playing.id
-                        ? widget.onClose
-                        : () => widget.onPlay(episode),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  static String _seasonName(BuildContext context, BaseItemDto episode) =>
-      episode.seasonName ??
-      switch (episode.parentIndexNumber) {
-        final int n => context.l10n.seasonNumber(n),
-        null => context.l10n.seasons,
-      };
 }
 
 /// A row of the list: a picture, two lines of text, the playing one
@@ -291,7 +208,6 @@ class _Row extends StatelessWidget {
     required this.detail,
     required this.current,
     required this.onTap,
-    this.trailing,
   });
 
   final Key itemKey;
@@ -300,7 +216,6 @@ class _Row extends StatelessWidget {
   final String? detail;
   final bool current;
   final VoidCallback onTap;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -360,7 +275,6 @@ class _Row extends StatelessWidget {
                   ],
                 ),
               ),
-              ?trailing,
             ],
           ),
         ),
@@ -414,66 +328,6 @@ class _PanelSkeleton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _EpisodeTile extends StatelessWidget {
-  const _EpisodeTile({
-    super.key,
-    required this.episode,
-    required this.playing,
-    required this.onTap,
-  });
-
-  final BaseItemDto episode;
-  final bool playing;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    final progress = (episode.userData?.playedPercentage ?? 0) / 100;
-    final number = episode.indexNumber;
-    return _Row(
-      itemKey: PlayerScreen.panelEpisode(episode.id),
-      current: playing,
-      onTap: onTap,
-      title: number == null ? episode.name : '$number. ${episode.name}',
-      detail: switch (episode.runTimeTicks) {
-        final int ticks when ticks > 0 => formatRuntime(
-          ticksToDuration(ticks),
-          context.l10n,
-        ),
-        _ => null,
-      },
-      picture: Stack(
-        fit: StackFit.expand,
-        children: [
-          ItemImage(item: episode, width: PlayerSidePanel.thumbWidth),
-          if (progress > 0 && !playing)
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 3,
-                color: tokens.osdAccent,
-                backgroundColor: tokens.osdTrack,
-              ),
-            ),
-        ],
-      ),
-      trailing: (episode.userData?.played ?? false)
-          ? Padding(
-              padding: EdgeInsets.only(left: tokens.space(2)),
-              child: Icon(
-                Icons.check_circle,
-                key: PlayerScreen.panelWatched(episode.id),
-                size: 18,
-                color: tokens.osdAccent,
-              ),
-            )
-          : null,
     );
   }
 }

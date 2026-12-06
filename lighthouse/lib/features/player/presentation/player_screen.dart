@@ -82,7 +82,16 @@ class PlayerScreen extends ConsumerWidget {
   static const sidePanelButton = Key('player.panelButton');
   static const sidePanelTab = Key('player.panelTab');
   static const sidePanelClose = Key('player.panel.close');
-  static Key panelSeason(String season) => Key('player.panel.season.$season');
+  static const panelPreviousSeason = Key('player.panel.previousSeason');
+  static const panelNextSeason = Key('player.panel.nextSeason');
+  static const panelPreviousEpisode = Key('player.panel.previousEpisode');
+  static const panelNextEpisode = Key('player.panel.nextEpisode');
+
+  /// The episodes' wheel, which takes the mouse wheel, drags and keys.
+  static const panelWheel = Key('player.panel.wheel');
+
+  /// The wheel's slot: the episode in it is the one picked.
+  static const panelSlot = Key('player.panel.slot');
   static Key panelEpisode(String id) => Key('player.panel.episode.$id');
   static Key panelWatched(String id) => Key('player.panel.watched.$id');
   static Key panelChapter(int index) => Key('player.panel.chapter.$index');

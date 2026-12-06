@@ -422,6 +422,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get previousSeason => 'Previous season';
+
+  @override
+  String get nextSeason => 'Next season';
+
+  @override
+  String get panelPreviousEpisode => 'Previous episode';
+
+  @override
+  String get panelNextEpisode => 'Next episode';
+
+  @override
+  String episodeOfTotal(int number, int total) {
+    return 'Episode $number of $total';
+  }
+
+  @override
   String get playingNow => 'Playing';
 
   @override
