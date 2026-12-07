@@ -3,7 +3,7 @@
 # its own test server). The release checks (an AOT build, a web build
 # compiled as the release one, and the AppImage, web zip and plugin they
 # make) run on pull requests, main and tags, not on every push to a
-# branch. A tag vX.Y.Z (the version in lighthouse/pubspec.yaml) also
+# branch; the Linux ones in jobs of their own (linux-profile, appimage). A tag vX.Y.Z (the version in lighthouse/pubspec.yaml) also
 # publishes a GitHub Release, once every check has passed: job "release"
 # below.
 name: lighthouse
@@ -56,11 +56,12 @@ jobs:
         if: failure()
         run: docker logs jellyfin-test | tail -200
 
-  # The Linux app: integration tests; release checks: the same on an AOT
-  # (profile) build, then the AppImage (release build, packed, smoke-tested).
+  # The Linux app: integration tests. Its release checks are the two jobs
+  # below, on runners of their own: one after the other here, the three
+  # took twice as long as any other job.
   linux:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: lighthouse
@@ -71,40 +72,69 @@ jobs:
           linux: 'true'
           server: 'true'
       - run: tool/check.sh --only linux
-      - if: env.RELEASE_CHECKS == 'true'
-        run: tool/profile_test.sh
+      - name: Server log on failure
+        if: failure()
+        run: docker logs jellyfin-test | tail -200
+
+  # Release checks: the Linux integration tests on an AOT (profile) build.
+  linux-profile:
+    # env.RELEASE_CHECKS, which a job's `if` cannot read: keep the two alike.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: lighthouse
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          linux: 'true'
+          server: 'true'
+      - run: tool/profile_test.sh
+      - name: Server log on failure
+        if: failure()
+        run: docker logs jellyfin-test | tail -200
+
+  # Release checks: the AppImage (release build, packed, smoke-tested) and
+  # the source of the libraries it carries. No test server: no test here.
+  appimage:
+    # env.RELEASE_CHECKS, which a job's `if` cannot read: keep the two alike.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: lighthouse
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          linux: 'true'
       # linuxdeploy, downloaded once per pinned version.
-      - if: env.RELEASE_CHECKS == 'true'
-        uses: actions/cache@v4
+      - uses: actions/cache@v4
         with:
           path: ~/.cache/lighthouse/tools
           key: lighthouse-tools-${{ hashFiles('lighthouse/tool/build_appimage.sh') }}
-      - if: env.RELEASE_CHECKS == 'true'
-        run: tool/build_appimage.sh
+      - run: tool/build_appimage.sh
       # The source of every library the AppImage carries (~500 MB of Debian
       # source packages), downloaded once and kept in the cache, where the
       # release job finds it. Filled here, not there: a cache saved on a tag
       # is seen by that tag only, one saved on main by every tag. A partial
       # hit (one package updated) downloads only what changed.
-      - if: env.RELEASE_CHECKS == 'true'
-        uses: actions/cache@v4
+      - uses: actions/cache@v4
         with:
           path: ~/.cache/lighthouse/sources
           key: appimage-sources-${{ hashFiles('lighthouse/build/Lighthouse-*-x86_64-libraries.tsv') }}
           restore-keys: appimage-sources-
-      - if: env.RELEASE_CHECKS == 'true'
-        run: tool/appimage_sources.sh download build/Lighthouse-*-x86_64-libraries.tsv
-      - if: env.RELEASE_CHECKS == 'true'
-        uses: actions/upload-artifact@v4
+      - run: tool/appimage_sources.sh download build/Lighthouse-*-x86_64-libraries.tsv
+      - uses: actions/upload-artifact@v4
         with:
           name: appimage
           path: |
             lighthouse/build/Lighthouse-*-x86_64.AppImage
             lighthouse/build/Lighthouse-*-x86_64-libraries.tsv
           if-no-files-found: error
-      - name: Server log on failure
-        if: failure()
-        run: docker logs jellyfin-test | tail -200
 
   # The web app: integration tests in Chrome, then the Jellyfin plugin end
   # to end; release checks: the web tests on a build compiled as the release
@@ -162,7 +192,7 @@ jobs:
   # (Dashboard > Plugins > Repositories): "latest" follows each new
   # release, and each manifest keeps the older versions too.
   release:
-    needs: [checks, linux, web]
+    needs: [checks, linux, linux-profile, appimage, web]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:

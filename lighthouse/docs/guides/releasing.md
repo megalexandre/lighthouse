@@ -28,7 +28,7 @@ tool/build_appimage.sh   # release build → build/Lighthouse-<version>-x86_64.A
   `~/.cache/lighthouse/sources`, once: one already there is only checked
   against its `.dsc`. `tool/appimage_sources.sh fetch <tsv> <out.tar>`
   does the same and puts them all in one tar. CI keeps that folder in its
-  cache: the `linux` job fills it (on `main` and on tags), the `release`
+  cache: the `appimage` job fills it (on `main` and on tags), the `release`
   job reads it. A library that no Ubuntu package installed stops the build.
 - **Why profile for the integration tests**: a release build cannot be
   driven by a test (it has no VM service). Profile is compiled the same
