@@ -550,6 +550,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get fullScreen => 'Tela cheia';
 
   @override
+  String get turnUpright => 'Girar para retrato';
+
+  @override
+  String get turnSideways => 'Girar para paisagem';
+
+  @override
   String get exitFullScreen => 'Sair da tela cheia';
 
   @override

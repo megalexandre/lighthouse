@@ -35,9 +35,14 @@ final playerFullscreenProvider =
 
 class PlayerFullscreenNotifier extends Notifier<bool> {
   int _screens = 0;
-  bool _sideways = false;
+
+  /// The way the video holds the screen, once it took it.
+  ScreenHold _hold = ScreenHold.free;
 
   AppWindow get _window => ref.read(appWindowProvider);
+
+  /// How a video holds the screen: free until one takes it.
+  ScreenHold get hold => _hold;
 
   @override
   bool build() {
@@ -64,9 +69,9 @@ class PlayerFullscreenNotifier extends Notifier<bool> {
     if (_screens > 0) return;
     scheduleMicrotask(() {
       if (!ref.mounted || _screens > 0) return;
-      if (_sideways) {
-        _sideways = false;
-        _window.isLandscape = false;
+      if (_hold != ScreenHold.free) {
+        _hold = ScreenHold.free;
+        _window.hold = ScreenHold.free;
       }
       if (!state) return;
       state = false;
@@ -78,10 +83,20 @@ class PlayerFullscreenNotifier extends Notifier<bool> {
   /// player screen closes. Once: what the user changes meanwhile carries
   /// on to the next episode.
   void enterVideo() {
-    if (_sideways || _screens == 0) return;
-    _sideways = true;
-    _window.isLandscape = true;
+    if (_hold != ScreenHold.free || _screens == 0) return;
+    _hold = ScreenHold.sideways;
+    _window.hold = _hold;
     if (!state) toggle();
+  }
+
+  /// The video turns between sideways and upright (a portrait video, or a
+  /// phone held in one hand), and stays so for the next episode.
+  void turn() {
+    if (_hold == ScreenHold.free || _screens == 0) return;
+    _hold = _hold == ScreenHold.sideways
+        ? ScreenHold.upright
+        : ScreenHold.sideways;
+    _window.hold = _hold;
   }
 
   void toggle() {

@@ -1165,7 +1165,7 @@ class FakeAppWindow implements AppWindow {
   void leaveByItself() => isFullScreen = false;
 
   @override
-  bool isLandscape = false;
+  ScreenHold hold = ScreenHold.free;
   @override
   bool staysOn = false;
 }

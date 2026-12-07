@@ -62,6 +62,9 @@ class PlayerScreen extends ConsumerWidget {
   static const subtitleOff = Key('player.subtitle.off');
   static const fullscreenButton = Key('player.fullscreen');
 
+  /// On a phone, a video: landscape to portrait and back.
+  static const turnButton = Key('player.turn');
+
   /// Locking: the title bar's button, then the padlock held to unlock.
   static const lockButton = Key('player.lock');
   static const unlockButton = Key('player.unlock');

@@ -44,6 +44,8 @@ import './step/the_phone_is_held_sideways.dart';
 import './step/the_player_is_full_screen.dart';
 import './step/the_phone_turns_freely.dart';
 import './step/the_window_is_not_full_screen.dart';
+import './step/the_phone_is_held_upright.dart';
+import './step/there_is_no_button.dart';
 
 void main() {
   setUpAll(() async {
@@ -480,6 +482,35 @@ void main() {
         );
       }
     });
+    testWidgets(
+        '''The video turns upright and back, and the next episode keeps it''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The video turns upright and back, and the next episode keeps it''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'episode-1');
+        await iTapTheButton(tester, 'turn');
+        await thePhoneIsHeldUpright(tester);
+        await thePlayerIsFullScreen(tester);
+        await itPlaysToItsEnd(tester);
+        await isPlaying(tester, 'episode-2');
+        await thePhoneIsHeldUpright(tester);
+        await iTapTheButton(tester, 'turn');
+        await thePhoneIsHeldSideways(tester);
+        await iUseThePhonesBack(tester);
+        await thePhoneTurnsFreely(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The video turns upright and back, and the next episode keeps it''',
+          success,
+        );
+      }
+    });
     testWidgets('''Music leaves the phone as it is held''', (tester) async {
       var success = true;
       try {
@@ -487,6 +518,7 @@ void main() {
         await bddSetUp(tester);
         await iPlay(tester, 'album-1');
         await thePhoneTurnsFreely(tester);
+        await thereIsNoButton(tester, 'turn');
         await theWindowIsNotFullScreen(tester);
       } catch (_) {
         success = false;

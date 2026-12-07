@@ -549,6 +549,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fullScreen => 'Full screen';
 
   @override
+  String get turnUpright => 'Turn to portrait';
+
+  @override
+  String get turnSideways => 'Turn to landscape';
+
+  @override
   String get exitFullScreen => 'Exit full screen';
 
   @override

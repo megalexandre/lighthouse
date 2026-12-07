@@ -27,6 +27,7 @@ enum PlayerGlyph {
   unlock,
   floating,
   expand,
+  rotate,
 }
 
 /// [glyph] at the size and colour of the surrounding [IconTheme] (an
@@ -295,6 +296,8 @@ class _GlyphPainter extends CustomPainter {
           ]),
           line,
         );
+      case PlayerGlyph.rotate:
+        _rotate(canvas, line, lines);
     }
     canvas.restore();
   }
@@ -315,6 +318,47 @@ class _GlyphPainter extends CustomPainter {
       ])..close(),
       2.2,
     );
+  }
+
+  /// A phone tipped over, between two arrows turning round it.
+  static void _rotate(
+    Canvas canvas,
+    Paint line,
+    Path Function(List<List<double>>) lines,
+  ) {
+    canvas
+      ..save()
+      ..translate(12, 12)
+      ..rotate(-math.pi / 4)
+      ..translate(-12, -12)
+      ..drawRRect(
+        RRect.fromLTRBR(9, 5.5, 15, 18.5, const Radius.circular(1.8)),
+        line,
+      )
+      ..restore();
+    for (var half = 0; half < 2; half++) {
+      canvas
+        ..save()
+        ..translate(12, 12)
+        ..rotate(half * math.pi)
+        ..translate(-12, -12)
+        ..drawPath(
+          Path()
+            ..moveTo(14.3, 3.3)
+            ..arcToPoint(
+              const Offset(20.7, 9.7),
+              radius: const Radius.circular(9),
+            ),
+          line,
+        )
+        ..drawPath(
+          lines([
+            [18.2, 7.8, 20.7, 9.7, 21.9, 6.9],
+          ]),
+          line,
+        )
+        ..restore();
+    }
   }
 
   /// Three quarters of a circle and its arrowhead at the top, turning back

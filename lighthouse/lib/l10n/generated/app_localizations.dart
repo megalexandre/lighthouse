@@ -1011,6 +1011,18 @@ abstract class AppLocalizations {
   /// **'Full screen'**
   String get fullScreen;
 
+  /// Player button on a phone: the video, held in landscape, turns to portrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn to portrait'**
+  String get turnUpright;
+
+  /// Player button on a phone: the video, held in portrait, turns to landscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn to landscape'**
+  String get turnSideways;
+
   /// Player and reader button.
   ///
   /// In en, this message translates to:

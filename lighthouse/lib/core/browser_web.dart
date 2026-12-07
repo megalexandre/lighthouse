@@ -213,7 +213,7 @@ class _BrowserWindow implements AppWindow {
   Stream<bool> get fullScreenChanges => _changes.stream;
 
   @override
-  bool isLandscape = false;
+  ScreenHold hold = ScreenHold.free;
 
   @override
   bool staysOn = false;

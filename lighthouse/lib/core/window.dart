@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:window_manager/window_manager.dart';
@@ -20,16 +21,28 @@ abstract interface class AppWindow {
   /// browser, the window manager's key), and what shows it must follow.
   Stream<bool> get fullScreenChanges;
 
-  /// Held sideways, whichever way the phone is (a video playing). Nothing
-  /// on a desktop.
-  bool get isLandscape;
-  set isLandscape(bool value);
+  /// How the phone's screen is held, whichever way the phone is (a video
+  /// playing). Nothing on a desktop.
+  ScreenHold get hold;
+  set hold(ScreenHold value);
 
   /// The screen does not turn off by itself (a book open: reading gives no
   /// input for minutes). Nothing on a desktop, which has its own settings
   /// for that. Video needs no help: media_kit_video does it while playing.
   bool get staysOn;
   set staysOn(bool value);
+}
+
+/// The way the screen is held.
+enum ScreenHold {
+  /// It follows the phone, as the system's auto-rotate says.
+  free,
+
+  /// Landscape, either side.
+  sideways,
+
+  /// Portrait.
+  upright,
 }
 
 final appWindowProvider = Provider<AppWindow>(
@@ -74,7 +87,7 @@ class NativeAppWindow implements AppWindow {
   Stream<bool> get fullScreenChanges => _changes.stream;
 
   @override
-  bool isLandscape = false;
+  ScreenHold hold = ScreenHold.free;
 
   @override
   bool staysOn = false;
@@ -103,23 +116,58 @@ class ImmersiveAppWindow implements AppWindow {
   @override
   Stream<bool> get fullScreenChanges => const Stream.empty();
 
-  bool _landscape = false;
+  ScreenHold _hold = ScreenHold.free;
+
+  /// The way the screen was when the app took it: given back on release.
+  bool _wasUpright = true;
+
+  static const _sideways = [
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ];
 
   @override
-  bool get isLandscape => _landscape;
+  ScreenHold get hold => _hold;
 
   @override
-  set isLandscape(bool value) {
-    _landscape = value;
-    unawaited(
-      SystemChrome.setPreferredOrientations([
-        // Either side; none: back to following the phone.
-        if (value) ...[
-          DeviceOrientation.landscapeLeft,
-          DeviceOrientation.landscapeRight,
-        ],
+  set hold(ScreenHold value) {
+    if (value == _hold) return;
+    if (_hold == ScreenHold.free) _wasUpright = _upright;
+    _hold = value;
+    unawaited(switch (value) {
+      ScreenHold.sideways => SystemChrome.setPreferredOrientations(_sideways),
+      ScreenHold.upright => SystemChrome.setPreferredOrientations([
+        DeviceOrientation.portraitUp,
       ]),
+      ScreenHold.free => _release(),
+    });
+  }
+
+  /// The screen is taller than wide now.
+  static bool get _upright {
+    final views = WidgetsBinding.instance.platformDispatcher.views;
+    if (views.isEmpty) return true;
+    final size = views.first.physicalSize;
+    return size.height >= size.width;
+  }
+
+  /// Back to following the phone. Released straight from sideways, with
+  /// auto-rotate off Android keeps the screen as the app left it: first
+  /// back to how it was, and only once it has turned, free.
+  Future<void> _release() async {
+    final upright = _wasUpright;
+    await SystemChrome.setPreferredOrientations(
+      upright ? const [DeviceOrientation.portraitUp] : _sideways,
     );
+    // The turn takes a moment; a phone that does not turn (it already is
+    // that way) gives up waiting soon.
+    for (var i = 0; i < 20 && _upright != upright; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      // Taken again meanwhile (the next video): that wins.
+      if (_hold != ScreenHold.free) return;
+    }
+    if (_hold != ScreenHold.free) return;
+    await SystemChrome.setPreferredOrientations(const []);
   }
 
   bool _staysOn = false;

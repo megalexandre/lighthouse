@@ -156,7 +156,21 @@ Feature: Playing in the background
     And the phone is held sideways
     And the player is full screen
 
+  Scenario: The video turns upright and back, and the next episode keeps it
+    When I play {'episode-1'}
+    And I tap the {'turn'} button
+    Then the phone is held upright
+    And the player is full screen
+    When it plays to its end
+    Then {'episode-2'} is playing
+    And the phone is held upright
+    When I tap the {'turn'} button
+    Then the phone is held sideways
+    When I use the phone's Back
+    Then the phone turns freely
+
   Scenario: Music leaves the phone as it is held
     When I play {'album-1'}
     Then the phone turns freely
+    And there is no {'turn'} button
     And the window is not full screen

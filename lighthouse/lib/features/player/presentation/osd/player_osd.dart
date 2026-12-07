@@ -47,6 +47,8 @@ class PlayerOsd extends StatelessWidget {
     this.onPanel,
     this.onFloating,
     this.onLock,
+    this.onTurn,
+    this.upright = false,
   });
 
   final PlayerSession session;
@@ -77,6 +79,11 @@ class PlayerOsd extends StatelessWidget {
 
   /// Locks the controls (null: no button).
   final VoidCallback? onLock;
+
+  /// Turns a video between landscape and portrait on a phone (null: no
+  /// button); [upright] says which way it is now.
+  final VoidCallback? onTurn;
+  final bool upright;
 
   @override
   Widget build(BuildContext context) {
@@ -474,8 +481,8 @@ class _Transport extends StatelessWidget {
 }
 
 /// The quality badge, then audio and subtitles (when there is a choice),
-/// the side panel, the settings panel, the floating window and full
-/// screen.
+/// the side panel, the settings panel, the floating window, the turn
+/// (a phone) and full screen.
 class _Extras extends StatelessWidget {
   const _Extras({required this.osd, required this.badges});
 
@@ -541,6 +548,15 @@ class _Extras extends StatelessWidget {
             label: context.l10n.floatingWindow,
             shortcut: 'I',
             onPressed: onFloating,
+          ),
+        if (osd.onTurn case final onTurn?)
+          ControlButton(
+            key: PlayerScreen.turnButton,
+            icon: PlayerGlyph.rotate,
+            label: osd.upright
+                ? context.l10n.turnSideways
+                : context.l10n.turnUpright,
+            onPressed: _keepingUp(onTurn, osd.onInteract),
           ),
         ControlButton(
           key: PlayerScreen.fullscreenButton,

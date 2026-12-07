@@ -735,6 +735,14 @@
   "@fullScreen": {
     "description": "Player and reader button."
   },
+  "turnUpright": "Turn to portrait",
+  "@turnUpright": {
+    "description": "Player button on a phone: the video, held in landscape, turns to portrait."
+  },
+  "turnSideways": "Turn to landscape",
+  "@turnSideways": {
+    "description": "Player button on a phone: the video, held in portrait, turns to landscape."
+  },
   "exitFullScreen": "Exit full screen",
   "@exitFullScreen": {
     "description": "Player and reader button."

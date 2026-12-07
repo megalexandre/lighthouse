@@ -647,9 +647,11 @@ Achados no código, que no Android quebram sem erro visível:
       as do `AndroidCAStore` num PEM no cache, uma vez por execução, e o mpv o recebe em `tls-ca-file`
       (`core/system_certificates.dart`). Só as do sistema, como o `dart:io`. `tls-verify` segue ligado: sem o arquivo,
       o vídeo por HTTPS não toca, mas o token não vaza.
-    - Vídeo no toque: em paisagem e tela cheia até a última tela do player fechar (`AppWindow.isLandscape`,
-      `PlayerFullscreenNotifier.enterVideo`); o próximo episódio continua como o usuário deixou. Música não mexe na
-      orientação. A tela acesa no vídeo já vinha do media_kit_video; no leitor é `AppWindow.staysOn` (wakelock_plus).
+    - Vídeo no toque: em paisagem e tela cheia até a última tela do player fechar (`AppWindow.hold`,
+      `PlayerFullscreenNotifier.enterVideo`); o próximo episódio continua como o usuário deixou. O botão de girar
+      (`PlayerScreen.turnButton`, só no toque) alterna paisagem e retrato durante o vídeo. Ao soltar, volta primeiro à
+      orientação de antes e só depois libera: com a rotação automática desligada, o Android mantinha a tela deitada.
+      Música não mexe na orientação. A tela acesa no vídeo já vinha do media_kit_video; no leitor é `AppWindow.staysOn` (wakelock_plus).
     - DeviceProfile: igual, por enquanto.
   - Conferir no aparelho:
     - um HEVC 1080p com `hwdec-current=mediacodec` (ou `-copy`) no log, com troca de áudio e legenda;

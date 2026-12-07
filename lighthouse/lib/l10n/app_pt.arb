@@ -152,6 +152,8 @@
   "forward10": "Avançar 10 segundos",
   "subtitles": "Legendas",
   "fullScreen": "Tela cheia",
+  "turnUpright": "Girar para retrato",
+  "turnSideways": "Girar para paisagem",
   "exitFullScreen": "Sair da tela cheia",
   "floatingWindow": "Janela flutuante",
   "backToWindow": "Voltar à janela",

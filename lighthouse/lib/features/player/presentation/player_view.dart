@@ -11,6 +11,7 @@ import '../../../core/floating_window.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/ticks.dart';
 import '../../../core/touch.dart';
+import '../../../core/window.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
 import '../../../widgets/loading_ring.dart';
@@ -210,6 +211,14 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   void _toggleFullscreen() => _floating
       ? unawaited(ref.read(playerFloatingProvider.notifier).expand())
       : ref.read(playerFullscreenProvider.notifier).toggle();
+
+  /// How the video holds the phone's screen (free: no turning).
+  ScreenHold get _held => ref.read(playerFullscreenProvider.notifier).hold;
+
+  void _turn() {
+    ref.read(playerFullscreenProvider.notifier).turn();
+    setState(() {});
+  }
 
   /// The picture's width to its height, as the server describes the
   /// stream (16:9 when it does not say).
@@ -675,6 +684,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               ? () => unawaited(_toggleFloating())
               : null,
           onLock: _lock,
+          onTurn: _held == ScreenHold.free ? null : _turn,
+          upright: _held == ScreenHold.upright,
         ),
       ),
     ),

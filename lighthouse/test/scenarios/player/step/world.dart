@@ -57,6 +57,7 @@ const buttons = <String, Key>{
   'middle +10 s': PlayerScreen.centerSeekForwardButton,
   'mute': PlayerScreen.muteButton,
   'full screen': PlayerScreen.fullscreenButton,
+  'turn': PlayerScreen.turnButton,
   'next': PlayerScreen.nextButton,
   'previous': PlayerScreen.previousButton,
   '+10 s': PlayerScreen.seekForwardButton,
