@@ -18,6 +18,17 @@ AppImage and zips) only on pull requests, `main` and tags. Integration
 tests run all in one app per mode (`tool/all_in_one.sh`): one build
 instead of one per file.
 
+Locally, after code generation, format and analysis, `check.sh` runs the
+unit tests, the server tests and the integration tests side by side
+(they share only the test server, where every test makes its own user),
+each into `build/check/<group>.log`: a failed group's log is printed at
+the end. The Linux and web integration runs go one after the other: both
+build into `build/flutter_assets`, and side by side the web one served
+the Linux build's shader. The plugin's end-to-end test runs last, alone
+(it restarts the server). `LIGHTHOUSE_CHECK_SERIAL=1 tool/check.sh` runs
+them one by one, output as it comes, for a failure that only shows side
+by side.
+
 ## The test server
 
 `jellyfin-test` (http://jellyfin-test:8096, in `$JELLYFIN_TEST_URL`) is a

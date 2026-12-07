@@ -976,7 +976,11 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     tags, não em todo push de branch. Os testes de integração rodam num app só por modo (`tool/all_in_one.sh`):
     um build AOT e um dart2js em vez de um por arquivo. O dart2js de release é feito uma vez: a base href só
     muda o `index.html` (`build_web.sh --no-build`, `build_plugin.sh --no-web-build`). Chrome, NuGet e
-    linuxdeploy ficam em cache no CI.
+    linuxdeploy ficam em cache no CI. No `check.sh` local, depois de geração, formato e análise, unitários,
+    testes de servidor e integração rodam lado a lado (só dividem o servidor de teste, e cada teste cria seu
+    usuário), cada um no seu log em `build/check/`. As integrações Linux e web vão uma depois da outra: as duas
+    montam em `build/flutter_assets`, e juntas a web servia o shader do build Linux (formato do Impeller); o plugin vem por último, sozinho, porque reinicia o
+    servidor. `LIGHTHOUSE_CHECK_SERIAL=1` volta a rodar um por vez.
   - Hospedagem (README, "Web"): qualquer servidor de arquivos estáticos, na raiz ou sob a base href (por
     exemplo, ao lado do Jellyfin atrás de um proxy reverso). Página em HTTPS só alcança um Jellyfin em HTTPS
     (conteúdo misto), e o microfone só funciona em HTTPS ou localhost: em `http://` num IP da rede, só a
