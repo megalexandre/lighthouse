@@ -590,23 +590,29 @@ class _LanguageChoice extends StatelessWidget {
   Widget build(BuildContext context) => _SettingTile(
     title: label,
     help: help,
-    control: ({required below}) => DropdownMenu<String>(
-      // Rebuilt when the value or the list changes, so the field shows it.
-      key: ValueKey((value, options.length)),
+    // Its width set from outside and expandedInsets, not `width`: with
+    // `width`, DropdownMenu still builds and lays out a hidden copy of every
+    // entry (hundreds of languages) on each frame, to measure the widest.
+    control: ({required below}) => SizedBox(
       width: width,
-      initialSelection: options.any((o) => o.$1 == value)
-          ? value
-          : options.first.$1,
-      enableFilter: true,
-      requestFocusOnTap: true,
-      menuHeight: 320,
-      onSelected: (v) {
-        if (v != null && v != value) unawaited(onChanged(v));
-      },
-      dropdownMenuEntries: [
-        for (final (code, name) in options)
-          DropdownMenuEntry<String>(value: code, label: name),
-      ],
+      child: DropdownMenu<String>(
+        // Rebuilt when the value or the list changes, so the field shows it.
+        key: ValueKey((value, options.length)),
+        expandedInsets: EdgeInsets.zero,
+        initialSelection: options.any((o) => o.$1 == value)
+            ? value
+            : options.first.$1,
+        enableFilter: true,
+        requestFocusOnTap: true,
+        menuHeight: 320,
+        onSelected: (v) {
+          if (v != null && v != value) unawaited(onChanged(v));
+        },
+        dropdownMenuEntries: [
+          for (final (code, name) in options)
+            DropdownMenuEntry<String>(value: code, label: name),
+        ],
+      ),
     ),
   );
 }

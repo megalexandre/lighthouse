@@ -25,7 +25,6 @@ Future<void> iTypeInTheLanguageAndPick(
   await tester.pumpAndSettle();
   await tester.enterText(input, filter);
   await tester.pumpAndSettle();
-  // Hidden copies of every entry exist too: the menu measures them.
   final shown = find.byType(MenuItemButton).hitTestable().evaluate().length;
   expect(shown, lessThan(5), reason: 'the menu did not filter');
   await tester.tap(find.widgetWithText(MenuItemButton, option).hitTestable());
