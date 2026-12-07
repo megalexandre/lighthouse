@@ -4,8 +4,10 @@ Feature: The player's side panel
   wheel through every season, the one playing in the slot in the middle.
   Anything that moves the wheel rolls it by whole episodes, so one is
   always in the slot; a tap rolls an episode there, and a tap on the one
-  in the slot plays it (where it was left off is saved first, as with Next); on a movie with chapters, its chapters, the
-  one playing marked, and a tap goes there. It opens from its button, the
+  in the slot plays it (where it was left off is saved first, as with
+  Next). On a movie with chapters, its chapters on the same wheel: a tap
+  on the one in the slot goes there, and the wheel stays where it was put
+  while the movie plays on (only the "Playing" mark follows it). It opens from its button, the
   tab on the right edge (while the controls show) or C, over the picture, and closes with its X, a click beside it, Esc or
   the phone's Back, before they leave the player.
 
@@ -94,15 +96,37 @@ Feature: The player's side panel
     And I see {'Season 12'}
     And I see {'Episode 1 of 1'}
 
-  Scenario: A movie's panel lists its chapters and goes to one
+  Scenario: A movie's chapters are a wheel, and a tap on the slot's goes there
     Given {'movie-1'} has a chapter {'Storm'} from minute {5}
     When I play {'movie-1'}
     And I tap the {'chapters'} button
     Then the panel lists {'Opening, Storm'}
+    And {'Opening'} is in the panel's slot
     And the panel marks {'Opening'} as playing
+    And I see {'Chapter 1 of 2'}
+    When I pick {'Storm'} in the panel
+    Then {'Storm'} is in the panel's slot
+    And it is at {0} seconds
     When I pick {'Storm'} in the panel
     Then it is at {300} seconds
     And the panel marks {'Storm'} as playing
+
+  Scenario: The chapters' wheel stays put while the movie plays on
+    Given {'movie-1'} has a chapter {'Storm'} from minute {5}
+    When I play {'movie-1'}
+    And I tap the {'chapters'} button
+    And {300} seconds have played
+    Then {'Opening'} is in the panel's slot
+    And the panel marks {'Storm'} as playing
+
+  Scenario: The keys roll the chapters and Enter goes to the slot's
+    Given {'movie-1'} has a chapter {'Storm'} from minute {5}
+    When I play {'movie-1'}
+    And I tap the {'chapters'} button
+    And I press {'Down'}
+    Then {'Storm'} is in the panel's slot
+    When I press {'Enter'}
+    Then it is at {300} seconds
 
   Scenario: A movie without chapters has no panel
     When I play {'movie-1'}

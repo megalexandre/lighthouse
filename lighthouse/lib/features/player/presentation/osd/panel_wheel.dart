@@ -6,71 +6,91 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../api/models/base_item_dto.dart';
 import '../../../../core/theme/app_tokens.dart';
-import '../../../../core/ticks.dart';
 import '../../../../core/touch.dart';
 import '../../../../l10n/l10n.dart';
-import '../../../library/presentation/item_card.dart';
 import '../player_screen.dart';
 import 'control_button.dart';
 
-/// The series' episodes as a wheel, a roulette: one episode at a time in the
-/// slot in the middle, highlighted (larger, a play button); the others above
-/// and below, smaller, fainter and tilted away. It runs through every season,
-/// in order. Whatever moves it (the mouse wheel, a drag, the arrows, a tap on
-/// another episode) rolls it by whole episodes: it always comes to rest with
-/// one in the slot.
+/// Builds row [index] of a [PanelWheel]: [near] is 1 in the slot and 0
+/// from one step away; [compact] in a short panel.
+typedef PanelWheelRowBuilder = Widget Function(
+  BuildContext context,
+  int index, {
+  required double near,
+  required bool compact,
+  required VoidCallback onTap,
+});
+
+/// The side panel's rows (a series' episodes, a movie's chapters) as a
+/// wheel, a roulette: one row at a time in the slot in the middle,
+/// highlighted (larger, a play button); the others above and below,
+/// smaller, fainter and tilted away. Whatever moves it (the mouse wheel, a
+/// drag, the arrows, a tap on another row) rolls it by whole rows: it
+/// always comes to rest with one in the slot. Only those move it: what
+/// plays going on does not.
 ///
-/// The episode in the slot plays on a tap or Enter (the one already playing
-/// just closes the panel).
-class EpisodeWheel extends StatefulWidget {
-  const EpisodeWheel({
+/// The row in the slot is picked ([onPick]) on a tap or Enter.
+class PanelWheel extends StatefulWidget {
+  const PanelWheel({
     super.key,
-    required this.episodes,
-    required this.playing,
-    required this.onPlay,
-    required this.onClose,
+    required this.count,
+    required this.initial,
+    required this.header,
+    required this.row,
+    required this.onPick,
+    required this.previousLabel,
+    required this.nextLabel,
   });
 
-  /// In the series' order.
-  final List<BaseItemDto> episodes;
-  final BaseItemDto playing;
-  final void Function(BaseItemDto episode) onPlay;
-  final VoidCallback onClose;
+  final int count;
+
+  /// The row in the slot when it opens.
+  final int initial;
+
+  /// Above the wheel: what tells of the row in the slot ([at]); [go] rolls
+  /// the wheel to another.
+  final Widget Function(BuildContext context, int at, void Function(int) go)
+  header;
+
+  final PanelWheelRowBuilder row;
+
+  /// A tap or Enter on the row in the slot.
+  final void Function(int index) onPick;
+
+  /// The mouse's buttons, rolling it by one.
+  final String previousLabel;
+  final String nextLabel;
 
   /// How long one roll takes, whatever its length.
   static const roll = Duration(milliseconds: 380);
 
   @override
-  State<EpisodeWheel> createState() => _EpisodeWheelState();
+  State<PanelWheel> createState() => _PanelWheelState();
 }
 
-class _EpisodeWheelState extends State<EpisodeWheel>
+class _PanelWheelState extends State<PanelWheel>
     with SingleTickerProviderStateMixin {
   /// How far each step leans away from the viewer, in radians (about 14°).
   static const _tilt = 0.24;
 
-  /// Episodes drawn on each side of the slot; further ones are not built.
+  /// Rows drawn on each side of the slot; further ones are not built.
   static const _reach = 4;
 
-  /// The episode the wheel is going to, or at: the one in the slot.
-  late int _target = math.max(
-    0,
-    widget.episodes.indexWhere((e) => e.id == widget.playing.id),
-  );
+  /// The row the wheel is going to, or at: the one in the slot.
+  late int _target = widget.initial.clamp(0, math.max(0, _last));
 
-  /// Where the wheel is, in episodes: whole at rest, between two while it
+  /// Where the wheel is, in rows: whole at rest, between two while it
   /// rolls or follows a finger.
   late final _wheel = AnimationController.unbounded(
     vsync: this,
     value: _target.toDouble(),
   );
 
-  final _focus = FocusNode(debugLabel: 'episode wheel');
+  final _focus = FocusNode(debugLabel: 'panel wheel');
   bool _focused = false;
 
-  /// Where a drag started, in episodes.
+  /// Where a drag started, in rows.
   double? _dragFrom;
 
   @override
@@ -80,9 +100,9 @@ class _EpisodeWheelState extends State<EpisodeWheel>
     super.dispose();
   }
 
-  int get _last => widget.episodes.length - 1;
+  int get _last => widget.count - 1;
 
-  /// Rolls to episode [to] (kept within the list).
+  /// Rolls to row [to] (kept within the list).
   void _go(int to) {
     final target = to.clamp(0, _last);
     setState(() => _target = target);
@@ -92,20 +112,15 @@ class _EpisodeWheelState extends State<EpisodeWheel>
       unawaited(
         _wheel.animateTo(
           target.toDouble(),
-          duration: EpisodeWheel.roll,
+          duration: PanelWheel.roll,
           curve: Curves.easeOutCubic,
         ),
       );
     }
   }
 
-  /// A tap on episode [i], or Enter on the slot's.
-  void _pick(int i) {
-    if (i != _target) return _go(i);
-    final episode = widget.episodes[i];
-    if (episode.id == widget.playing.id) return widget.onClose();
-    widget.onPlay(episode);
-  }
+  /// A tap on row [i], or Enter on the slot's.
+  void _pick(int i) => i == _target ? widget.onPick(i) : _go(i);
 
   /// One step a turn of the mouse wheel, whatever its size: a fast spin
   /// rolls many, and it never stops between two. Claimed, so it does not
@@ -127,7 +142,7 @@ class _EpisodeWheelState extends State<EpisodeWheel>
     _wheel.value = (_wheel.value - d.delta.dy / pitch).clamp(-0.4, _last + 0.4);
   }
 
-  /// Lands on a whole episode: where the finger left it, carried a little
+  /// Lands on a whole row: where the finger left it, carried a little
   /// further by a flick; a real drag moves at least one.
   void _dragEnd(DragEndDetails d, double pitch) {
     final from = _dragFrom ?? _wheel.value;
@@ -167,45 +182,10 @@ class _EpisodeWheelState extends State<EpisodeWheel>
     return KeyEventResult.ignored;
   }
 
-  /// The first episode of the season before or after the slot's.
-  int? _seasonStart(int direction) {
-    final season = _seasonOf(widget.episodes[_target]);
-    if (direction < 0) {
-      // Back to where the slot's season starts, then one more season.
-      var i = _target;
-      while (i > 0 && _seasonOf(widget.episodes[i - 1]) == season) {
-        i--;
-      }
-      if (i == 0) return null;
-      final before = _seasonOf(widget.episodes[i - 1]);
-      while (i > 0 && _seasonOf(widget.episodes[i - 1]) == before) {
-        i--;
-      }
-      return i;
-    }
-    for (var i = _target + 1; i <= _last; i++) {
-      if (_seasonOf(widget.episodes[i]) != season) return i;
-    }
-    return null;
-  }
-
-  /// Seasons by id; episodes without one by their number.
-  static String _seasonOf(BaseItemDto e) =>
-      e.seasonId ?? 'number:${e.parentIndexNumber}';
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final theme = Theme.of(context);
-    final l10n = context.l10n;
-    if (widget.episodes.isEmpty) return const SizedBox.shrink();
-    final current = widget.episodes[_target];
-    final season = [
-      for (final e in widget.episodes)
-        if (_seasonOf(e) == _seasonOf(current)) e,
-    ];
-    final previous = _seasonStart(-1);
-    final next = _seasonStart(1);
+    if (widget.count == 0) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -216,44 +196,7 @@ class _EpisodeWheelState extends State<EpisodeWheel>
             tokens.space(1),
             tokens.space(1),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      seasonName(context, current),
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: tokens.osdInk,
-                      ),
-                    ),
-                    Text(
-                      l10n.episodeOfTotal(
-                        season.indexOf(current) + 1,
-                        season.length,
-                      ),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: tokens.osdInkMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              ControlButton.material(
-                key: PlayerScreen.panelPreviousSeason,
-                material: Icons.chevron_left,
-                label: l10n.previousSeason,
-                onPressed: previous == null ? null : () => _go(previous),
-              ),
-              ControlButton.material(
-                key: PlayerScreen.panelNextSeason,
-                material: Icons.chevron_right,
-                label: l10n.nextSeason,
-                onPressed: next == null ? null : () => _go(next),
-              ),
-            ],
-          ),
+          child: widget.header(context, _target, _go),
         ),
         Expanded(child: _wheelArea(context)),
         // A finger drags the wheel; a mouse also has these.
@@ -264,17 +207,17 @@ class _EpisodeWheelState extends State<EpisodeWheel>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 ControlButton.material(
-                  key: PlayerScreen.panelPreviousEpisode,
+                  key: PlayerScreen.panelPrevious,
                   material: Icons.keyboard_arrow_up,
-                  label: l10n.panelPreviousEpisode,
+                  label: widget.previousLabel,
                   shortcut: '↑',
                   onPressed: _target > 0 ? () => _go(_target - 1) : null,
                 ),
                 SizedBox(width: tokens.space(4)),
                 ControlButton.material(
-                  key: PlayerScreen.panelNextEpisode,
+                  key: PlayerScreen.panelNext,
                   material: Icons.keyboard_arrow_down,
-                  label: l10n.panelNextEpisode,
+                  label: widget.nextLabel,
                   shortcut: '↓',
                   onPressed: _target < _last ? () => _go(_target + 1) : null,
                 ),
@@ -370,8 +313,8 @@ class _EpisodeWheelState extends State<EpisodeWheel>
     );
   }
 
-  /// Episode [i], [offset] episodes from the slot: further ones smaller,
-  /// fainter and leaning away, as on a drum.
+  /// Row [i], [offset] rows from the slot: further ones smaller, fainter
+  /// and leaning away, as on a drum.
   Widget _placed(
     BuildContext context,
     int i, {
@@ -404,9 +347,9 @@ class _EpisodeWheelState extends State<EpisodeWheel>
             ..setEntry(3, 2, 0.0012)
             ..rotateX(-offset * _tilt)
             ..scaleByDouble(scale, scale, 1, 1),
-          child: _WheelRow(
-            episode: widget.episodes[i],
-            playing: widget.episodes[i].id == widget.playing.id,
+          child: widget.row(
+            context,
+            i,
             near: near,
             compact: compact,
             onTap: () => _pick(i),
@@ -417,27 +360,28 @@ class _EpisodeWheelState extends State<EpisodeWheel>
   }
 }
 
-/// "Season 2", or the season's own name.
-String seasonName(BuildContext context, BaseItemDto episode) =>
-    episode.seasonName ??
-    switch (episode.parentIndexNumber) {
-      final int n => context.l10n.seasonNumber(n),
-      null => context.l10n.seasons,
-    };
-
-/// One episode on the wheel: its picture (progress, watched, the one
-/// playing), number and name, length; in the slot ([near] 1), a larger
-/// picture and a play button.
-class _WheelRow extends StatelessWidget {
-  const _WheelRow({
-    required this.episode,
+/// One row on a [PanelWheel]: a picture (the one playing marked over it),
+/// a title, a detail ("Playing" on the one playing); in the slot ([near]
+/// 1), a larger picture and a play button.
+class PanelWheelRow extends StatelessWidget {
+  const PanelWheelRow({
+    super.key,
+    required this.itemKey,
+    required this.picture,
+    required this.title,
+    required this.detail,
     required this.playing,
     required this.near,
     required this.compact,
     required this.onTap,
   });
 
-  final BaseItemDto episode;
+  final Key itemKey;
+  final Widget picture;
+  final String title;
+
+  /// Under the title, unless it is the one playing.
+  final String? detail;
   final bool playing;
 
   /// 1 in the slot, 0 from one step away.
@@ -449,26 +393,14 @@ class _WheelRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final theme = Theme.of(context);
-    final l10n = context.l10n;
-    final progress = (episode.userData?.playedPercentage ?? 0) / 100;
-    final watched = episode.userData?.played ?? false;
-    final number = episode.indexNumber;
     final thumbWidth = compact
         ? lerpDouble(84, 96, near)!
         : lerpDouble(112, 128, near)!;
-    final detail = playing
-        ? l10n.playingNow
-        : switch (episode.runTimeTicks) {
-            final int ticks when ticks > 0 => formatRuntime(
-              ticksToDuration(ticks),
-              l10n,
-            ),
-            _ => null,
-          };
+    final detail = playing ? context.l10n.playingNow : this.detail;
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        key: PlayerScreen.panelEpisode(episode.id),
+        key: itemKey,
         // The wheel holds the focus and the keys.
         canRequestFocus: false,
         borderRadius: BorderRadius.circular(tokens.radiusMd),
@@ -485,7 +417,7 @@ class _WheelRow extends StatelessWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      ItemImage(item: episode, width: 128),
+                      picture,
                       if (playing)
                         ColoredBox(
                           color: Colors.black.withValues(alpha: 0.45),
@@ -493,29 +425,6 @@ class _WheelRow extends StatelessWidget {
                             Icons.equalizer,
                             color: tokens.osdInk,
                             size: 24,
-                          ),
-                        ),
-                      if (progress > 0 && !playing)
-                        Align(
-                          alignment: Alignment.bottomCenter,
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 3,
-                            color: tokens.osdAccent,
-                            backgroundColor: tokens.osdTrack,
-                          ),
-                        ),
-                      if (watched)
-                        Align(
-                          alignment: Alignment.topRight,
-                          child: Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: Icon(
-                              Icons.check_circle,
-                              key: PlayerScreen.panelWatched(episode.id),
-                              size: 18,
-                              color: tokens.osdAccent,
-                            ),
                           ),
                         ),
                     ],
@@ -529,9 +438,7 @@ class _WheelRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      number == null
-                          ? episode.name
-                          : '$number. ${episode.name}',
+                      title,
                       maxLines: compact ? 1 : 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(

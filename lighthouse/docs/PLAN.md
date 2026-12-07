@@ -716,15 +716,20 @@ Achados no código, que no Android quebram sem erro visível:
     linhas menores. A lista vem do mesmo `seriesEpisodesProvider` do Próximo/Anterior: um pedido só.
   - O protótipo também tem o celular em pé (vídeo em cima, roleta sempre embaixo). Fica para depois: hoje o vídeo
     no celular sempre roda deitado e em tela cheia, e isso pede um modo em pé do player.
-  - Num filme com dois capítulos ou mais, os capítulos: nome (ou "Capítulo N") e início, o atual acompanha a
-    posição, um toque pula para ele. A miniatura é o quadro do trickplay no início do capítulo
-    (`TrickplayThumbnails.still`, uma imagem própria: a barra de tempo guarda só três tiles). Sem trickplay, um
-    ícone. As imagens de capítulo do próprio Jellyfin (extraídas pelo servidor, se configurado) ficam para depois.
+  - Num filme com dois capítulos ou mais, os capítulos na mesma roleta (`osd/panel_wheel.dart` é a roleta; a de
+    episódios e a de capítulos, `osd/chapter_wheel.dart`, só dizem o que vai nela): nome (ou "Capítulo N") e
+    início, em cima "Capítulo N de M". Abre com o capítulo atual na faixa e depois fica parada onde foi deixada: a
+    marca "Reproduzindo" acompanha a posição, a roleta não (girar sozinha tiraria do lugar o que a pessoa estava
+    olhando). Tocar num vizinho o traz à faixa; tocar no da faixa (ou Enter) pula para ele, e no que toca volta ao
+    começo dele; o painel fica aberto. A miniatura é o quadro do trickplay no início do capítulo
+    (`TrickplayThumbnails.still`, uma imagem própria: a barra de tempo guarda só três tiles), carregadas da faixa
+    para fora. Sem trickplay, um ícone. As imagens de capítulo do próprio Jellyfin (extraídas pelo servidor, se
+    configurado) ficam para depois.
   - Sem painel: filme com menos de dois capítulos, e música (as faixas do álbum ficam para depois).
   - Abre pelo botão da barra (Episódios ou Capítulos) ou C; fica à direita, por cima do vídeo, com cerca de 42% da
     largura entre 300 e 400 px. Fecha no X, num clique fora, com Esc ou o voltar do Android, antes de sair do
     player. Os controles ficam visíveis enquanto ele está aberto, e os gestos de deslizar param (o clique fora
-    cobre o vídeo). No teclado, as setas percorrem a lista (a roleta, nos episódios) e Enter escolhe; ao fechar,
+    cobre o vídeo). No teclado, as setas giram a roleta e Enter escolhe; ao fechar,
     as teclas voltam ao player.
   - Igual no desktop e no Android (no celular, sempre em paisagem); só muda a entrada.
 - **Bloqueio dos controles (código feito; falta conferir no aparelho):** no modelo do app Android do Jellyfin,

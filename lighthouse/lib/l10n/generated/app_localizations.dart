@@ -825,6 +825,24 @@ abstract class AppLocalizations {
   /// **'Next episode'**
   String get panelNextEpisode;
 
+  /// Player side panel: rolls the chapters' wheel up by one.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous chapter'**
+  String get panelPreviousChapter;
+
+  /// Player side panel: rolls the chapters' wheel down by one.
+  ///
+  /// In en, this message translates to:
+  /// **'Next chapter'**
+  String get panelNextChapter;
+
+  /// Player side panel, above the chapters' wheel: where the chapter in the wheel's slot is among the video's chapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter {number} of {total}'**
+  String chapterOfTotal(int number, int total);
+
   /// Player side panel, under the season's name: where the episode in the wheel's slot is in its season.
   ///
   /// In en, this message translates to:

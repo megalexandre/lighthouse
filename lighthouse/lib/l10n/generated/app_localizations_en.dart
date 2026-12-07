@@ -434,6 +434,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get panelNextEpisode => 'Next episode';
 
   @override
+  String get panelPreviousChapter => 'Previous chapter';
+
+  @override
+  String get panelNextChapter => 'Next chapter';
+
+  @override
+  String chapterOfTotal(int number, int total) {
+    return 'Chapter $number of $total';
+  }
+
+  @override
   String episodeOfTotal(int number, int total) {
     return 'Episode $number of $total';
   }

@@ -435,6 +435,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String get panelNextEpisode => 'Próximo episódio';
 
   @override
+  String get panelPreviousChapter => 'Capítulo anterior';
+
+  @override
+  String get panelNextChapter => 'Próximo capítulo';
+
+  @override
+  String chapterOfTotal(int number, int total) {
+    return 'Capítulo $number de $total';
+  }
+
+  @override
   String episodeOfTotal(int number, int total) {
     return 'Episódio $number de $total';
   }

@@ -70,8 +70,9 @@ const buttons = <String, Key>{
   'panel tab': PlayerScreen.sidePanelTab,
   'previous season': PlayerScreen.panelPreviousSeason,
   'next season': PlayerScreen.panelNextSeason,
-  'previous episode in the panel': PlayerScreen.panelPreviousEpisode,
-  'next episode in the panel': PlayerScreen.panelNextEpisode,
+  // The wheel's arrows (on chapters as well).
+  'previous episode in the panel': PlayerScreen.panelPrevious,
+  'next episode in the panel': PlayerScreen.panelNext,
   'resume after break': PlayerScreen.resumeAfterBreak,
   'floating window': PlayerScreen.floatingButton,
   'back to the window': PlayerScreen.floatingExpand,

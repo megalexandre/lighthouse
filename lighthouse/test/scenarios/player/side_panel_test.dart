@@ -27,6 +27,7 @@ import './step/i_press.dart';
 import './step/i_see.dart';
 import './step/has_a_chapter_from_minute.dart';
 import './step/it_is_at_seconds.dart';
+import './step/seconds_have_played.dart';
 import './step/the_side_panel_is_open.dart';
 import './step/the_side_panel_is_closed.dart';
 import './step/the_player_is_still_open.dart';
@@ -259,18 +260,24 @@ void main() {
         );
       }
     });
-    testWidgets('''A movie's panel lists its chapters and goes to one''',
+    testWidgets(
+        '''A movie's chapters are a wheel, and a tap on the slot's goes there''',
         (tester) async {
       var success = true;
       try {
         await beforeEach(
-            '''A movie's panel lists its chapters and goes to one''');
+            '''A movie's chapters are a wheel, and a tap on the slot's goes there''');
         await bddSetUp(tester);
         await hasAChapterFromMinute(tester, 'movie-1', 'Storm', 5);
         await iPlay(tester, 'movie-1');
         await iTapTheButton(tester, 'chapters');
         await thePanelLists(tester, 'Opening, Storm');
+        await isInThePanelsSlot(tester, 'Opening');
         await thePanelMarksAsPlaying(tester, 'Opening');
+        await iSee(tester, 'Chapter 1 of 2');
+        await iPickInThePanel(tester, 'Storm');
+        await isInThePanelsSlot(tester, 'Storm');
+        await itIsAtSeconds(tester, 0);
         await iPickInThePanel(tester, 'Storm');
         await itIsAtSeconds(tester, 300);
         await thePanelMarksAsPlaying(tester, 'Storm');
@@ -279,7 +286,54 @@ void main() {
         rethrow;
       } finally {
         await afterEach(
-          '''A movie's panel lists its chapters and goes to one''',
+          '''A movie's chapters are a wheel, and a tap on the slot's goes there''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The chapters' wheel stays put while the movie plays on''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The chapters' wheel stays put while the movie plays on''');
+        await bddSetUp(tester);
+        await hasAChapterFromMinute(tester, 'movie-1', 'Storm', 5);
+        await iPlay(tester, 'movie-1');
+        await iTapTheButton(tester, 'chapters');
+        await secondsHavePlayed(tester, 300);
+        await isInThePanelsSlot(tester, 'Opening');
+        await thePanelMarksAsPlaying(tester, 'Storm');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The chapters' wheel stays put while the movie plays on''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The keys roll the chapters and Enter goes to the slot's''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The keys roll the chapters and Enter goes to the slot's''');
+        await bddSetUp(tester);
+        await hasAChapterFromMinute(tester, 'movie-1', 'Storm', 5);
+        await iPlay(tester, 'movie-1');
+        await iTapTheButton(tester, 'chapters');
+        await iPress(tester, 'Down');
+        await isInThePanelsSlot(tester, 'Storm');
+        await iPress(tester, 'Enter');
+        await itIsAtSeconds(tester, 300);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The keys roll the chapters and Enter goes to the slot's''',
           success,
         );
       }
