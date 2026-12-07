@@ -1,7 +1,7 @@
 # Releasing
 
 The AppImage, the Android APK, the web build and the Jellyfin plugin, and
-how a tag publishes a GitHub Release.
+how a GitHub Release is published.
 
 ## Linux (AppImage)
 
@@ -28,7 +28,7 @@ tool/build_appimage.sh   # release build → build/Lighthouse-<version>-x86_64.A
   `~/.cache/lighthouse/sources`, once: one already there is only checked
   against its `.dsc`. `tool/appimage_sources.sh fetch <tsv> <out.tar>`
   does the same and puts them all in one tar. CI keeps that folder in its
-  cache: the `appimage` job fills it (on `main` and on tags), the `release`
+  cache: the `appimage` job fills it (on `main` and in releases), the `release`
   job reads it. A library that no Ubuntu package installed stops the build.
 - **Why profile for the integration tests**: a release build cannot be
   driven by a test (it has no VM service). Profile is compiled the same
@@ -43,20 +43,34 @@ After the integration tests, `build/linux/x64/debug/bundle` holds the
 
 ## Publishing a release (GitHub)
 
-A tag `vX.Y.Z` publishes one, through CI (`.github/workflows/flutter.yml`,
-job `release`), once every check has passed:
+Started by hand on a tag, saying what it carries; CI
+(`.github/workflows/flutter.yml`, job `release`) publishes it once every
+check has passed:
 
 1. Set the version in `pubspec.yaml` and `appVersion` in
    `lib/core/config.dart` (a test checks they match); commit, push.
 2. `git tag -a v0.1.0 -m "What changed"` and `git push origin v0.1.0`.
-   The tag's message becomes the plugin's changelog in Jellyfin; a tag
-   that is not the pubspec version stops the release.
+   The tag's message becomes the plugin's changelog in Jellyfin. Pushing
+   the tag runs nothing by itself.
+3. Actions → lighthouse → Run workflow, "Use workflow from" the tag, and
+   tick what the release carries (all three by default):
 
-The Release holds the AppImage and `Lighthouse-<version>-x86_64-sources.tar`
-(the source of the libraries it carries, fetched by the release job), the
-web zip, the Jellyfin plugin, and `manifest.json`, the plugin repository
+   ```sh
+   gh workflow run lighthouse --ref v0.1.0 -f appimage=true -f web=false -f plugin=true
+   ```
+
+   A ref that is not a tag, a tag that is not the pubspec version, or
+   nothing ticked stops the release. What is left out is not built for it
+   (the AppImage) or not published (the web zip and the plugin, still
+   built as checks: the plugin serves the web build).
+
+The Release holds what was ticked: the AppImage and
+`Lighthouse-<version>-x86_64-sources.tar` (the source of the libraries it
+carries, fetched by the release job), the web zip, the Jellyfin plugin.
+It always holds `manifest.json`, the plugin repository
 (`tool/release_manifest.py`: every version so far, newest first, each with
-its zip's MD5). Jellyfin admins
+its zip's MD5); a release without the plugin carries the last one
+unchanged, or the repository URL below would stop answering. Jellyfin admins
 add, once, in Dashboard → Plugins → Repositories:
 
 ```

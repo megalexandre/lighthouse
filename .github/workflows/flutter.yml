@@ -2,29 +2,46 @@
 # into jobs that run at the same time (each a slice of check.sh, each with
 # its own test server). The release checks (an AOT build, a web build
 # compiled as the release one, and the AppImage, web zip and plugin they
-# make) run on pull requests, main and tags, not on every push to a
-# branch; the Linux ones in jobs of their own (linux-profile, appimage). A tag vX.Y.Z (the version in lighthouse/pubspec.yaml) also
-# publishes a GitHub Release, once every check has passed: job "release"
-# below.
+# make) run on pull requests, main and releases, not on every push to a
+# branch; the Linux ones in jobs of their own (linux-profile, appimage).
+#
+# A release is started by hand (Actions > lighthouse > Run workflow, or
+# `gh workflow run`), on a tag vX.Y.Z (the version in
+# lighthouse/pubspec.yaml), saying what it carries: the AppImage, the web
+# zip, the Jellyfin plugin. Once every check has passed, job "release"
+# below publishes it. Pushing the tag alone runs nothing.
 name: lighthouse
 
 on:
   push:
+    # Branches only: a tag runs nothing until a release is started on it.
     branches: ["**"]
-    # Path filters are not applied to tags: a tag always runs.
-    tags: ["v*"]
     paths: ["lighthouse/**", ".github/workflows/flutter.yml", ".github/actions/**"]
   pull_request:
     paths: ["lighthouse/**", ".github/workflows/flutter.yml", ".github/actions/**"]
+  workflow_dispatch:
+    inputs:
+      appimage:
+        description: AppImage (Linux)
+        type: boolean
+        default: true
+      web:
+        description: Web zip
+        type: boolean
+        default: true
+      plugin:
+        description: Jellyfin plugin
+        type: boolean
+        default: true
 
 # A newer push to the same branch makes the older run moot.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:
   JELLYFIN_TEST_URL: http://localhost:8096
-  RELEASE_CHECKS: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
+  RELEASE_CHECKS: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
 
 jobs:
   # Code generation, texts, format, analysis, the plugin's build, unit and
@@ -79,7 +96,7 @@ jobs:
   # Release checks: the Linux integration tests on an AOT (profile) build.
   linux-profile:
     # env.RELEASE_CHECKS, which a job's `if` cannot read: keep the two alike.
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -98,9 +115,10 @@ jobs:
 
   # Release checks: the AppImage (release build, packed, smoke-tested) and
   # the source of the libraries it carries. No test server: no test here.
+  # In a release, only when it carries the AppImage.
   appimage:
     # env.RELEASE_CHECKS, which a job's `if` cannot read: keep the two alike.
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.appimage)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -164,7 +182,9 @@ jobs:
       # base href differs).
       - if: env.RELEASE_CHECKS == 'true'
         run: tool/build_web.sh
-      - if: env.RELEASE_CHECKS == 'true'
+      # The zips are built on every release check run, as a check; a release
+      # takes only the ones it carries.
+      - if: env.RELEASE_CHECKS == 'true' && (github.event_name != 'workflow_dispatch' || inputs.web)
         uses: actions/upload-artifact@v4
         with:
           name: web
@@ -175,7 +195,7 @@ jobs:
           LIGHTHOUSE_REUSE_WEB: ${{ env.RELEASE_CHECKS == 'true' && '1' || '' }}
       - if: env.RELEASE_CHECKS == 'true'
         run: tool/build_plugin.sh --no-web-build
-      - if: env.RELEASE_CHECKS == 'true'
+      - if: env.RELEASE_CHECKS == 'true' && (github.event_name != 'workflow_dispatch' || inputs.plugin)
         uses: actions/upload-artifact@v4
         with:
           name: jellyfin-plugin
@@ -185,29 +205,45 @@ jobs:
         if: failure()
         run: docker logs jellyfin-test | tail -200
 
-  # The Release: the AppImage and the source of the libraries it carries
-  # (mpv and FFmpeg are GPL: their source goes next to them), the web zip,
-  # the Jellyfin plugin, and the plugin repository's manifest.json. Jellyfin admins add
+  # The Release, started by hand (see the top of this file) with what it
+  # carries: the AppImage and the source of the libraries it carries (mpv
+  # and FFmpeg are GPL: their source goes next to them), the web zip, the
+  # Jellyfin plugin. Always the plugin repository's manifest.json: Jellyfin
+  # admins add
   #   https://github.com/<owner>/<repo>/releases/latest/download/manifest.json
-  # (Dashboard > Plugins > Repositories): "latest" follows each new
-  # release, and each manifest keeps the older versions too.
+  # (Dashboard > Plugins > Repositories), and "latest" follows each new
+  # release, so one without the plugin carries the last manifest unchanged.
+  # Each manifest keeps the older versions too.
   release:
     needs: [checks, linux, linux-profile, appimage, web]
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Also when appimage was skipped (a release without it); never when a
+    # check failed or the run was cancelled.
+    if: github.event_name == 'workflow_dispatch' && !cancelled() && !failure()
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.ref_name }}
+      APPIMAGE: ${{ inputs.appimage }}
+      WEB: ${{ inputs.web }}
+      PLUGIN: ${{ inputs.plugin }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: The tag is the app's version
+      - name: A tag, the app's version, and something to publish
         run: |
+          [[ $GITHUB_REF == refs/tags/v* ]] || {
+            echo "Started on $GITHUB_REF: pick the release's tag (vX.Y.Z) in \"Use workflow from\"." >&2
+            exit 1
+          }
           version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' lighthouse/pubspec.yaml)
           [[ $TAG == "v$version" ]] || {
             echo "tag $TAG, but lighthouse/pubspec.yaml says $version" >&2
+            exit 1
+          }
+          [[ $APPIMAGE == true || $WEB == true || $PLUGIN == true ]] || {
+            echo "Nothing to publish: tick the AppImage, the web zip or the plugin." >&2
             exit 1
           }
 
@@ -218,7 +254,6 @@ jobs:
 
       - name: Plugin repository manifest
         run: |
-          zip=$(ls dist/Lighthouse-*-jellyfin-plugin.zip)
           # The last release's manifest, for the versions before this one;
           # none before the first release.
           # A failed download must fail here, not pass for a first release:
@@ -228,6 +263,17 @@ jobs:
             gh release download --repo "$GITHUB_REPOSITORY" --pattern manifest.json --dir prev
             previous=(--previous prev/manifest.json)
           fi
+          if [[ $PLUGIN != true ]]; then
+            # No new plugin: the last manifest as it was, so the repository
+            # URL ("latest") still answers.
+            if ((${#previous[@]})); then
+              cp prev/manifest.json dist/manifest.json
+            else
+              echo "No plugin and no earlier release: no manifest." >&2
+            fi
+            exit 0
+          fi
+          zip=$(ls dist/Lighthouse-*-jellyfin-plugin.zip)
           # An annotated tag's message is the changelog. Fetched again:
           # checkout can leave the tag without its message.
           git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
@@ -236,15 +282,18 @@ jobs:
             --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$(basename "$zip")" \
             --image-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/thumb.png" \
             --changelog "$changelog" "${previous[@]}" --out dist/manifest.json
+          cp lighthouse/plugin/thumb.png dist/
 
-      # Debian source packages, ~500 MB: from the cache the linux job
+      # Debian source packages, ~500 MB: from the cache the appimage job
       # filled, not carried between jobs. Whatever it lacks is downloaded.
-      - uses: actions/cache/restore@v4
+      - if: inputs.appimage
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/lighthouse/sources
           key: appimage-sources-${{ hashFiles('dist/Lighthouse-*-x86_64-libraries.tsv') }}
           restore-keys: appimage-sources-
-      - name: Source of the AppImage's libraries
+      - if: inputs.appimage
+        name: Source of the AppImage's libraries
         run: |
           libraries=$(ls dist/Lighthouse-*-x86_64-libraries.tsv)
           lighthouse/tool/appimage_sources.sh fetch "$libraries" "${libraries%-libraries.tsv}-sources.tar"
@@ -252,9 +301,15 @@ jobs:
       - name: Publish
         run: |
           version=${TAG#v}
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Lighthouse $version" --generate-notes \
-            --notes "\`Lighthouse-$version-x86_64-sources.tar\`: the source of the libraries the AppImage carries (libmpv, FFmpeg...), as Ubuntu built them. Lighthouse's own is the \"Source code\" archive." \
-            dist/Lighthouse-*-x86_64.AppImage dist/Lighthouse-*-x86_64-sources.tar \
+          notes=()
+          if [[ $APPIMAGE == true ]]; then
+            notes=(--notes "\`Lighthouse-$version-x86_64-sources.tar\`: the source of the libraries the AppImage carries (libmpv, FFmpeg...), as Ubuntu built them. Lighthouse's own is the \"Source code\" archive.")
+          fi
+          # What this release carries: the selected builds and the manifest.
+          shopt -s nullglob
+          files=(dist/Lighthouse-*-x86_64.AppImage dist/Lighthouse-*-x86_64-sources.tar \
             dist/Lighthouse-*-web.zip dist/Lighthouse-*-jellyfin-plugin.zip \
-            dist/manifest.json lighthouse/plugin/thumb.png
+            dist/manifest.json dist/thumb.png)
+          printf 'Publishing %s\n' "${files[@]}"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Lighthouse $version" --generate-notes "${notes[@]}" "${files[@]}"

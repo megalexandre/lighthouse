@@ -1030,7 +1030,10 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     painel, desinstalar e atualizar davam 500 (`CanUninstall`). O plugin é `BasePlugin<BasePluginConfiguration>`.
   - Release (job `release` do CI, numa tag `vX.Y.Z` igual à versão do `pubspec.yaml`, depois de todo o `check`):
     um GitHub Release com o AppImage e o fonte das bibliotecas que ele leva, o zip web, o zip do plugin e o
-    `manifest.json` do repositório de plugins.
+    `manifest.json` do repositório de plugins. Disparado à mão (Actions → Run workflow na tag, ou
+    `gh workflow run --ref vX.Y.Z`), com caixas para o AppImage, o zip web e o plugin: o push da tag sozinho não
+    roda nada. Sem o plugin, o release leva o `manifest.json` anterior igual, porque o link "latest" aponta
+    para ele.
     `tool/release_manifest.py` lê os campos do plugin do `meta.json` dentro do zip, calcula o MD5 e mantém as
     versões do manifesto do release anterior (refazer um release troca a própria entrada). O link que o
     administrador adiciona é `…/releases/latest/download/manifest.json`, que segue o último release. A mensagem
