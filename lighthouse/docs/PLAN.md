@@ -878,7 +878,7 @@ Achados no código, que no Android quebram sem erro visível:
   - O `tool/check.sh` continua só Linux: o build Android vai para a CI e para um `tool/check_android.sh`.
   - Release: APKs e AppImage na mesma tag.
 
-**TV — Android TV (TV1a a TV1c feitas; TV1d a TV4 planejadas)**
+**TV — Android TV (TV1a a TV1d feitas; TV2 a TV4 planejadas)**
 O mesmo app Android, numa TV e com controle remoto. Como na A, primeiro o que roda e se testa no Linux (TV1), depois
 a infraestrutura (TV2). O login sem digitar (TV3) vale para todas as plataformas e não depende das outras etapas.
 Por último, o que só uma TV de verdade confere (TV4).
@@ -983,16 +983,35 @@ Decisões:
     - Testes: o `tv_layout_test` percorre os controles do player (todos alcançados) e confere a tela de pausa na TV;
       `holdOnTheRemote` repete a tecla como o Android. Cenários em `test/scenarios/player/tv.feature`.
     - Fica para a TV2: tela cheia sempre, sem o botão, e a janela flutuante só onde há PiP.
-  - **TV1d, leitor, campos de texto e Configurações (planejada):**
-    - Leitor: ← → viram a página (já viram), o centro mostra as barras e as setas andam nelas, o voltar sai. Sumário
-      e busca pelas setas.
-    - Gravar uma nota de voz só aparece onde há microfone (`FEATURE_MICROPHONE` pelo canal; a maioria das TVs não
-      tem); ouvir as notas funciona.
-    - Campos de texto: o centro abre o teclado do sistema; o app não desenha um teclado (conferir na TV2). ↑ ↓
-      saem do campo (`ArrowsLeaveField`, já na busca) no login e em conectar.
-    - Configurações: foco ao abrir e todas as linhas alcançadas pelas setas (entram no percurso do
-      `tv_layout_test`); os idiomas de áudio e legenda são `DropdownMenu` com filtro, um campo de texto que prende
-      as setas.
+  - **TV1d, leitor, campos de texto e Configurações (feita):**
+    - Leitor: na TV ele se comporta como no toque (página inteira, barras escondidas, sem o botão de tela cheia) e,
+      como no player, quem tem o foco decide:
+      - Foco na página (o nó do leitor, fora do percurso das setas): ← → viram a página; centro, ↑ ou ↓ mostram as
+        barras com o foco na régua.
+      - Na régua focada, ← → pulam de capítulo em capítulo (sem capítulos, um décimo do livro; num quadrinho, que
+        não tem capítulos, uma página). Os botões ‹ › e o voltar do topo ficam fora das setas na TV.
+      - Barras escondidas não recebem foco (`ExcludeFocus`); quando somem, o foco volta à página.
+      - Voltar: fecha o sumário, depois os resultados da busca, depois esconde as barras, depois sai.
+      - Sumário, busca e ajustes de exibição devolvem o foco ao botão que os abriu. O sumário abre com o foco no
+        capítulo atual (na capa, no primeiro); escolher um capítulo ou um resultado da busca fecha tudo e esconde
+        as barras. Na busca, o centro num resultado escolhe; com os resultados à vista, o foco fica em "próximo"
+        e o centro anda entre eles.
+    - Destaques: na TV não se cria um destaque (escolher palavras pede toque ou mouse, limite da plataforma). Os
+      feitos em outro aparelho aparecem no texto e nas Notas, e o centro numa nota vai até ela.
+    - Notas de voz: o botão de gravar só aparece onde há microfone (`FEATURE_MICROPHONE` pelo canal
+      `lighthouse/device`, lido uma vez em `main.dart`; fora do Android, sempre). A maioria das TVs não tem. As
+      notas de voz ficam no aparelho que gravou, então a TV não ouve as gravadas no celular.
+    - Campos de texto: ↑ ↓ saem do campo (`ArrowsLeaveField`) em conectar e no login. O centro abre o teclado do
+      sistema; o app não desenha um teclado (conferir na TV2).
+    - Configurações: abrem com o foco na primeira linha, e todas as linhas são alcançadas pelas setas (entram no
+      percurso do `tv_layout_test`).
+    - `DropdownMenu` prende as setas mesmo fechado (a ação dele sempre consome a tecla). Com o controle, os idiomas
+      de Configurações e a fonte do leitor viram um `PickerButton` (`lib/widgets/picker_button.dart`): um botão que
+      abre uma lista num diálogo, com o foco na opção atual. Mouse e toque continuam com o `DropdownMenu` e o
+      filtro.
+    - Testes: o `tv_layout_test` percorre Configurações, conectar, login, as barras do leitor e os ajustes de
+      exibição; cenários em `test/scenarios/reader/tv.feature` e, para o celular sem microfone, em
+      `highlights.feature`.
 - **TV2, o app no emulador de TV:**
   - Manifest: a categoria `LEANBACK_LAUNCHER`, `android:banner` (320×180, feito pelo `tool/gen_icons.py`) e
     `uses-feature` com `required="false"` para `android.software.leanback`, `android.hardware.touchscreen` e

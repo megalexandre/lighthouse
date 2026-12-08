@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/input_kind.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/l10n.dart';
+import '../../../widgets/focus_ring.dart';
 import '../application/chapters.dart';
 import '../application/reader_controller.dart';
 import '../data/bookmark.dart';
@@ -40,6 +42,7 @@ class ReaderChrome extends StatelessWidget {
     this.matches = const [],
     this.thumbnail,
     this.onBusy,
+    this.rulerFocus,
   });
 
   final ReaderSession session;
@@ -60,10 +63,15 @@ class ReaderChrome extends StatelessWidget {
   /// Null for a book without words to search (a comic).
   final VoidCallback? onSearch;
   final bool fullScreen;
-  final VoidCallback onFullScreen;
+
+  /// Null: no button (a TV, always full screen).
+  final VoidCallback? onFullScreen;
 
   /// Shows the keys of the controls; null on touch (no keys to show).
   final VoidCallback? onShortcuts;
+
+  /// The chapter ruler's, for the reader to give it the focus.
+  final FocusNode? rulerFocus;
 
   /// Whether each control shows its key under it (`?` held).
   final bool hints;
@@ -167,6 +175,7 @@ class ReaderChrome extends StatelessWidget {
                         thumbnail: thumbnail,
                         onBusy: onBusy,
                         hints: hints,
+                        focusNode: rulerFocus,
                       ),
                     ),
                   ),
@@ -316,12 +325,16 @@ class _TitleIsland extends StatelessWidget {
         _Hinted(
           shown: hints,
           keys: context.l10n.keyEsc,
-          child: IconButton(
-            key: ReaderScreen.backButton,
-            color: tokens.osdInk,
-            tooltip: context.l10n.back,
-            icon: const Icon(Icons.arrow_back),
-            onPressed: onBack,
+          // A remote's own Back stands for it: the arrows pass it by.
+          child: ExcludeFocus(
+            excluding: inputKind(context) == InputKind.remote,
+            child: IconButton(
+              key: ReaderScreen.backButton,
+              color: tokens.osdInk,
+              tooltip: context.l10n.back,
+              icon: const Icon(Icons.arrow_back),
+              onPressed: onBack,
+            ),
           ),
         ),
         Flexible(
@@ -374,7 +387,7 @@ class _Tools extends StatelessWidget {
   final VoidCallback onBookmark;
   final VoidCallback onDisplay;
   final bool fullScreen;
-  final VoidCallback onFullScreen;
+  final VoidCallback? onFullScreen;
   final VoidCallback? onShortcuts;
   final bool hints;
 
@@ -440,13 +453,14 @@ class _Tools extends StatelessWidget {
           icon: Icons.text_format,
           onPressed: onDisplay,
         ),
-        button(
-          key: ReaderScreen.fullScreenButton,
-          keys: 'F',
-          tooltip: fullScreen ? l10n.exitFullScreen : l10n.fullScreen,
-          icon: fullScreen ? Icons.fullscreen_exit : Icons.fullscreen,
-          onPressed: onFullScreen,
-        ),
+        if (onFullScreen case final onFullScreen?)
+          button(
+            key: ReaderScreen.fullScreenButton,
+            keys: 'F',
+            tooltip: fullScreen ? l10n.exitFullScreen : l10n.fullScreen,
+            icon: fullScreen ? Icons.fullscreen_exit : Icons.fullscreen,
+            onPressed: onFullScreen,
+          ),
         if (onShortcuts case final onShortcuts?) ...[
           Container(
             width: 1,
@@ -485,6 +499,7 @@ class _RulerIsland extends StatelessWidget {
     required this.thumbnail,
     required this.onBusy,
     required this.hints,
+    this.focusNode,
   });
 
   final ReaderSession session;
@@ -499,6 +514,7 @@ class _RulerIsland extends StatelessWidget {
   final PageThumbnail? thumbnail;
   final ValueChanged<bool>? onBusy;
   final bool hints;
+  final FocusNode? focusNode;
 
   /// The chapter's title, and what is left of it: minutes for a book of
   /// text, pages for one of pictures; nothing for a book of pictures
@@ -530,6 +546,9 @@ class _RulerIsland extends StatelessWidget {
     final count = session.pageCount;
     final small = Theme.of(context).textTheme.bodySmall;
     final muted = small?.copyWith(color: tokens.osdInkMuted);
+    // A remote turns pages on the page itself, and the ruler takes its
+    // arrows: these are a mouse's and a finger's.
+    final pageButtons = inputKind(context) != InputKind.remote;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -539,12 +558,15 @@ class _RulerIsland extends StatelessWidget {
               shown: hints,
               above: true,
               keys: '←',
-              child: IconButton(
-                key: ReaderScreen.previousButton,
-                color: tokens.osdInk,
-                tooltip: l10n.previousPage,
-                icon: const Icon(Icons.chevron_left),
-                onPressed: session.page > 0 ? onPrevious : null,
+              child: ExcludeFocus(
+                excluding: !pageButtons,
+                child: IconButton(
+                  key: ReaderScreen.previousButton,
+                  color: tokens.osdInk,
+                  tooltip: l10n.previousPage,
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: session.page > 0 ? onPrevious : null,
+                ),
               ),
             ),
             Expanded(
@@ -562,6 +584,7 @@ class _RulerIsland extends StatelessWidget {
                         onSeek: onSeek,
                         thumbnail: thumbnail,
                         onBusy: onBusy,
+                        focusNode: focusNode,
                       ),
                     )
                   : const SizedBox.shrink(),
@@ -570,12 +593,15 @@ class _RulerIsland extends StatelessWidget {
               shown: hints,
               above: true,
               keys: '→',
-              child: IconButton(
-                key: ReaderScreen.nextButton,
-                color: tokens.osdInk,
-                tooltip: l10n.nextPage,
-                icon: const Icon(Icons.chevron_right),
-                onPressed: session.page < count - 1 ? onNext : null,
+              child: ExcludeFocus(
+                excluding: !pageButtons,
+                child: IconButton(
+                  key: ReaderScreen.nextButton,
+                  color: tokens.osdInk,
+                  tooltip: l10n.nextPage,
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: session.page < count - 1 ? onNext : null,
+                ),
               ),
             ),
           ],
@@ -622,7 +648,9 @@ class _RulerIsland extends StatelessWidget {
 
 /// The book as a line of chapters, each as wide as it is long: read ones
 /// filled, the current one up to the page, thicker. A tap goes to a page;
-/// a drag or the mouse over it shows the page there first.
+/// a drag or the mouse over it shows the page there first. Focused (a
+/// remote's way to go far), ← → go to the chapter before or after; in a
+/// book without chapters, a tenth of it.
 class _Ruler extends StatefulWidget {
   const _Ruler({
     required this.session,
@@ -633,7 +661,10 @@ class _Ruler extends StatefulWidget {
     required this.onSeek,
     required this.thumbnail,
     required this.onBusy,
+    this.focusNode,
   });
+
+  final FocusNode? focusNode;
 
   final ReaderSession session;
   final List<Chapter> chapters;
@@ -736,6 +767,38 @@ class _RulerState extends State<_Ruler> {
     setState(() => _at = null);
   }
 
+  /// The page chapter-wise [by] (-1 or 1) from the one shown: the start
+  /// of the chapter after, or of this one (of the one before, at its
+  /// start).
+  int _step(int by) {
+    final document = widget.session.document;
+    final page = widget.session.page;
+    final last = _count - 1;
+    if (widget.chapters.length <= 1) {
+      final jump = math.max(1, (_count / 10).round());
+      return (page + by * jump).clamp(0, last).toInt();
+    }
+    final starts = {
+      for (final c in widget.chapters)
+        c.start >= 1 ? last : document.pageAt(c.start).clamp(0, last).toInt(),
+    }.toList()..sort();
+    return by > 0
+        ? starts.firstWhere((s) => s > page, orElse: () => last)
+        : starts.lastWhere((s) => s < page, orElse: () => 0);
+  }
+
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    if (event is KeyUpEvent || _count <= 1) return KeyEventResult.ignored;
+    final by = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowLeft => -1,
+      LogicalKeyboardKey.arrowRight => 1,
+      _ => null,
+    };
+    if (by == null) return KeyEventResult.ignored;
+    widget.onSeek(_step(by));
+    return KeyEventResult.handled;
+  }
+
   void _endDrag() {
     final at = _at;
     _dragging = false;
@@ -754,7 +817,7 @@ class _RulerState extends State<_Ruler> {
         final width = constraints.maxWidth;
         final at = _at;
         final page = at == null ? null : _pageAt(at);
-        return MouseRegion(
+        final ruler = MouseRegion(
           cursor: SystemMouseCursors.click,
           onHover: (e) {
             if (!_dragging) _point(e.localPosition.dx, width);
@@ -832,6 +895,15 @@ class _RulerState extends State<_Ruler> {
                 ),
               ),
             ),
+          ),
+        );
+        return FocusRing(
+          borderRadius: BorderRadius.circular(8),
+          color: tokens.osdInk,
+          child: Focus(
+            focusNode: widget.focusNode,
+            onKeyEvent: _onKey,
+            child: ruler,
           ),
         );
       },

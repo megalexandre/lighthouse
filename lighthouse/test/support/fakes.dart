@@ -1440,6 +1440,7 @@ class TestApp {
     defaultServerAddressProvider.overrideWithValue(defaultServerAddress),
     pageServerProvider.overrideWithValue(pageServer),
     televisionProvider.overrideWithValue(television),
+    microphoneProvider.overrideWithValue(microphone),
   ];
 
   ProviderContainer container() =>
@@ -1447,6 +1448,9 @@ class TestApp {
 
   /// Whether the app runs on a TV ([useTv]): a remote drives it.
   bool television = false;
+
+  /// Whether the device has a microphone (a TV, as most, has none).
+  bool microphone = true;
 
   /// The device [open] opens on, once a scenario's `the app runs on a
   /// {'phone'}` has set one ([runOn]); null, the desktop.
@@ -1457,6 +1461,7 @@ class TestApp {
   void runOn(TestDevice device) {
     this.device = device;
     television = device.input == InputKind.remote;
+    microphone = !television;
     floating.android = true;
     appFiles.values['appearance'] = '{"chosenTheme":"$prime"}';
   }
@@ -1502,6 +1507,7 @@ class TestApp {
   /// so build the app with `TestApp(theme: TestApp.prime)`.
   Future<void> openOnTv(WidgetTester tester, String location) async {
     television = true;
+    microphone = false;
     useTv(tester);
     await open(tester, location, window: TestWindows.tv);
   }

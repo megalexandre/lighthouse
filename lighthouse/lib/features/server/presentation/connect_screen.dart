@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/config.dart';
 import '../../../core/failure.dart';
 import '../../../l10n/l10n.dart';
+import '../../../widgets/focus_traversal.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/presentation/auth_form.dart';
 import '../data/page_server.dart';
@@ -71,33 +72,37 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
       title: context.l10n.connectTitle,
       subtitle: context.l10n.connectSubtitle,
       children: [
-        TextField(
-          key: ConnectScreen.urlField,
-          controller: _url,
-          autofocus: true,
-          keyboardType: TextInputType.url,
-          textInputAction: TextInputAction.go,
-          decoration: InputDecoration(
-            labelText: context.l10n.serverAddress,
-            hintText: 'https://192.168.1.10:8096',
-            border: OutlineInputBorder(),
+        ArrowsLeaveField(
+          child: TextField(
+            key: ConnectScreen.urlField,
+            controller: _url,
+            autofocus: true,
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.go,
+            decoration: InputDecoration(
+              labelText: context.l10n.serverAddress,
+              hintText: 'https://192.168.1.10:8096',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _submit(),
           ),
-          onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: 16),
-        TextField(
-          key: ConnectScreen.fallbackField,
-          controller: _fallback,
-          keyboardType: TextInputType.url,
-          textInputAction: TextInputAction.go,
-          decoration: InputDecoration(
-            labelText: context.l10n.fallbackAddress,
-            helperText: context.l10n.fallbackAddressHint,
-            helperMaxLines: 2,
-            hintText: 'https://jellyfin.example.com',
-            border: OutlineInputBorder(),
+        ArrowsLeaveField(
+          child: TextField(
+            key: ConnectScreen.fallbackField,
+            controller: _fallback,
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.go,
+            decoration: InputDecoration(
+              labelText: context.l10n.fallbackAddress,
+              helperText: context.l10n.fallbackAddressHint,
+              helperMaxLines: 2,
+              hintText: 'https://jellyfin.example.com',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _submit(),
           ),
-          onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: 16),
         SubmitButton(

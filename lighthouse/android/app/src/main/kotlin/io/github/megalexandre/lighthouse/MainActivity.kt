@@ -46,7 +46,9 @@ class MainActivity : AudioServiceActivity() {
         // HTTPS servers with (lib/core/system_certificates.dart). The
         // rest: the player's swipes (lib/core/device_levels.dart), levels
         // from 0 to 1. "television": whether a TV's remote drives the app
-        // (lib/core/input_kind.dart).
+        // (lib/core/input_kind.dart). "microphone": whether there is one to
+        // record voice notes with (most TVs have none;
+        // lib/features/reader/data/voice_note.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lighthouse/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -54,6 +56,9 @@ class MainActivity : AudioServiceActivity() {
                     "television" -> result.success(
                         (getSystemService(Context.UI_MODE_SERVICE) as UiModeManager)
                             .currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+                    )
+                    "microphone" -> result.success(
+                        packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
                     )
                     "certificates" -> writeCertificates(result)
                     "volume" -> result.success(volume())

@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/input_kind.dart';
 import '../../../l10n/l10n.dart';
+import '../../../widgets/focus_traversal.dart';
+import '../../../widgets/picker_button.dart';
 import '../application/reader_preferences.dart';
 import '../data/page_sounds.dart';
 import 'reader_screen.dart';
@@ -30,189 +33,195 @@ class DisplaySheet extends ConsumerWidget {
       unawaited(ref.read(readerPreferencesProvider.notifier).set(change(now)));
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Section(
-            title: l10n.readerTheme,
-            child: SegmentedButton<ReaderTheme>(
-              showSelectedIcon: false,
-              segments: [
-                for (final theme in ReaderTheme.values)
-                  ButtonSegment(
-                    value: theme,
-                    label: Text(
-                      theme.label(l10n),
-                      key: ReaderScreen.themeChoice(theme),
-                    ),
-                  ),
-              ],
-              selected: {prefs.theme},
-              onSelectionChanged: (s) =>
-                  update((p) => p.copyWith(theme: s.single)),
-            ),
-          ),
-          if (reflowable) ...[
+    // On a TV it opens with the focus on its first control.
+    return TakeFocus(
+      enabled: focusOnOpen(context),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             _Section(
-              title: l10n.readerFont,
-              child: _FontMenu(
-                font: prefs.font,
-                onChanged: (font) => update((p) => p.copyWith(font: font)),
-              ),
-            ),
-            _Section(
-              title: l10n.fontSizeLabel,
-              child: _Stepper(
-                values: ReaderPreferences.fontScales,
-                value: prefs.fontScale,
-                label: l10n.percent(prefs.fontScale),
-                valueKey: ReaderScreen.fontSize,
-                smaller: (
-                  key: ReaderScreen.fontSmaller,
-                  icon: Icons.text_decrease,
-                  tooltip: l10n.smallerText,
-                ),
-                bigger: (
-                  key: ReaderScreen.fontBigger,
-                  icon: Icons.text_increase,
-                  tooltip: l10n.largerText,
-                ),
-                onStep: (step) => update((p) => p.resized(step)),
-              ),
-            ),
-            _Section(
-              title: l10n.lineHeight,
-              child: _Stepper(
-                values: ReaderPreferences.lineSpacings,
-                value: prefs.lineSpacing,
-                label: l10n.percent(prefs.lineSpacing),
-                valueKey: ReaderScreen.lineSpacing,
-                smaller: (
-                  key: ReaderScreen.lineSpacingSmaller,
-                  icon: Icons.unfold_less,
-                  tooltip: l10n.lessLineHeight,
-                ),
-                bigger: (
-                  key: ReaderScreen.lineSpacingBigger,
-                  icon: Icons.unfold_more,
-                  tooltip: l10n.moreLineHeight,
-                ),
-                onStep: (step) => update(
-                  (p) => p.copyWith(
-                    lineSpacing: ReaderPreferences.step(
-                      ReaderPreferences.lineSpacings,
-                      p.lineSpacing,
-                      step,
-                      100,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            _Section(
-              title: l10n.letterSpacing,
-              child: _Stepper(
-                values: ReaderPreferences.letterSpacings,
-                value: prefs.letterSpacing,
-                label: '${prefs.letterSpacing}',
-                valueKey: ReaderScreen.letterSpacing,
-                smaller: (
-                  key: ReaderScreen.letterSpacingSmaller,
-                  icon: Icons.compress,
-                  tooltip: l10n.lessLetterSpacing,
-                ),
-                bigger: (
-                  key: ReaderScreen.letterSpacingBigger,
-                  icon: Icons.expand,
-                  tooltip: l10n.moreLetterSpacing,
-                ),
-                // The icons are vertical; letters spread sideways.
-                quarterTurns: 1,
-                onStep: (step) => update(
-                  (p) => p.copyWith(
-                    letterSpacing: ReaderPreferences.step(
-                      ReaderPreferences.letterSpacings,
-                      p.letterSpacing,
-                      step,
-                      0,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            _Section(
-              title: l10n.justify,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: SegmentedButton<bool>(
-                  showSelectedIcon: false,
-                  segments: [
+              title: l10n.readerTheme,
+              child: SegmentedButton<ReaderTheme>(
+                showSelectedIcon: false,
+                segments: [
+                  for (final theme in ReaderTheme.values)
                     ButtonSegment(
-                      value: false,
-                      tooltip: l10n.alignLeft,
-                      icon: Icon(
-                        Icons.format_align_left,
-                        key: ReaderScreen.justifyChoice(justify: false),
+                      value: theme,
+                      label: Text(
+                        theme.label(l10n),
+                        key: ReaderScreen.themeChoice(theme),
                       ),
                     ),
-                    ButtonSegment(
-                      value: true,
-                      tooltip: l10n.alignJustified,
-                      icon: Icon(
-                        Icons.format_align_justify,
-                        key: ReaderScreen.justifyChoice(justify: true),
-                      ),
-                    ),
-                  ],
-                  selected: {prefs.justified},
-                  onSelectionChanged: (s) =>
-                      update((p) => p.copyWith(justify: s.single)),
-                ),
+                ],
+                selected: {prefs.theme},
+                onSelectionChanged: (s) =>
+                    update((p) => p.copyWith(theme: s.single)),
               ),
             ),
+            if (reflowable) ...[
+              _Section(
+                title: l10n.readerFont,
+                child: _FontMenu(
+                  font: prefs.font,
+                  onChanged: (font) => update((p) => p.copyWith(font: font)),
+                ),
+              ),
+              _Section(
+                title: l10n.fontSizeLabel,
+                child: _Stepper(
+                  values: ReaderPreferences.fontScales,
+                  value: prefs.fontScale,
+                  label: l10n.percent(prefs.fontScale),
+                  valueKey: ReaderScreen.fontSize,
+                  smaller: (
+                    key: ReaderScreen.fontSmaller,
+                    icon: Icons.text_decrease,
+                    tooltip: l10n.smallerText,
+                  ),
+                  bigger: (
+                    key: ReaderScreen.fontBigger,
+                    icon: Icons.text_increase,
+                    tooltip: l10n.largerText,
+                  ),
+                  onStep: (step) => update((p) => p.resized(step)),
+                ),
+              ),
+              _Section(
+                title: l10n.lineHeight,
+                child: _Stepper(
+                  values: ReaderPreferences.lineSpacings,
+                  value: prefs.lineSpacing,
+                  label: l10n.percent(prefs.lineSpacing),
+                  valueKey: ReaderScreen.lineSpacing,
+                  smaller: (
+                    key: ReaderScreen.lineSpacingSmaller,
+                    icon: Icons.unfold_less,
+                    tooltip: l10n.lessLineHeight,
+                  ),
+                  bigger: (
+                    key: ReaderScreen.lineSpacingBigger,
+                    icon: Icons.unfold_more,
+                    tooltip: l10n.moreLineHeight,
+                  ),
+                  onStep: (step) => update(
+                    (p) => p.copyWith(
+                      lineSpacing: ReaderPreferences.step(
+                        ReaderPreferences.lineSpacings,
+                        p.lineSpacing,
+                        step,
+                        100,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              _Section(
+                title: l10n.letterSpacing,
+                child: _Stepper(
+                  values: ReaderPreferences.letterSpacings,
+                  value: prefs.letterSpacing,
+                  label: '${prefs.letterSpacing}',
+                  valueKey: ReaderScreen.letterSpacing,
+                  smaller: (
+                    key: ReaderScreen.letterSpacingSmaller,
+                    icon: Icons.compress,
+                    tooltip: l10n.lessLetterSpacing,
+                  ),
+                  bigger: (
+                    key: ReaderScreen.letterSpacingBigger,
+                    icon: Icons.expand,
+                    tooltip: l10n.moreLetterSpacing,
+                  ),
+                  // The icons are vertical; letters spread sideways.
+                  quarterTurns: 1,
+                  onStep: (step) => update(
+                    (p) => p.copyWith(
+                      letterSpacing: ReaderPreferences.step(
+                        ReaderPreferences.letterSpacings,
+                        p.letterSpacing,
+                        step,
+                        0,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              _Section(
+                title: l10n.justify,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: false,
+                        tooltip: l10n.alignLeft,
+                        icon: Icon(
+                          Icons.format_align_left,
+                          key: ReaderScreen.justifyChoice(justify: false),
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        tooltip: l10n.alignJustified,
+                        icon: Icon(
+                          Icons.format_align_justify,
+                          key: ReaderScreen.justifyChoice(justify: true),
+                        ),
+                      ),
+                    ],
+                    selected: {prefs.justified},
+                    onSelectionChanged: (s) =>
+                        update((p) => p.copyWith(justify: s.single)),
+                  ),
+                ),
+              ),
+            ],
+            _Section(
+              title: l10n.pageLayout,
+              child: SegmentedButton<PageLayout>(
+                showSelectedIcon: false,
+                segments: [
+                  for (final (layout, icon, label) in [
+                    (PageLayout.auto, Icons.auto_awesome, l10n.layoutAuto),
+                    (PageLayout.single, Icons.crop_portrait, l10n.layoutSingle),
+                    (PageLayout.double, Icons.menu_book, l10n.layoutDouble),
+                  ])
+                    ButtonSegment(
+                      value: layout,
+                      icon: Icon(icon),
+                      label: Text(
+                        label,
+                        key: ReaderScreen.layoutChoice(layout),
+                      ),
+                    ),
+                ],
+                selected: {prefs.layout},
+                onSelectionChanged: (s) =>
+                    update((p) => p.copyWith(layout: s.single)),
+              ),
+            ),
+            if (ref.watch(pageSoundsAvailableProvider))
+              _Section(
+                title: l10n.pageSoundSection,
+                child: SwitchListTile(
+                  key: ReaderScreen.pageSoundSwitch,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.pageSound),
+                  value: prefs.pageSound,
+                  onChanged: (on) => update((p) => p.copyWith(pageSound: on)),
+                ),
+              ),
           ],
-          _Section(
-            title: l10n.pageLayout,
-            child: SegmentedButton<PageLayout>(
-              showSelectedIcon: false,
-              segments: [
-                for (final (layout, icon, label) in [
-                  (PageLayout.auto, Icons.auto_awesome, l10n.layoutAuto),
-                  (PageLayout.single, Icons.crop_portrait, l10n.layoutSingle),
-                  (PageLayout.double, Icons.menu_book, l10n.layoutDouble),
-                ])
-                  ButtonSegment(
-                    value: layout,
-                    icon: Icon(icon),
-                    label: Text(label, key: ReaderScreen.layoutChoice(layout)),
-                  ),
-              ],
-              selected: {prefs.layout},
-              onSelectionChanged: (s) =>
-                  update((p) => p.copyWith(layout: s.single)),
-            ),
-          ),
-          if (ref.watch(pageSoundsAvailableProvider))
-            _Section(
-              title: l10n.pageSoundSection,
-              child: SwitchListTile(
-                key: ReaderScreen.pageSoundSwitch,
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.pageSound),
-                value: prefs.pageSound,
-                onChanged: (on) => update((p) => p.copyWith(pageSound: on)),
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// A titled block of the sheet.
 class _Section extends StatelessWidget {
   const _Section({required this.title, required this.child});
 
@@ -242,26 +251,40 @@ class _FontMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => DropdownMenu<ReaderFont>(
-      key: ReaderScreen.fontMenu,
-      width: constraints.maxWidth,
-      initialSelection: font,
-      requestFocusOnTap: false,
-      textStyle: TextStyle(fontFamily: font.family),
-      dropdownMenuEntries: [
-        for (final f in ReaderFont.values)
-          DropdownMenuEntry(
-            value: f,
-            label: f.family,
-            style: MenuItemButton.styleFrom(
-              textStyle: TextStyle(fontFamily: f.family),
+    // On a TV, a list in a dialog: the menu's field would keep the remote's
+    // arrows.
+    builder: (context, constraints) => inputKind(context) == InputKind.remote
+        ? SizedBox(
+            width: constraints.maxWidth,
+            child: PickerButton<ReaderFont>(
+              key: ReaderScreen.fontMenu,
+              title: context.l10n.readerFont,
+              value: font,
+              options: [for (final f in ReaderFont.values) (f, f.family)],
+              styleOf: (f) => TextStyle(fontFamily: f.family),
+              onSelected: onChanged,
             ),
+          )
+        : DropdownMenu<ReaderFont>(
+            key: ReaderScreen.fontMenu,
+            width: constraints.maxWidth,
+            initialSelection: font,
+            requestFocusOnTap: false,
+            textStyle: TextStyle(fontFamily: font.family),
+            dropdownMenuEntries: [
+              for (final f in ReaderFont.values)
+                DropdownMenuEntry(
+                  value: f,
+                  label: f.family,
+                  style: MenuItemButton.styleFrom(
+                    textStyle: TextStyle(fontFamily: f.family),
+                  ),
+                ),
+            ],
+            onSelected: (f) {
+              if (f != null) onChanged(f);
+            },
           ),
-      ],
-      onSelected: (f) {
-        if (f != null) onChanged(f);
-      },
-    ),
   );
 }
 

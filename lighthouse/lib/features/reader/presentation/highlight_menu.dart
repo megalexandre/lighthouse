@@ -36,7 +36,9 @@ class HighlightMenu extends StatelessWidget {
 
   /// Null for a selection.
   final VoidCallback? onRemove;
-  final VoidCallback onRecord;
+
+  /// Null: no microphone to record with, and no button.
+  final VoidCallback? onRecord;
 
   /// How long the highlight's voice note is; null when it has none.
   final Duration? voiceLength;
@@ -138,7 +140,7 @@ class HighlightMenu extends StatelessWidget {
                   ],
                 ),
               )
-            else
+            else if (onRecord case final onRecord?)
               action(
                 ReaderScreen.recordVoiceButton,
                 Icons.mic_none,

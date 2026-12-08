@@ -14,6 +14,7 @@ import 'core/licenses.dart';
 import 'core/log.dart';
 import 'core/platform.dart';
 import 'core/theme/theme_catalog.dart';
+import 'features/reader/data/voice_note.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -44,12 +45,14 @@ Future<void> main() async {
   final themes = await loadBuiltInThemes(rootBundle);
   final television = await isTelevision();
   if (television) log.info('app', 'on a TV: driven by its remote');
+  final microphone = await hasMicrophone();
   runApp(
     ProviderScope(
       retry: noAutomaticRetry,
       overrides: [
         builtInThemesProvider.overrideWithValue(themes),
         televisionProvider.overrideWithValue(television),
+        microphoneProvider.overrideWithValue(microphone),
       ],
       child: const LighthouseApp(),
     ),

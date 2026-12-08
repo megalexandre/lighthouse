@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/failure.dart';
 import '../../../l10n/l10n.dart';
+import '../../../widgets/focus_traversal.dart';
 import '../application/auth_controller.dart';
 import 'auth_form.dart';
 
@@ -75,29 +76,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           : context.l10n.serverNameAndUrl(server.name, server.url),
       children: [
         if (notice != null) ...[_Notice(notice), const SizedBox(height: 16)],
-        TextField(
-          key: LoginScreen.usernameField,
-          controller: _username,
-          autofocus: true,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: context.l10n.username,
-            border: OutlineInputBorder(),
+        ArrowsLeaveField(
+          child: TextField(
+            key: LoginScreen.usernameField,
+            controller: _username,
+            autofocus: true,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              labelText: context.l10n.username,
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _passwordFocus.requestFocus(),
           ),
-          onSubmitted: (_) => _passwordFocus.requestFocus(),
         ),
         const SizedBox(height: 16),
-        TextField(
-          key: LoginScreen.passwordField,
-          controller: _password,
-          focusNode: _passwordFocus,
-          obscureText: true,
-          textInputAction: TextInputAction.go,
-          decoration: InputDecoration(
-            labelText: context.l10n.password,
-            border: OutlineInputBorder(),
+        ArrowsLeaveField(
+          child: TextField(
+            key: LoginScreen.passwordField,
+            controller: _password,
+            focusNode: _passwordFocus,
+            obscureText: true,
+            textInputAction: TextInputAction.go,
+            decoration: InputDecoration(
+              labelText: context.l10n.password,
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _submit(),
           ),
-          onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: 16),
         SubmitButton(

@@ -45,7 +45,8 @@ Future<SearchChoice?> showSearchPalette(
 );
 
 /// The search over the book: a field, and the matches as the reader
-/// types, under the chapter each is in. ↑ ↓ choose one, Enter goes to it.
+/// types, under the chapter each is in. ↑ ↓ choose one, Enter (or a
+/// remote's center) goes to it.
 /// At the top of the window; on touch, the whole screen.
 class SearchPalette extends StatefulWidget {
   const SearchPalette({
@@ -173,6 +174,10 @@ class _SearchPaletteState extends State<SearchPalette> {
                     _move(1),
                 const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
                     _move(-1),
+                // A remote's center, as Enter: once there is a match to go
+                // to (before, it is the field's, for the TV's keyboard).
+                if (hits != null && hits.isNotEmpty)
+                  const SingleActivator(LogicalKeyboardKey.select): _choose,
               },
               child: TextField(
                 key: ReaderScreen.searchField,

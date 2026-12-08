@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:path_provider/path_provider.dart';
@@ -90,6 +91,25 @@ final voiceNoteRemoverProvider = Provider<Future<void> Function(String name)>(
     if (file.existsSync()) file.deleteSync();
   },
 );
+
+/// Whether there is a microphone to record voice notes with. Read once
+/// before the app starts ([hasMicrophone]); without one the reader does not
+/// offer to record (the notes already made still play).
+final microphoneProvider = Provider<bool>((_) => true);
+
+/// Asks Android whether the device has a microphone (most TVs have none).
+/// Elsewhere there is taken to be one: the recorder says when it cannot.
+Future<bool> hasMicrophone() async {
+  if (!onAndroid) return true;
+  try {
+    return await const MethodChannel('lighthouse/device')
+            .invokeMethod<bool>('microphone') ??
+        true;
+  } on PlatformException catch (e) {
+    log.warning('device', 'microphone failed', e.message);
+    return true;
+  }
+}
 
 /// The microphone, through the record package. Android records AAC (an
 /// .m4a, small). Linux takes the raw sound from `parecord` and writes a

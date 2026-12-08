@@ -4,6 +4,7 @@ import 'package:lighthouse/core/input_kind.dart';
 import 'package:lighthouse/features/player/presentation/osd/control_button.dart';
 import 'package:lighthouse/features/player/presentation/osd/pause_screen.dart';
 import 'package:lighthouse/features/player/presentation/player_screen.dart';
+import 'package:lighthouse/features/reader/presentation/reader_screen.dart';
 import 'package:lighthouse/router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,8 +42,8 @@ void main() {
     });
   }
 
-  // The screens browsed with the arrows (TV1b). The player (below), the
-  // reader and Settings have keys of their own (TV1c, TV1d).
+  // The screens browsed with the arrows (TV1b, Settings TV1d). The player
+  // and the reader have keys of their own (below).
   final browsed = {
     for (final name in [
       'home',
@@ -53,6 +54,7 @@ void main() {
       'season',
       'album',
       'search',
+      'settings',
     ])
       name: screens[name]!,
   };
@@ -98,6 +100,46 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('reader: the center brings the bars, the arrows reach each', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await TestApp(theme: TestApp.prime)
+        .openOnTv(tester, Routes.read(TestItems.testNovel.id));
+    await pressOnTheRemote(tester, 'Center');
+    final walk = await walkFocus(tester);
+    expect(walk.lost, isEmpty, reason: 'the focus never goes away');
+    expect(walk.unreached, isEmpty, reason: 'reached: ${walk.reached}');
+    expect(
+      walk.reached,
+      containsAll([
+        '${ReaderScreen.searchButton}',
+        '${ReaderScreen.contentsButton}',
+        '${ReaderScreen.displayButton}',
+      ]),
+    );
+  });
+
+  testWidgets("reader's display settings: the arrows reach each control", (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await TestApp(theme: TestApp.prime)
+        .openOnTv(tester, Routes.read(TestItems.testNovel.id));
+    await pressOnTheRemote(tester, 'Center');
+    await tester.tap(find.byKey(ReaderScreen.displayButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    final walk = await walkFocus(tester);
+    expect(walk.lost, isEmpty, reason: 'the focus never goes away');
+    expect(walk.unreached, isEmpty, reason: 'reached: ${walk.reached}');
+    expect(walk.reached, contains('${ReaderScreen.fontMenu}'));
+  });
+
   testWidgets('pause screen: what comes next fits, inside the margin', (
     tester,
   ) async {
@@ -132,6 +174,22 @@ void main() {
     expect(tester.takeException(), isNull);
     expectClearOfSystem(tester, margin: tvOverscan);
   });
+
+  for (final (name, server) in [('connect', null), ('sign-in', testUrl)]) {
+    testWidgets('$name: opens in its field, the arrows reach every control', (
+      tester,
+    ) async {
+      final app = TestApp(theme: TestApp.prime)
+        ..television = true
+        ..pageServer = server;
+      useTv(tester);
+      await app.pump(tester);
+      final walk = await walkFocus(tester);
+      expect(walk.lost, isEmpty, reason: 'the focus never goes away');
+      expect(walk.unreached, isEmpty, reason: 'reached: ${walk.reached}');
+      expect(walk.reached, hasLength(greaterThanOrEqualTo(3)));
+    });
+  }
 
   testWidgets('a remote drives it, not touch', (tester) async {
     await TestApp(theme: TestApp.prime).openOnTv(tester, Routes.home);

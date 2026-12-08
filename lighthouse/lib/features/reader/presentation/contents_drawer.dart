@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/input_kind.dart';
 import '../../../l10n/l10n.dart';
 import '../../../widgets/skeleton.dart';
 import '../application/reader_controller.dart';
@@ -113,10 +114,14 @@ class _ContentsDrawerState extends State<ContentsDrawer> {
     }
     final document = session.document;
     final current = _entryAt(toc, document.fractionOf(session.page));
+    // Before the first entry (a cover), the first.
+    final focused = identical(current, _none) ? toc.first : current;
     return ListView(
       children: [
         for (final entry in toc)
           ListTile(
+            // On a TV the contents open on where the reader is.
+            autofocus: identical(entry, focused) && focusOnOpen(context),
             dense: entry.depth > 0,
             selected: identical(entry, current),
             contentPadding: EdgeInsets.only(

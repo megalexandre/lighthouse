@@ -67,7 +67,10 @@ Future<void> holdOnTheRemote(
 /// The text, tip or item name the control with the focus shows: its own
 /// texts and tips, and a card's item's name.
 Set<String> focusedLabels() {
-  final context = FocusManager.instance.primaryFocus?.context;
+  final focused = FocusManager.instance.primaryFocus;
+  // A scope (a sheet's, a drawer's) is no control, whatever it holds.
+  if (focused is FocusScopeNode) return const {};
+  final context = focused?.context;
   if (context == null) return const {};
   final labels = <String>{};
   void visit(Element element) {

@@ -124,6 +124,14 @@ Feature: Highlights and notes
     And I open the contents
     Then I do not see {'Notes'}
 
+  Scenario: Without a microphone, no voice note is offered
+    Given the app runs on a {'phone'}
+    And the device has no microphone
+    When I read {'book-epub'} past its cover
+    And I hold the word {'first'}
+    Then I see {'Add note'}
+    And I do not see {'Record voice note'}
+
   Scenario: A voice note is recorded on a selection, and played
     When I read {'book-epub'} past its cover
     And I hold the word {'first'}

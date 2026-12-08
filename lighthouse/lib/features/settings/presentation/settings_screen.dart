@@ -17,6 +17,7 @@ import '../../../core/theme/theme_catalog.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
 import '../../../widgets/error_retry.dart';
+import '../../../widgets/picker_button.dart';
 import '../../../widgets/skeleton.dart';
 import '../../auth/application/auth_controller.dart';
 import '../application/settings_providers.dart';
@@ -65,6 +66,8 @@ class SettingsScreen extends ConsumerWidget {
             _Heading(context.l10n.playback),
             _Choice<int?>(
               key: qualityField,
+              // On a TV the screen opens on its first setting.
+              autofocus: focusOnOpen(context),
               label: context.l10n.maxQuality,
               help: context.l10n.maxQualityHelp,
               value: quality,
@@ -538,10 +541,12 @@ class _Choice<T> extends StatelessWidget {
     required this.options,
     required this.onChanged,
     this.help,
+    this.autofocus = false,
   });
 
   final String label;
   final String? help;
+  final bool autofocus;
   final T value;
   final List<(T, String)> options;
   final Future<void> Function(T value) onChanged;
@@ -551,6 +556,7 @@ class _Choice<T> extends StatelessWidget {
     title: label,
     help: help,
     control: ({required below}) => DropdownButton<T>(
+      autofocus: autofocus,
       // Under the label: as wide as the row, long options cut short.
       isExpanded: below,
       value: options.any((o) => o.$1 == value) ? value : options.first.$1,
@@ -593,26 +599,35 @@ class _LanguageChoice extends StatelessWidget {
     // Its width set from outside and expandedInsets, not `width`: with
     // `width`, DropdownMenu still builds and lays out a hidden copy of every
     // entry (hundreds of languages) on each frame, to measure the widest.
+    // On a TV, a list in a dialog: the field would keep the remote's
+    // arrows, and there are no keys to filter with.
     control: ({required below}) => SizedBox(
       width: width,
-      child: DropdownMenu<String>(
-        // Rebuilt when the value or the list changes, so the field shows it.
-        key: ValueKey((value, options.length)),
-        expandedInsets: EdgeInsets.zero,
-        initialSelection: options.any((o) => o.$1 == value)
-            ? value
-            : options.first.$1,
-        enableFilter: true,
-        requestFocusOnTap: true,
-        menuHeight: 320,
-        onSelected: (v) {
-          if (v != null && v != value) unawaited(onChanged(v));
-        },
-        dropdownMenuEntries: [
-          for (final (code, name) in options)
-            DropdownMenuEntry<String>(value: code, label: name),
-        ],
-      ),
+      child: inputKind(context) == InputKind.remote
+          ? PickerButton<String>(
+              title: label,
+              value: value,
+              options: options,
+              onSelected: (v) => unawaited(onChanged(v)),
+            )
+          : DropdownMenu<String>(
+              // Rebuilt when the value or the list changes, so the field shows it.
+              key: ValueKey((value, options.length)),
+              expandedInsets: EdgeInsets.zero,
+              initialSelection: options.any((o) => o.$1 == value)
+                  ? value
+                  : options.first.$1,
+              enableFilter: true,
+              requestFocusOnTap: true,
+              menuHeight: 320,
+              onSelected: (v) {
+                if (v != null && v != value) unawaited(onChanged(v));
+              },
+              dropdownMenuEntries: [
+                for (final (code, name) in options)
+                  DropdownMenuEntry<String>(value: code, label: name),
+              ],
+            ),
     ),
   );
 }

@@ -36,6 +36,8 @@ import './step/the_server_just_got_the_lighthouse_plugin.dart';
 import './step/the_server_has_lost_the_lighthouse_plugin.dart';
 import './step/the_server_is_away_after_the_lighthouse_plugin_was_found.dart';
 import './step/i_read.dart';
+import './step/the_app_runs_on_a.dart';
+import './step/the_device_has_no_microphone.dart';
 import './step/i_wait_seconds.dart';
 import './step/i_save_the_recording.dart';
 import './step/has_a_voice_note_of_seconds.dart';
@@ -357,6 +359,28 @@ void main() {
       } finally {
         await afterEach(
           '''A comic's pages have no text to select, so no notes''',
+          success,
+        );
+      }
+    });
+    testWidgets('''Without a microphone, no voice note is offered''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''Without a microphone, no voice note is offered''');
+        await bddSetUp(tester);
+        await theAppRunsOnA(tester, 'phone');
+        await theDeviceHasNoMicrophone(tester);
+        await iReadPastItsCover(tester, 'book-epub');
+        await iHoldTheWord(tester, 'first');
+        await iSee(tester, 'Add note');
+        await iDoNotSee(tester, 'Record voice note');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Without a microphone, no voice note is offered''',
           success,
         );
       }

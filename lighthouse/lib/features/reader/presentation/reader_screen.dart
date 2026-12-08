@@ -178,10 +178,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// system's bars).
   bool _fullScreen = false;
 
+  /// The page is the whole screen and the bars come over it, shown and
+  /// hidden by hand: on touch, and on a TV (its remote's center brings
+  /// them). With a mouse, only in full screen, and they fade by themselves.
+  static bool _paged(BuildContext context) =>
+      inputKind(context) != InputKind.pointer;
+
+  bool get _remote => inputKind(context) == InputKind.remote;
+
   /// Shows or hides the bars; on touch the system's too (full screen).
+  /// Hidden, they keep no focus: the keys go back to the page.
   void _showChrome(bool visible) {
+    if (!visible && _chromeFocus.hasFocus) _focus.requestFocus();
     setState(() => _chromeVisible = visible);
-    if (isTouch(context)) {
+    if (_paged(context)) {
       _fullScreen = !visible;
       _window.isFullScreen = _fullScreen;
     }
@@ -191,7 +201,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// In or out of full screen. On touch it goes with the bars; with a mouse
   /// the bars go as it comes in, and a click brings them over the page.
   void _toggleFullScreen() {
-    if (isTouch(context)) return _showChrome(_fullScreen);
+    if (_paged(context)) return _showChrome(_fullScreen);
     final value = !_fullScreen;
     _hide?.cancel();
     setState(() {
@@ -226,7 +236,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   void _hideLater() {
     _hide?.cancel();
-    if (!_fullScreen || isTouch(context) || _busy || _hints) return;
+    if (!_fullScreen || _paged(context) || _busy || _hints) return;
     _hide = Timer(hideAfter, () {
       if (!mounted || _busy || _hints || !_fullScreen) return;
       if (ModalRoute.of(context)?.isCurrent == false) return _hideLater();
@@ -235,7 +245,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   void _onMouseMove(PointerHoverEvent event) {
-    if (!_fullScreen || isTouch(context)) return;
+    if (!_fullScreen || _paged(context)) return;
     if (!_chromeVisible) setState(() => _chromeVisible = true);
     _hideLater();
   }
@@ -269,14 +279,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   Future<void> _search(ReaderSession session) async {
     if (!session.document.searchable) return;
     _setHints(false);
+    _rememberOpener();
     final choice = await showSearchPalette(
       context,
       document: session.document,
       chapters: _chaptersOf(session),
       query: _matches?.query ?? '',
     );
-    _focus.requestFocus();
+    _refocus();
     if (choice == null || !mounted) return;
+    // On a TV the reading goes on there, the matches' arrows with the
+    // focus (MatchNavigator).
+    if (_remote) _showChrome(false);
     setState(() => _matches = choice);
     _controller.goToFraction(choice.hit.fraction);
   }
@@ -295,7 +309,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _controller.goToFraction(next.hit.fraction);
   }
 
-  void _closeMatches() => setState(() => _matches = null);
+  void _closeMatches() {
+    setState(() => _matches = null);
+    // Its buttons may have had the focus.
+    _focus.requestFocus();
+  }
 
   /// The matches as marks on the pages (an EPUB's; a PDF's text is
   /// PDFium's, not laid out here): the one shown stronger.
@@ -330,7 +348,45 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   void _openContents() {
     _setHints(false);
+    _rememberOpener();
     _scaffold.currentState?.openDrawer();
+  }
+
+  /// The control that opened a sheet, the contents or the search (on a
+  /// TV, in the bars), to give the focus back to when it closes.
+  FocusNode? _opener;
+
+  void _rememberOpener() {
+    final focused = FocusManager.instance.primaryFocus;
+    _opener = focused != null && _chromeFocus.hasFocus ? focused : null;
+  }
+
+  /// Back from a sheet, the contents or the search: the keys go to the
+  /// page; on a TV with the bars still up, to the control that opened it.
+  void _refocus() {
+    final opener = _opener;
+    _opener = null;
+    if (!mounted) return;
+    if (_remote && _chromeVisible && opener?.context != null) {
+      return opener!.requestFocus();
+    }
+    _focus.requestFocus();
+  }
+
+  /// A remote goes into the bars: they show, the focus on the ruler (the
+  /// first control, in a book of one page), once they can take it.
+  void _enterChrome() {
+    void focus() {
+      if (!mounted || !_chromeVisible) return;
+      final target = _rulerFocus.context != null
+          ? _rulerFocus
+          : _chromeFocus.traversalDescendants.firstOrNull;
+      target?.requestFocus();
+    }
+
+    if (_chromeVisible) return focus();
+    _showChrome(true);
+    WidgetsBinding.instance.addPostFrameCallback((_) => focus());
   }
 
   Future<void> _goToPage(ReaderSession session) async {
@@ -343,7 +399,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         pageAt: session.document.pageAt,
       ),
     );
-    _focus.requestFocus();
+    _refocus();
     if (page != null) _controller.goTo(page);
   }
 
@@ -373,8 +429,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// The keys go to the book. Asked for when it appears (autofocus alone
   /// loses to whatever held focus while the route was coming in) and
   /// again on any click or touch on the page.
-  final _focus = FocusNode(debugLabel: 'reader');
+  final _focus = FocusNode(debugLabel: 'reader', skipTraversal: true);
   bool _focusAsked = false;
+
+  /// Around the bars: whether one of their controls has the focus.
+  final _chromeFocus = FocusNode(
+    debugLabel: 'reader bars',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
+  /// The chapter ruler's, where a remote enters the bars.
+  final _rulerFocus = FocusNode(debugLabel: 'ruler');
 
   /// Voice notes play here; read once, as [_window] (dispose stops it).
   late final NotePlayer _voices = ref.read(notePlayerProvider);
@@ -403,6 +469,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     unawaited(_windowChanges?.cancel());
     if (_fullScreen) _window.isFullScreen = false;
     _focus.dispose();
+    _chromeFocus.dispose();
+    _rulerFocus.dispose();
     _wheelRest?.cancel();
     _hide?.cancel();
     super.dispose();
@@ -464,7 +532,38 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     });
   }
 
+  /// The arrows, and a remote's center (some send Enter).
+  static final _remoteKeys = {
+    LogicalKeyboardKey.arrowUp,
+    LogicalKeyboardKey.arrowDown,
+    LogicalKeyboardKey.arrowLeft,
+    LogicalKeyboardKey.arrowRight,
+    LogicalKeyboardKey.select,
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+  };
+
+  /// A remote's arrows and center: with the focus on the page, left and
+  /// right turn it (as the keys do) and the others bring the bars, the
+  /// focus in them; with it on a control (the bars, the matches), they
+  /// move between the controls and press them. Null: the key does what it
+  /// does on a keyboard.
+  KeyEventResult? _onRemote(KeyEvent event) {
+    final key = event.logicalKey;
+    if (!_remoteKeys.contains(key)) return null;
+    if (!_focus.hasPrimaryFocus) return KeyEventResult.ignored;
+    if (key == LogicalKeyboardKey.arrowLeft ||
+        key == LogicalKeyboardKey.arrowRight) {
+      return null;
+    }
+    if (event is KeyDownEvent) _enterChrome();
+    return KeyEventResult.handled;
+  }
+
   KeyEventResult _onKey(ReaderSession session, KeyEvent event) {
+    if (_remote) {
+      if (_onRemote(event) case final result?) return result;
+    }
     if (event is KeyUpEvent) {
       if (event.physicalKey != _hintKey) return KeyEventResult.ignored;
       _setHints(false);
@@ -475,7 +574,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final keyboard = HardwareKeyboard.instance;
     final control = keyboard.isControlPressed || keyboard.isMetaPressed;
     // By the character typed: where ? and / are depends on the layout.
-    if (event.character == '?' && !isTouch(context)) {
+    if (event.character == '?' && inputKind(context) == InputKind.pointer) {
       if (down) {
         _hintKey = event.physicalKey;
         _setHints(true);
@@ -540,7 +639,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       if (event is KeyDownEvent) _toggleFullScreen();
     } else if (key == LogicalKeyboardKey.escape &&
         _fullScreen &&
-        !isTouch(context)) {
+        !_paged(context)) {
       if (event is KeyDownEvent) _toggleFullScreen();
     } else if (key == LogicalKeyboardKey.escape ||
         key == LogicalKeyboardKey.backspace) {
@@ -585,6 +684,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         final scaffold = _scaffold.currentState;
         if (scaffold != null && scaffold.isDrawerOpen) {
           scaffold.closeDrawer();
+        } else if (_remote && _matches != null) {
+          // A remote's Back steps out: the matches, then the bars, then
+          // the book.
+          _closeMatches();
+        } else if (_remote && _chromeVisible) {
+          _showChrome(false);
         } else {
           unawaited(_close());
         }
@@ -596,6 +701,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           AsyncData(value: final session) => ContentsDrawer(
             session: session,
             onGoTo: (fraction) {
+              // On a TV the reading goes on there, without the bars.
+              if (_remote) {
+                _opener = null;
+                _showChrome(false);
+              }
               _scaffold.currentState?.closeDrawer();
               _controller.goToFraction(fraction);
             },
@@ -612,9 +722,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         },
         // Horizontal drags turn pages; the drawer opens from its button.
         drawerEnableOpenDragGesture: false,
-        // The keys go back to the book when the drawer closes.
+        // The keys go back to the book when the drawer closes (on a TV
+        // with the bars up, to its button).
         onDrawerChanged: (open) {
-          if (!open) _focus.requestFocus();
+          if (!open) _refocus();
         },
         body: switch (session) {
           AsyncData(value: final session) => _reading(context, session),
@@ -1079,7 +1190,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           onColor: (c) => unawaited(_color(c)),
           onNote: () => unawaited(_note()),
           onCopy: () => unawaited(_copy()),
-          onRecord: () => unawaited(_recordVoice()),
+          onRecord: ref.watch(microphoneProvider)
+              ? () => unawaited(_recordVoice())
+              : null,
           onRemove: open == null ? null : () => unawaited(_remove()),
           voiceLength: open != null && open.hasVoice ? open.voiceLength : null,
           voicePlaying: open != null && _isPlaying(open),
@@ -1093,6 +1206,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   Future<void> _showDisplaySettings(ReaderSession session) async {
     _setHints(false);
+    _rememberOpener();
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -1103,7 +1217,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       constraints: const BoxConstraints(maxWidth: 480),
       builder: (_) => DisplaySheet(reflowable: session.document.reflowable),
     );
-    _focus.requestFocus();
+    _refocus();
   }
 
   /// An EPUB's page: the shape of a book's, between 0.55 and 0.72 (wide
@@ -1149,9 +1263,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (!_focusAsked) {
       _focusAsked = true;
       // On touch the book opens full screen, without the bars (a tap in the
-      // middle brings them). Only now that there is a book: while it loads,
-      // or fails to, the system's bars stay.
-      final fullScreen = isTouch(context);
+      // middle brings them; on a TV the center). Only now that there is a
+      // book: while it loads, or fails to, the system's bars stay.
+      final fullScreen = _paged(context);
       _chromeVisible = !fullScreen;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -1166,11 +1280,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final document = session.document;
-          final touch = isTouch(context);
+          final paged = _paged(context);
           // The page over the whole screen, the bars coming over it: always
-          // on touch, in full screen with a mouse.
-          final bleed = touch || _fullScreen;
-          final system = touch ? _systemInsets(context) : EdgeInsets.zero;
+          // on touch and a TV (its overscan kept clear as the system's
+          // bars), in full screen with a mouse.
+          final bleed = paged || _fullScreen;
+          final system = paged ? _systemInsets(context) : EdgeInsets.zero;
           final around = bleed
               ? system + ReaderScreen.touchMargin
               : ReaderScreen.margin;
@@ -1423,33 +1538,46 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     : Duration(milliseconds: chromeShown ? 200 : 400),
                 child: IgnorePointer(
                   ignoring: !chromeShown,
-                  child: ReaderChrome(
-                    session: session,
-                    chapters: chapters,
-                    shown: session.pageCount == 0
-                        ? null
-                        : (spreads.first(spread), spreads.last(spread)),
-                    onBack: () => unawaited(_close()),
-                    onSeek: _controller.goTo,
-                    onPrevious: _previous,
-                    onNext: _next,
-                    onContents: _openContents,
-                    onBookmark: () => unawaited(_controller.toggleBookmark()),
-                    onDisplay: () => unawaited(_showDisplaySettings(session)),
-                    onSearch: document.searchable
-                        ? () => unawaited(_search(session))
-                        : null,
-                    fullScreen: _fullScreen,
-                    onFullScreen: _toggleFullScreen,
-                    onShortcuts: touch ? null : () => _setHints(!_hints),
-                    hints: _hints,
-                    matches: [
-                      for (final hit in matches?.hits ?? const <SearchHit>[])
-                        hit.fraction,
-                    ],
-                    thumbnail: (page, size) =>
-                        _pageImage(session, page, size, ratio, colors),
-                    onBusy: _setBusy,
+                  // Hidden, nothing in them takes the focus: a remote's
+                  // arrows stay with what shows.
+                  child: Focus(
+                    focusNode: _chromeFocus,
+                    child: ExcludeFocus(
+                      excluding: !chromeShown,
+                      child: ReaderChrome(
+                        session: session,
+                        chapters: chapters,
+                        shown: session.pageCount == 0
+                            ? null
+                            : (spreads.first(spread), spreads.last(spread)),
+                        onBack: () => unawaited(_close()),
+                        onSeek: _controller.goTo,
+                        onPrevious: _previous,
+                        onNext: _next,
+                        onContents: _openContents,
+                        onBookmark: () =>
+                            unawaited(_controller.toggleBookmark()),
+                        onDisplay: () =>
+                            unawaited(_showDisplaySettings(session)),
+                        onSearch: document.searchable
+                            ? () => unawaited(_search(session))
+                            : null,
+                        fullScreen: _fullScreen,
+                        // A TV is always full screen.
+                        onFullScreen: _remote ? null : _toggleFullScreen,
+                        rulerFocus: _rulerFocus,
+                        onShortcuts: paged ? null : () => _setHints(!_hints),
+                        hints: _hints,
+                        matches: [
+                          for (final hit
+                              in matches?.hits ?? const <SearchHit>[])
+                            hit.fraction,
+                        ],
+                        thumbnail: (page, size) =>
+                            _pageImage(session, page, size, ratio, colors),
+                        onBusy: _setBusy,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1499,7 +1627,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             ],
           );
           // The mouse moved: in full screen, the islands come back.
-          return touch
+          return paged
               ? stack
               : MouseRegion(onHover: _onMouseMove, child: stack);
         },

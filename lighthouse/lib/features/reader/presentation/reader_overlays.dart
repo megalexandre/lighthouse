@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/input_kind.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/l10n.dart';
+import '../../../widgets/focus_traversal.dart';
 import '../application/chapters.dart';
 import '../application/reader_controller.dart';
 import 'reader_chrome.dart';
@@ -283,19 +284,29 @@ class MatchNavigator extends StatelessWidget {
             icon: const Icon(Icons.keyboard_arrow_up),
             onPressed: count > 1 ? onPrevious : null,
           ),
-          IconButton(
-            key: ReaderScreen.nextMatchButton,
-            color: tokens.osdInk,
-            tooltip: l10n.nextMatch,
-            icon: const Icon(Icons.keyboard_arrow_down),
-            onPressed: count > 1 ? onNext : null,
-          ),
-          IconButton(
-            key: ReaderScreen.closeMatchesButton,
-            color: tokens.osdInk,
-            tooltip: l10n.closeMatches,
-            icon: const Icon(Icons.close),
-            onPressed: onClose,
+          // On a TV the next match has the focus when the search is done
+          // (the close, with only one): the center walks the matches.
+          TakeFocus(
+            enabled: focusOnOpen(context),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  key: ReaderScreen.nextMatchButton,
+                  color: tokens.osdInk,
+                  tooltip: l10n.nextMatch,
+                  icon: const Icon(Icons.keyboard_arrow_down),
+                  onPressed: count > 1 ? onNext : null,
+                ),
+                IconButton(
+                  key: ReaderScreen.closeMatchesButton,
+                  color: tokens.osdInk,
+                  tooltip: l10n.closeMatches,
+                  icon: const Icon(Icons.close),
+                  onPressed: onClose,
+                ),
+              ],
+            ),
           ),
         ],
       ),
