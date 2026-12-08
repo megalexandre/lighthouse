@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../api/models/base_item_dto.dart';
 import '../../../core/failure.dart';
+import '../../../core/input_kind.dart';
 import '../../../core/ticks.dart';
 import '../../../l10n/l10n.dart';
 import '../../../router.dart';
 import '../../../widgets/app_button.dart';
+import '../../../widgets/focus_traversal.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/presentation/item_card.dart';
 import '../../player/data/playback_repository.dart';
@@ -59,59 +61,71 @@ class _PlayButtonsState extends ConsumerState<PlayButtons> {
     final position = ticksToDuration(data?.playbackPositionTicks ?? 0);
     final resumable = !played && position > Duration.zero;
     final series = item.type == BaseItemKind.series;
-    final next = series
-        ? ref.watch(continueSeriesProvider(item.id)).value
+    final continued = series
+        ? ref.watch(continueSeriesProvider(item.id))
         : null;
+    final next = continued?.value;
+    // On a TV the page opens with the focus on the main button; a series
+    // watched to the end has none, and "watched" takes it.
+    final focus = focusOnOpen(context);
+    final noMain = continued != null && continued.hasValue && next == null;
 
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        // One primary button: Resume when there is a place, else Play.
-        if (series) ...[
-          if (next != null)
+    // ← → stay in the buttons.
+    return FocusLane(
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          // One primary button: Resume when there is a place, else Play.
+          if (series) ...[
+            if (next != null)
+              AppButton(
+                key: ItemScreen.playButton,
+                autofocus: focus,
+                icon: Icons.play_arrow,
+                label: switch (episodeNumber(next, context.l10n)) {
+                  final String number => context.l10n.playEpisode(number),
+                  null => context.l10n.play,
+                },
+                onPressed: () => context.push(
+                  Routes.play(next.id, start: resumePosition(next)),
+                ),
+              ),
+          ] else if (resumable) ...[
+            AppButton(
+              key: ItemScreen.resumeButton,
+              autofocus: focus,
+              icon: Icons.play_arrow,
+              label: context.l10n.resumeFrom(formatPosition(position)),
+              onPressed: () => _play(position),
+            ),
+            AppButton.secondary(
+              key: ItemScreen.playButton,
+              icon: Icons.replay,
+              label: context.l10n.startOver,
+              onPressed: () => _play(Duration.zero),
+            ),
+          ] else
             AppButton(
               key: ItemScreen.playButton,
+              autofocus: focus,
               icon: Icons.play_arrow,
-              label: switch (episodeNumber(next, context.l10n)) {
-                final String number => context.l10n.playEpisode(number),
-                null => context.l10n.play,
-              },
-              onPressed: () => context.push(
-                Routes.play(next.id, start: resumePosition(next)),
-              ),
+              label: context.l10n.play,
+              onPressed: () => _play(Duration.zero),
             ),
-        ] else if (resumable) ...[
-          AppButton(
-            key: ItemScreen.resumeButton,
-            icon: Icons.play_arrow,
-            label: context.l10n.resumeFrom(formatPosition(position)),
-            onPressed: () => _play(position),
+          AppIconButton(
+            key: ItemScreen.watchedButton,
+            autofocus: focus && noMain,
+            tooltip: played
+                ? context.l10n.markUnwatched
+                : context.l10n.markWatched,
+            selected: played,
+            icon: Icons.check,
+            onPressed: _saving ? null : () => _toggleWatched(played),
           ),
-          AppButton.secondary(
-            key: ItemScreen.playButton,
-            icon: Icons.replay,
-            label: context.l10n.startOver,
-            onPressed: () => _play(Duration.zero),
-          ),
-        ] else
-          AppButton(
-            key: ItemScreen.playButton,
-            icon: Icons.play_arrow,
-            label: context.l10n.play,
-            onPressed: () => _play(Duration.zero),
-          ),
-        AppIconButton(
-          key: ItemScreen.watchedButton,
-          tooltip: played
-              ? context.l10n.markUnwatched
-              : context.l10n.markWatched,
-          selected: played,
-          icon: Icons.check,
-          onPressed: _saving ? null : () => _toggleWatched(played),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -152,27 +166,30 @@ class _ReadButtonsState extends ConsumerState<ReadButtons> {
     final read = data?.played ?? false;
     final percent = (data?.playedPercentage ?? 0).round();
     final started = !read && (data?.playbackPositionTicks ?? 0) > 0;
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        AppButton(
-          key: ItemScreen.readButton,
-          icon: Icons.auto_stories,
-          label: started
-              ? context.l10n.continueReadingPercent(percent)
-              : context.l10n.read,
-          onPressed: () => context.push(Routes.read(item.id)),
-        ),
-        AppIconButton(
-          key: ItemScreen.watchedButton,
-          tooltip: read ? context.l10n.markUnread : context.l10n.markRead,
-          selected: read,
-          icon: Icons.check,
-          onPressed: _saving ? null : () => _toggleRead(read),
-        ),
-      ],
+    return FocusLane(
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          AppButton(
+            key: ItemScreen.readButton,
+            autofocus: focusOnOpen(context),
+            icon: Icons.auto_stories,
+            label: started
+                ? context.l10n.continueReadingPercent(percent)
+                : context.l10n.read,
+            onPressed: () => context.push(Routes.read(item.id)),
+          ),
+          AppIconButton(
+            key: ItemScreen.watchedButton,
+            tooltip: read ? context.l10n.markUnread : context.l10n.markRead,
+            selected: read,
+            icon: Icons.check,
+            onPressed: _saving ? null : () => _toggleRead(read),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -124,6 +125,7 @@ class ItemCard extends StatefulWidget {
     required this.width,
     this.aspectRatio,
     this.goesOn = false,
+    this.autofocus = false,
   });
 
   static Key keyFor(String itemId) => Key('item.$itemId');
@@ -179,6 +181,9 @@ class ItemCard extends StatefulWidget {
   /// middle of. The page stays a long press or the hover panel away.
   final bool goesOn;
 
+  /// It takes the focus when its screen opens (on a TV, [focusOnOpen]).
+  final bool autofocus;
+
   /// How long the mouse rests on a card before its panel opens (the
   /// theme's `cardHover: expand`).
   static const expandDelay = Duration(milliseconds: 450);
@@ -203,6 +208,9 @@ class _ItemCardState extends State<ItemCard> {
   final _popover = OverlayPortalController();
   Timer? _openTimer;
   Timer? _closeTimer;
+
+  /// The remote's center held down: its actions open when it runs out.
+  Timer? _holdTimer;
   Rect? _origin;
   final _scrolls = <ScrollPosition>[];
 
@@ -210,6 +218,7 @@ class _ItemCardState extends State<ItemCard> {
   void dispose() {
     _openTimer?.cancel();
     _closeTimer?.cancel();
+    _holdTimer?.cancel();
     _stopWatchingScrolls();
     super.dispose();
   }
@@ -278,6 +287,41 @@ class _ItemCardState extends State<ItemCard> {
     _scrolls.clear();
   }
 
+  /// On a remote, holding the center (as long as a long press) or the
+  /// menu key opens the card's actions, as the long press does on touch;
+  /// a short press opens the card. Without actions for the item the keys
+  /// do what they always do.
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    if (!CardActions.offeredFor(item)) return KeyEventResult.ignored;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.contextMenu when event is KeyDownEvent:
+        unawaited(CardActions.show(context, item));
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.select:
+        switch (event) {
+          case KeyDownEvent():
+            _holdTimer?.cancel();
+            _holdTimer = Timer(kLongPressTimeout, () {
+              if (mounted) unawaited(CardActions.show(context, item));
+            });
+          case KeyUpEvent():
+            if (_holdTimer?.isActive ?? false) _activate();
+            _holdTimer?.cancel();
+            _holdTimer = null;
+        }
+        return KeyEventResult.handled;
+      default:
+        return KeyEventResult.ignored;
+    }
+  }
+
+  /// What a tap on the card does.
+  void _activate() {
+    final route = widget.goesOn ? goOnRoute(item) : null;
+    if (route == null) return openItem(context, item);
+    unawaited(context.push(route));
+  }
+
   BaseItemDto get item => widget.item;
   double get _aspect => widget.aspectRatio ?? cardAspectRatio(item.type);
 
@@ -323,30 +367,32 @@ class _ItemCardState extends State<ItemCard> {
         scale: _lifted && !still ? 1.04 : 1,
         alignment: Alignment.bottomCenter,
         duration: const Duration(milliseconds: 150),
-        child: InkWell(
-          borderRadius: radius,
-          // The lift is the hover and focus feedback; no grey wash.
-          hoverColor: Colors.transparent,
-          focusColor: Colors.transparent,
-          // With the panel, the mouse opens it instead of lifting the
-          // card (the keyboard still lifts it).
-          onHover: (h) => setState(() => _hovered = h && !expands),
-          onFocusChange: (f) => setState(() => _focused = f),
-          onTap: () {
-            final route = widget.goesOn ? goOnRoute(item) : null;
-            if (route == null) return openItem(context, item);
-            unawaited(context.push(route));
-          },
-          // On touch the long press does what the hover panel does.
-          onLongPress: isTouch(context) && CardActions.offeredFor(item)
-              ? () => unawaited(CardActions.show(context, item))
-              : null,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              picture,
-              _Caption(item: item),
-            ],
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onKeyEvent: _onKey,
+          child: InkWell(
+            autofocus: widget.autofocus,
+            borderRadius: radius,
+            // The lift is the hover and focus feedback; no grey wash.
+            hoverColor: Colors.transparent,
+            focusColor: Colors.transparent,
+            // With the panel, the mouse opens it instead of lifting the
+            // card (the keyboard still lifts it).
+            onHover: (h) => setState(() => _hovered = h && !expands),
+            onFocusChange: (f) => setState(() => _focused = f),
+            onTap: _activate,
+            // On touch the long press does what the hover panel does.
+            onLongPress: isTouch(context) && CardActions.offeredFor(item)
+                ? () => unawaited(CardActions.show(context, item))
+                : null,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                picture,
+                _Caption(item: item),
+              ],
+            ),
           ),
         ),
       ),

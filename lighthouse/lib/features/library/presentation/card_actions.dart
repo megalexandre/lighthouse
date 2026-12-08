@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../api/models/base_item_dto.dart';
+import '../../../core/input_kind.dart';
 import '../../../l10n/l10n.dart';
 import '../../../router.dart';
 import '../application/library_providers.dart';
@@ -39,6 +40,9 @@ class CardActions extends ConsumerStatefulWidget {
         context: context,
         useSafeArea: true,
         showDragHandle: true,
+        // As tall as its actions: the default cap (9/16 of the window)
+        // cuts them on a TV, 540 tall less its overscan.
+        isScrollControlled: true,
         builder: (_) => CardActions(item: item),
       );
 
@@ -88,6 +92,8 @@ class _CardActionsState extends ConsumerState<CardActions> {
           const Divider(height: 1),
           ListTile(
             key: CardActions.mainButton,
+            // On a TV the sheet opens with the focus on it.
+            autofocus: focusOnOpen(context),
             leading: Icon(main.icon),
             title: Text(main.label),
             onTap: () => _go(main.route),

@@ -18,11 +18,16 @@ class HeroSlide extends ConsumerStatefulWidget {
     required this.item,
     required this.narrow,
     required this.still,
+    this.focusOn,
   });
 
   final BaseItemDto item;
   final bool narrow;
   final bool still;
+
+  /// Its button that takes the focus when it shows ([HeroCarousel.buttons]):
+  /// the one the keys left on the slide before.
+  final Key? focusOn;
 
   @override
   ConsumerState<HeroSlide> createState() => _SlideState();
@@ -76,7 +81,11 @@ class _SlideState extends ConsumerState<HeroSlide> {
                   ? double.infinity
                   : math.min(700, size.width * 0.48),
             ),
-            child: HeroCaption(item: widget.item, narrow: widget.narrow),
+            child: HeroCaption(
+              item: widget.item,
+              narrow: widget.narrow,
+              focusOn: widget.focusOn,
+            ),
           ),
         ),
       ],

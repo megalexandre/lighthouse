@@ -145,6 +145,8 @@ class _Arrow extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             hoverColor: Colors.transparent,
+            // The arrow keys page the row by moving through it.
+            canRequestFocus: false,
             child: DecoratedBox(
               // The page's own colour, fading into the row.
               decoration: BoxDecoration(

@@ -135,6 +135,7 @@ class AppIconButton extends StatelessWidget {
     this.selected = false,
     this.selectedIcon,
     this.selectedColor,
+    this.autofocus = false,
   });
 
   final IconData icon;
@@ -143,6 +144,7 @@ class AppIconButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool selected;
   final Color? selectedColor;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -152,6 +154,7 @@ class AppIconButton extends StatelessWidget {
     return FocusRing(
       borderRadius: pill,
       child: IconButton(
+        autofocus: autofocus,
         tooltip: tooltip,
         isSelected: selected,
         onPressed: onPressed,

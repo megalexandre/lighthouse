@@ -13,6 +13,8 @@ import '../../../core/theme/appearance.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
 import '../../../router.dart';
+import '../../../widgets/focus_ring.dart';
+import '../../../widgets/focus_traversal.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../library/application/library_providers.dart';
 
@@ -124,40 +126,43 @@ class _FloatingTopBarState extends ConsumerState<FloatingTopBar> {
     final views = ref.watch(userViewsProvider).value ?? const [];
 
     if (narrow) return _frame(context, _narrowContent(context, views));
-    final content = Row(
-      children: [
-        _Mark(
-          onTap: () => context.go(Routes.home),
-          // A phone has no room for the name beside the tabs and buttons.
-          showName: WindowSize.of(context) != WindowSize.compact,
-        ),
-        SizedBox(width: tokens.space(4)),
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _Tab(
-                  key: FloatingTopBar.homeTab,
-                  label: context.l10n.home,
-                  on: widget.activeView == null && widget.title == null,
-                  onTap: () => context.go(Routes.home),
-                ),
-                for (final view in views)
+    // ← → stay in the bar; ↓ goes down to the page.
+    final content = FocusLane(
+      child: Row(
+        children: [
+          _Mark(
+            onTap: () => context.go(Routes.home),
+            // A phone has no room for the name beside the tabs and buttons.
+            showName: WindowSize.of(context) != WindowSize.compact,
+          ),
+          SizedBox(width: tokens.space(4)),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
                   _Tab(
-                    key: FloatingTopBar.tab(view.id),
-                    label: view.name,
-                    on: widget.activeView == view.id,
-                    onTap: () => context.go(Routes.library(view.id)),
+                    key: FloatingTopBar.homeTab,
+                    label: context.l10n.home,
+                    on: widget.activeView == null && widget.title == null,
+                    onTap: () => context.go(Routes.home),
                   ),
-              ],
+                  for (final view in views)
+                    _Tab(
+                      key: FloatingTopBar.tab(view.id),
+                      label: view.name,
+                      on: widget.activeView == view.id,
+                      onTap: () => context.go(Routes.library(view.id)),
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
-        _searchBox(context),
-        SizedBox(width: tokens.space(2)),
-        _Profile(onSignOut: ref.read(authControllerProvider.notifier).logout),
-      ],
+          _searchBox(context),
+          SizedBox(width: tokens.space(2)),
+          _Profile(onSignOut: ref.read(authControllerProvider.notifier).logout),
+        ],
+      ),
     );
 
     return _frame(context, content);
@@ -269,11 +274,15 @@ class _FloatingTopBarState extends ConsumerState<FloatingTopBar> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            key: FloatingTopBar.searchButton,
-            tooltip: context.l10n.searchTooltip,
-            icon: const Icon(Icons.search),
-            onPressed: _searching ? () => _search(_query.text) : _openSearch,
+          FocusRing(
+            borderRadius: radius,
+            color: tokens.osdInk,
+            child: IconButton(
+              key: FloatingTopBar.searchButton,
+              tooltip: context.l10n.searchTooltip,
+              icon: const Icon(Icons.search),
+              onPressed: _searching ? () => _search(_query.text) : _openSearch,
+            ),
           ),
           AnimatedSize(
             duration: const Duration(milliseconds: 200),
@@ -285,23 +294,25 @@ class _FloatingTopBarState extends ConsumerState<FloatingTopBar> {
                         const SingleActivator(LogicalKeyboardKey.escape):
                             _closeSearch,
                       },
-                      child: TextField(
-                        key: FloatingTopBar.searchField,
-                        controller: _query,
-                        focusNode: _queryFocus,
-                        textInputAction: TextInputAction.search,
-                        onSubmitted: _search,
-                        onTapOutside: (_) {
-                          if (_query.text.isEmpty) _closeSearch();
-                        },
-                        style: TextStyle(color: tokens.osdInk),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          hintText: context.l10n.searchHintShort,
+                      child: ArrowsLeaveField(
+                        child: TextField(
+                          key: FloatingTopBar.searchField,
+                          controller: _query,
+                          focusNode: _queryFocus,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: _search,
+                          onTapOutside: (_) {
+                            if (_query.text.isEmpty) _closeSearch();
+                          },
+                          style: TextStyle(color: tokens.osdInk),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            filled: false,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            hintText: context.l10n.searchHintShort,
+                          ),
                         ),
                       ),
                     )
@@ -393,30 +404,34 @@ class _Tab extends StatelessWidget {
     final radius = BorderRadius.circular(tokens.radiusMd);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 1),
-      child: TextButton(
-        onPressed: onTap,
-        style: ButtonStyle(
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: FocusRing(
+        borderRadius: radius,
+        color: tokens.osdInk,
+        child: TextButton(
+          onPressed: onTap,
+          style: ButtonStyle(
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            ),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: radius),
+            ),
+            foregroundColor: WidgetStatePropertyAll(tokens.osdInk),
+            backgroundColor: WidgetStateProperty.resolveWith(
+              (s) => on
+                  ? tokens.osdInk.withValues(alpha: 0.18)
+                  : s.contains(WidgetState.hovered)
+                  ? tokens.osdHover
+                  : Colors.transparent,
+            ),
+            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+            textStyle: WidgetStatePropertyAll(
+              Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.2),
+            ),
           ),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: radius),
-          ),
-          foregroundColor: WidgetStatePropertyAll(tokens.osdInk),
-          backgroundColor: WidgetStateProperty.resolveWith(
-            (s) => on
-                ? tokens.osdInk.withValues(alpha: 0.18)
-                : s.contains(WidgetState.hovered)
-                ? tokens.osdHover
-                : Colors.transparent,
-          ),
-          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-          textStyle: WidgetStatePropertyAll(
-            Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.2),
-          ),
+          child: Text(label),
         ),
-        child: Text(label),
       ),
     );
   }
@@ -471,18 +486,25 @@ class _Profile extends ConsumerWidget {
       ],
       builder: (context, controller, _) => Tooltip(
         message: name.isEmpty ? context.l10n.profile : name,
-        child: InkWell(
-          key: FloatingTopBar.profileButton,
-          customBorder: const CircleBorder(),
-          onTap: () =>
-              controller.isOpen ? controller.close() : controller.open(),
-          // The disc is too small to tap: a ring of room around it.
-          child: isTouch(context)
-              ? Padding(
-                  padding: EdgeInsets.all((touchTarget - InitialDisc.size) / 2),
-                  child: disc,
-                )
-              : disc,
+        child: FocusRing(
+          borderRadius: BorderRadius.circular(touchTarget),
+          color: context.tokens.osdInk,
+          child: InkWell(
+            key: FloatingTopBar.profileButton,
+            customBorder: const CircleBorder(),
+            focusColor: Colors.transparent,
+            onTap: () =>
+                controller.isOpen ? controller.close() : controller.open(),
+            // The disc is too small to tap: a ring of room around it.
+            child: isTouch(context)
+                ? Padding(
+                    padding: EdgeInsets.all(
+                      (touchTarget - InitialDisc.size) / 2,
+                    ),
+                    child: disc,
+                  )
+                : disc,
+          ),
         ),
       ),
     );

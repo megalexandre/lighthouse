@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../api/models/base_item_dto.dart';
 import '../../../l10n/l10n.dart';
 import '../../../widgets/error_retry.dart';
+import '../../../widgets/focus_traversal.dart';
 import '../../home/presentation/home_screen.dart';
 import '../../library/data/library_repository.dart';
 
@@ -57,19 +58,21 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: TextField(
-          key: SearchScreen.field,
-          controller: _text,
-          autofocus: true,
-          decoration: InputDecoration(
-            hintText: context.l10n.searchHint,
-            border: InputBorder.none,
+        title: ArrowsLeaveField(
+          child: TextField(
+            key: SearchScreen.field,
+            controller: _text,
+            autofocus: true,
+            decoration: InputDecoration(
+              hintText: context.l10n.searchHint,
+              border: InputBorder.none,
+            ),
+            onChanged: _changed,
+            onSubmitted: (text) {
+              _debounce?.cancel();
+              setState(() => _term = text.trim());
+            },
           ),
-          onChanged: _changed,
-          onSubmitted: (text) {
-            _debounce?.cancel();
-            setState(() => _term = text.trim());
-          },
         ),
       ),
       body: _term.isEmpty

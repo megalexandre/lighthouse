@@ -5,6 +5,7 @@ import 'package:lighthouse/router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/fakes.dart';
+import '../../support/focus_walk.dart';
 import '../../support/layout.dart';
 
 // Every screen as on an Android TV (Prime, the only theme with a TV layout):
@@ -33,6 +34,38 @@ void main() {
       // An overflow is reported as an exception, which fails the test.
       expect(tester.takeException(), isNull);
       expectClearOfSystem(tester, margin: tvOverscan);
+    });
+  }
+
+  // The screens browsed with the arrows (TV1b). The player, the reader and
+  // Settings have keys of their own (TV1c, TV1d).
+  final browsed = {
+    for (final name in [
+      'home',
+      'libraries',
+      'library',
+      'movie',
+      'series',
+      'season',
+      'album',
+      'search',
+    ])
+      name: screens[name]!,
+  };
+  for (final MapEntry(key: name, value: location) in browsed.entries) {
+    testWidgets('$name: opens focused, and the arrows reach every control', (
+      tester,
+    ) async {
+      // A focused card does not grow: it keeps its place to be known by.
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await TestApp(theme: TestApp.prime).openOnTv(tester, location);
+      final walk = await walkFocus(tester);
+      expect(walk.lost, isEmpty, reason: 'the focus never goes away');
+      expect(walk.unreached, isEmpty, reason: 'reached: ${walk.reached}');
     });
   }
 

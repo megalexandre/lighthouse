@@ -11,6 +11,7 @@ import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
 import '../../../router.dart';
 import '../../../widgets/error_retry.dart';
+import '../../../widgets/focus_traversal.dart';
 import '../../../widgets/row_arrows.dart';
 import '../../../widgets/skeleton.dart';
 import '../../auth/application/auth_controller.dart';
@@ -73,14 +74,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     void openSearch() => context.push(Routes.search);
 
-    // Ctrl+F searches, as in jellyfin-desktop's keyboard.json.
+    // Ctrl+F searches, as in jellyfin-desktop's keyboard.json. The page
+    // holds the focus for it until something on it is focused; on a TV the
+    // carousel's Play (or the first card) takes it at once.
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyF, control: true):
             openSearch,
       },
       child: Focus(
-        autofocus: true,
+        autofocus: !focusOnOpen(context),
+        skipTraversal: true,
         child: context.tokens.components.topBar == TopBarStyle.floating
             ? _floating(context, views)
             : _scaffold(context, ref, session, views, openSearch),
@@ -105,20 +109,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               AsyncData(value: final views) => RefreshIndicator(
                 edgeOffset: barExtent,
                 onRefresh: () async => _refresh(),
-                child: ListView(
-                  controller: _scroll,
-                  padding: EdgeInsets.only(
-                    top: withHero ? 0 : barExtent + 16,
-                    // Scrolls past the gesture bar.
-                    bottom: 16 + MediaQuery.paddingOf(context).bottom,
+                child: CoveredTop(
+                  extent: barExtent,
+                  child: ListView(
+                    controller: _scroll,
+                    padding: EdgeInsets.only(
+                      top: withHero ? 0 : barExtent + 16,
+                      // Scrolls past the gesture bar.
+                      bottom: 16 + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    children: [
+                      if (withHero)
+                        HeroCarousel(key: HomeScreen.hero, items: hero),
+                      // The libraries are the bar's tabs: no row for them.
+                      if (views.isEmpty) _noLibraries,
+                      ..._rows(views),
+                    ],
                   ),
-                  children: [
-                    if (withHero)
-                      HeroCarousel(key: HomeScreen.hero, items: hero),
-                    // The libraries are the bar's tabs: no row for them.
-                    if (views.isEmpty) _noLibraries,
-                    ..._rows(views),
-                  ],
                 ),
               ),
               AsyncError(:final error) => Center(
@@ -167,10 +174,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   );
 
   /// Continue watching, Next up, Continue reading, then each library's
-  /// latest.
+  /// latest. On a TV the first card shown takes the focus, unless the
+  /// carousel's Play, built before them, took it.
   List<Widget> _rows(List<BaseItemDto> views) => [
     ItemRow(
       key: HomeScreen.resumeRow,
+      focusFirst: true,
       title: context.l10n.continueWatching,
       items: ref.watch(resumeProvider),
       onRetry: () => ref.invalidate(resumeProvider),
@@ -180,6 +189,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ),
     ItemRow(
       key: HomeScreen.nextUpRow,
+      focusFirst: true,
       title: context.l10n.nextUp,
       items: ref.watch(nextUpProvider),
       onRetry: () => ref.invalidate(nextUpProvider),
@@ -189,6 +199,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ),
     ItemRow(
       key: HomeScreen.resumeBooksRow,
+      focusFirst: true,
       title: context.l10n.continueReading,
       items: ref.watch(resumeBooksProvider),
       onRetry: () => ref.invalidate(resumeBooksProvider),
@@ -198,6 +209,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     for (final view in views)
       ItemRow(
         key: HomeScreen.latestRow(view.id),
+        focusFirst: true,
         title: context.l10n.latestIn(view.name),
         items: ref.watch(latestProvider(view.id)),
         onRetry: () => ref.invalidate(latestProvider(view.id)),
@@ -258,6 +270,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   title: context.l10n.myMedia,
                   items: AsyncData(views),
                   cardWidth: 240,
+                  focusFirst: true,
                 ),
               ..._rows(views),
             ],
@@ -285,6 +298,7 @@ class ItemRow extends StatelessWidget {
     this.cardWidth = 140,
     this.aspectRatio,
     this.goesOn = false,
+    this.focusFirst = false,
   });
 
   /// On a phone the cards are this much of [cardWidth]: about three
@@ -303,6 +317,11 @@ class ItemRow extends StatelessWidget {
   /// A row of what the user is in the middle of: a tap goes on with it
   /// (see [ItemCard.goesOn]).
   final bool goesOn;
+
+  /// On a TV its first card takes the focus when the screen opens
+  /// ([focusOnOpen]), if nothing has it yet (an empty row passes it on to
+  /// the next one that loads).
+  final bool focusFirst;
 
   @override
   Widget build(BuildContext context) {
@@ -338,6 +357,7 @@ class ItemRow extends StatelessWidget {
                 width: cardWidth,
                 aspectRatio: aspect,
                 goesOn: goesOn,
+                autofocus: focusFirst && i == 0 && focusOnOpen(context),
               ),
             ),
           ),
@@ -360,18 +380,22 @@ class ItemRow extends StatelessWidget {
         );
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding:
-                EdgeInsets.fromLTRB(margin, 0, margin, 8) + _sides(context),
-            child: Text(title, style: Theme.of(context).textTheme.titleLarge),
-          ),
-          body,
-        ],
+    // The arrows along the row stay in it, and the page shows its title
+    // with the card in focus.
+    return FocusLane(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding:
+                  EdgeInsets.fromLTRB(margin, 0, margin, 8) + _sides(context),
+              child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+            ),
+            body,
+          ],
+        ),
       ),
     );
   }

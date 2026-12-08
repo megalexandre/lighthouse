@@ -17,24 +17,28 @@ class HeroArrow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: forward ? Alignment.centerRight : Alignment.centerLeft,
-    child: Padding(
-      // Clear of a notch, or of the edges a TV may hide (its overscan).
-      padding: EdgeInsets.only(
-        left: 8 + MediaQuery.paddingOf(context).left,
-        right: 8 + MediaQuery.paddingOf(context).right,
-      ),
-      child: IconButton(
-        key: buttonKey,
-        tooltip: forward ? context.l10n.next : context.l10n.previous,
-        onPressed: onTap,
-        iconSize: 44,
-        color: context.tokens.osdInk,
-        icon: Icon(forward ? Icons.chevron_right : Icons.chevron_left),
-        style: const ButtonStyle(
-          fixedSize: WidgetStatePropertyAll(Size(56, 96)),
-          overlayColor: WidgetStatePropertyAll(Colors.transparent),
+  // For the mouse only: with the keys, ← and → on the slide's buttons turn
+  // it, and the focus would stop on the arrows on its way up to the bar.
+  Widget build(BuildContext context) => ExcludeFocus(
+    child: Align(
+      alignment: forward ? Alignment.centerRight : Alignment.centerLeft,
+      child: Padding(
+        // Clear of a notch, or of the edges a TV may hide (its overscan).
+        padding: EdgeInsets.only(
+          left: 8 + MediaQuery.paddingOf(context).left,
+          right: 8 + MediaQuery.paddingOf(context).right,
+        ),
+        child: IconButton(
+          key: buttonKey,
+          tooltip: forward ? context.l10n.next : context.l10n.previous,
+          onPressed: onTap,
+          iconSize: 44,
+          color: context.tokens.osdInk,
+          icon: Icon(forward ? Icons.chevron_right : Icons.chevron_left),
+          style: const ButtonStyle(
+            fixedSize: WidgetStatePropertyAll(Size(56, 96)),
+            overlayColor: WidgetStatePropertyAll(Colors.transparent),
+          ),
         ),
       ),
     ),

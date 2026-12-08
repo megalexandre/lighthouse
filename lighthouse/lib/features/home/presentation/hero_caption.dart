@@ -3,12 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../api/models/base_item_dto.dart';
+import '../../../core/input_kind.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/ticks.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
 import '../../../router.dart';
 import '../../../widgets/focus_ring.dart';
+import '../../../widgets/focus_traversal.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/presentation/item_card.dart';
 import 'hero_carousel.dart';
@@ -17,10 +19,18 @@ import 'hero_carousel.dart';
 /// (sized to the window), the facts, the start of the overview, Play (for
 /// a series: its next episode once started, else Episodes) and More info.
 class HeroCaption extends StatelessWidget {
-  const HeroCaption({super.key, required this.item, required this.narrow});
+  const HeroCaption({
+    super.key,
+    required this.item,
+    required this.narrow,
+    this.focusOn,
+  });
 
   final BaseItemDto item;
   final bool narrow;
+
+  /// Its button that takes the focus when it shows (see [HeroSlide]).
+  final Key? focusOn;
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +87,7 @@ class HeroCaption extends StatelessWidget {
             ),
           ],
           SizedBox(height: tokens.space(short ? 4 : 6)),
-          _Actions(item: item, movie: movie, narrow: narrow),
+          _Actions(item: item, movie: movie, narrow: narrow, focusOn: focusOn),
         ],
       ),
     );
@@ -129,11 +139,13 @@ class _Actions extends ConsumerWidget {
     required this.item,
     required this.movie,
     required this.narrow,
+    required this.focusOn,
   });
 
   final BaseItemDto item;
   final bool movie;
   final bool narrow;
+  final Key? focusOn;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -142,39 +154,56 @@ class _Actions extends ConsumerWidget {
         : ref.watch(continueSeriesProvider(item.id)).value;
     final l10n = context.l10n;
     final number = next == null ? null : episodeNumber(next, l10n);
-    return Row(
-      children: [
-        if (movie || next != null)
-          _WhiteButton(
-            key: HeroCarousel.playButton,
-            label: number == null ? l10n.play : l10n.playEpisode(number),
-            icon: Icons.play_arrow,
-            big: !narrow,
-            onPressed: () => context.push(switch (next) {
-              final BaseItemDto e => Routes.play(
-                e.id,
-                start: ticksToDuration(e.userData?.playbackPositionTicks ?? 0),
+    // ← → stay on the slide (the carousel turns it at the ends).
+    return FocusLane(
+      child: Row(
+        children: [
+          if (movie || next != null)
+            TakeFocus(
+              enabled: focusOn == HeroCarousel.playButton,
+              child: _WhiteButton(
+                key: HeroCarousel.playButton,
+                // On a TV the home opens with the focus here.
+                autofocus: focusOnOpen(context),
+                label: number == null ? l10n.play : l10n.playEpisode(number),
+                icon: Icons.play_arrow,
+                big: !narrow,
+                onPressed: () => context.push(switch (next) {
+                  final BaseItemDto e => Routes.play(
+                    e.id,
+                    start: ticksToDuration(
+                      e.userData?.playbackPositionTicks ?? 0,
+                    ),
+                  ),
+                  null => Routes.play(item.id),
+                }),
               ),
-              null => Routes.play(item.id),
-            }),
-          )
-        else
-          _WhiteButton(
-            key: HeroCarousel.playButton,
-            label: l10n.episodes,
-            icon: Icons.list,
-            big: !narrow,
-            onPressed: () => context.push(Routes.item(item.id)),
+            )
+          else
+            TakeFocus(
+              enabled: focusOn == HeroCarousel.playButton,
+              child: _WhiteButton(
+                key: HeroCarousel.playButton,
+                autofocus: focusOnOpen(context),
+                label: l10n.episodes,
+                icon: Icons.list,
+                big: !narrow,
+                onPressed: () => context.push(Routes.item(item.id)),
+              ),
+            ),
+          SizedBox(width: context.tokens.space(4)),
+          TakeFocus(
+            enabled: focusOn == HeroCarousel.infoButton,
+            child: _RoundButton(
+              key: HeroCarousel.infoButton,
+              tooltip: context.l10n.moreInfo,
+              icon: Icons.info_outline,
+              big: !narrow,
+              onPressed: () => context.push(Routes.item(item.id)),
+            ),
           ),
-        SizedBox(width: context.tokens.space(4)),
-        _RoundButton(
-          key: HeroCarousel.infoButton,
-          tooltip: context.l10n.moreInfo,
-          icon: Icons.info_outline,
-          big: !narrow,
-          onPressed: () => context.push(Routes.item(item.id)),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -183,12 +212,14 @@ class _Actions extends ConsumerWidget {
 class _WhiteButton extends StatelessWidget {
   const _WhiteButton({
     super.key,
+    this.autofocus = false,
     required this.label,
     required this.icon,
     required this.big,
     required this.onPressed,
   });
 
+  final bool autofocus;
   final String label;
   final IconData icon;
   final bool big;
@@ -203,6 +234,7 @@ class _WhiteButton extends StatelessWidget {
       borderRadius: radius,
       color: tokens.osdInk,
       child: TextButton.icon(
+        autofocus: autofocus,
         onPressed: onPressed,
         icon: Icon(icon, size: big ? 32 : 26),
         label: Text(label),

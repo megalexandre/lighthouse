@@ -20,3 +20,73 @@ Feature: TV
     And I pick {'Settings'} in the profile menu
     Then I see Settings
     And I do not see {'Swipe for brightness and volume'}
+
+  Scenario: Home opens on the carousel's Play, which the center presses
+    When I go home
+    Then the focus is on {'Play'}
+    When I press {'Center'} on the remote
+    Then the player is open
+
+  Scenario: Left and right at the carousel's ends turn it; the focus stays
+    When I go home
+    And I press {'Right'} on the remote
+    Then the focus is on {'More info'}
+    When I press {'Right'} on the remote
+    Then the carousel shows {'HEVC Movie'}
+    And the focus is on {'More info'}
+    When I press {'Left'} on the remote
+    And I press {'Left'} on the remote
+    Then the carousel shows {'Test Movie'}
+    And the focus is on {'Play'}
+
+  Scenario: The carousel holds still while the focus is on it
+    When I go home
+    And I wait for the carousel to move on
+    Then the carousel shows {'Test Movie'}
+
+  Scenario: Down to a row, along it and no further, and back the same way
+    When I go home
+    And I press {'Down'} on the remote
+    Then the focus is on {'Test Movie'}
+    When I press {'Right'} on the remote
+    Then the focus is on {'HEVC Movie'}
+    When I press {'Right'} on the remote
+    Then the focus is on {'HEVC Movie'}
+    When I press {'Down'} on the remote
+    Then the focus is on {'Test Show'}
+    When I press {'Up'} on the remote
+    Then the focus is on {'HEVC Movie'}
+    When I press {'Left'} on the remote
+    And I press {'Up'} on the remote
+    Then the focus is on {'Play'}
+    When I press {'Up'} on the remote
+    Then the focus is on {'Home'}
+
+  Scenario: A library opens on its first card; the center opens it on Play
+    When I open the {'Movies'} library
+    Then the focus is on {'Test Movie'}
+    When I press {'Center'} on the remote
+    Then I see the page of {'Test Movie'}
+    And the focus is on {'Play'}
+
+  Scenario: Holding the center on a card opens its actions; Back returns
+    When I open the {'Movies'} library
+    And I hold {'Center'} on the remote
+    Then the card's actions are open
+    And the focus is on {'Play'}
+    When I press {'Back'} on the remote
+    Then the card's actions are closed
+    And the focus is on {'Test Movie'}
+
+  Scenario: The menu key opens a card's actions too
+    When I open the {'Movies'} library
+    And I press {'Menu'} on the remote
+    Then the card's actions are open
+
+  Scenario: Down from the search field to the results, and back up
+    When I open the search for {'test'}
+    Then the focus is in the search field
+    When I press {'Down'} on the remote
+    Then the focus is on {'Test Movie'}
+    When I press {'Up'} on the remote
+    Then the focus is in the search field

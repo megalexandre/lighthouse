@@ -1,5 +1,8 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lighthouse/features/library/presentation/item_card.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The keys of a TV's remote, by the name a step gives them. Every remote
 /// has the arrows, the center and Back; some also the media keys.
@@ -13,6 +16,8 @@ const remoteKeys = {
   'Play/Pause': LogicalKeyboardKey.mediaPlayPause,
   'Fast forward': LogicalKeyboardKey.mediaFastForward,
   'Rewind': LogicalKeyboardKey.mediaRewind,
+  // Android's KEYCODE_MENU, on many remotes.
+  'Menu': LogicalKeyboardKey.contextMenu,
 };
 
 /// Presses [key] on the remote: one of [remoteKeys], sent as Android sends
@@ -29,4 +34,41 @@ Future<void> pressOnTheRemote(WidgetTester tester, String key) async {
     await tester.sendKeyEvent(logical, platform: 'android');
   }
   await tester.pumpAndSettle();
+}
+
+/// Holds [key] on the remote ([remoteKeys]) as long as a long press, then
+/// lets it go.
+Future<void> holdOnTheRemote(WidgetTester tester, String key) async {
+  final logical = remoteKeys[key]!;
+  await tester.sendKeyDownEvent(logical, platform: 'android');
+  await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+  await tester.sendKeyUpEvent(logical, platform: 'android');
+  await tester.pumpAndSettle();
+}
+
+/// The text, tip or item name the control with the focus shows: its own
+/// texts and tips, and a card's item's name.
+Set<String> focusedLabels() {
+  final context = FocusManager.instance.primaryFocus?.context;
+  if (context == null) return const {};
+  final labels = <String>{};
+  void visit(Element element) {
+    final widget = element.widget;
+    if (widget is RichText) labels.add(widget.text.toPlainText());
+    if (widget is Tooltip && widget.message != null) {
+      labels.add(widget.message!);
+    }
+    element.visitChildren(visit);
+  }
+
+  visit(context as Element);
+  context.visitAncestorElements((element) {
+    final widget = element.widget;
+    if (widget is Tooltip && widget.message != null) {
+      labels.add(widget.message!);
+    }
+    if (widget is ItemCard) labels.add(widget.item.name);
+    return widget is! Scrollable;
+  });
+  return labels;
 }

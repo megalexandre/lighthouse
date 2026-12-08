@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../api/models/base_item_dto.dart';
+import '../../../core/input_kind.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/design_tokens.dart';
 import '../../../l10n/l10n.dart';
@@ -118,8 +119,13 @@ class _Grid extends StatelessWidget {
           mainAxisExtent: ItemCard.heightFor(context, cardWidth, aspect),
         ),
         itemCount: views.length,
-        itemBuilder: (_, i) =>
-            ItemCard(item: views[i], width: cardWidth, aspectRatio: aspect),
+        itemBuilder: (_, i) => ItemCard(
+          item: views[i],
+          width: cardWidth,
+          aspectRatio: aspect,
+          // On a TV the page opens with the focus here.
+          autofocus: i == 0 && focusOnOpen(context),
+        ),
       );
     },
   );

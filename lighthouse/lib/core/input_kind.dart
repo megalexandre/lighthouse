@@ -113,3 +113,14 @@ Future<bool> isTelevision() async {
     return false;
   }
 }
+
+/// Whether a screen opens with the focus on its first control: on a TV,
+/// where nothing else points at one. With a mouse or a finger a focused
+/// control would only wear a ring nobody asked for.
+///
+/// Only the screen in front: one under it (the home under a library) keeps
+/// building (its carousel turns, its rows load), and an `autofocus` there
+/// would take the focus from the screen the user is on.
+bool focusOnOpen(BuildContext context) =>
+    inputKind(context) == InputKind.remote &&
+    (ModalRoute.isCurrentOf(context) ?? true);

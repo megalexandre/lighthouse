@@ -878,7 +878,7 @@ Achados no código, que no Android quebram sem erro visível:
   - O `tool/check.sh` continua só Linux: o build Android vai para a CI e para um `tool/check_android.sh`.
   - Release: APKs e AppImage na mesma tag.
 
-**TV — Android TV (TV1a feita; TV1b a TV4 planejadas)**
+**TV — Android TV (TV1a e TV1b feitas; TV1c a TV4 planejadas)**
 O mesmo app Android, numa TV e com controle remoto. Como na A, primeiro o que roda e se testa no Linux (TV1), depois
 a infraestrutura (TV2). O login sem digitar (TV3) vale para todas as plataformas e não depende das outras etapas.
 Por último, o que só uma TV de verdade confere (TV4).
@@ -921,20 +921,39 @@ Decisões:
       desktop `pointer`. O `expectClearOfSystem` do celular passou para `test/support/layout.dart` e aceita a margem.
     - Cenários: o voltar do controle sai da página, do player (guarda o ponto) e do livro; play/pausa, avançar e
       voltar rápido (um minuto) no player; as setas viram as páginas; Configurações sem os gestos de deslizar.
-  - **TV1b, foco nas telas de navegação (planejada):** hoje nenhuma tem `FocusTraversalGroup`; a home tem um
-    `Focus(autofocus)` invisível em volta da página, e os outros só ganham foco pelo padrão do Flutter.
-    - Toda tela começa com o foco num lugar: o Play do carrossel, o primeiro card, o Play do item.
-    - Uma linha de cards é um grupo: ← → andam na linha, que rola junto (`ensureVisible`); ↑ ↓ trocam de linha; de
-      cima da primeira linha, ↑ vai para a barra do topo. As setas das linhas (`RowArrows`) saem do percurso.
-    - O carrossel não troca de slide com o foco dentro (hoje só o mouse o segura) e não perde o foco quando troca
-      (o `AnimatedSwitcher` refaz os botões).
-    - Card com foco = card com hover (já sobe com o foco). Segurar o centro, ou o menu, abre o `CardActions`.
-    - Anel de foco onde falta: abas da barra do topo, setas do carrossel, perfil, linhas de episódio. A marca, os
-      pontos do carrossel e o disco de play do card não são focáveis (o card inteiro é).
-    - O foco volta a quem abriu uma folha, um menu ou o teclado.
-    - `tv_layout_test`: todo focável da tela é alcançado só com as setas (o teste percorre o foco e confere o que
-      visitou), e o foco nunca some.
-    - O desktop ganha a mesma navegação por setas: é o mesmo código.
+  - **TV1b, foco nas telas de navegação (feita):** home, bibliotecas, biblioteca, item (filme, série, temporada,
+    álbum) e busca. Configurações ficam para a TV1d: os idiomas são campos de texto (`DropdownMenu` com filtro), que
+    prendem as setas.
+    - Política de foco do app (`AppTraversalPolicy`, `lib/widgets/focus_traversal.dart`, em todas as rotas): o
+      foco direcional do Flutter é geométrico e ignora `FocusTraversalGroup`, então a política refaz a busca:
+      - `FocusLane`: as setas ao longo dela ficam nela (← → no fim de uma linha de cards param, em vez de pular para
+        outra linha ou para a barra do topo). Linhas de cards, barra do topo, botões do item, temporadas e os
+        botões do carrossel são faixas.
+      - ← → nunca saem da área que rola onde começaram (a página, ou a barra por cima dela).
+      - Voltar pelo mesmo caminho volta ao mesmo lugar: ↓ e depois ↑ dá no card de onde saiu.
+      - Na TV as setas passam pelo botão de voltar da tela: o controle tem o seu.
+      - O que ganha o foco rola só o necessário para aparecer inteiro, longe da barra flutuante (`CoveredTop`), das
+        inserções do sistema e da margem de overscan, e de lado longe da margem da página (`revealFocus`). Uma
+        linha aparece com o título; o carrossel aparece inteiro (`RevealWhole`).
+    - Foco ao abrir, só na TV (`focusOnOpen`) e só na tela da frente: o Play do carrossel (ou o primeiro card), o
+      primeiro card de uma biblioteca, o botão principal do item (ou "visto", numa série vista até o fim), o Play
+      de um álbum, o primeiro episódio de uma temporada. No desktop nada ganha foco sozinho: só ganharia um anel.
+      Achado: a home continua montada embaixo de outra tela, e o carrossel troca de slide lá; o `autofocus` do
+      slide novo tirava o foco da tela da frente. Por isso a regra da tela da frente.
+    - Carrossel: parado enquanto o foco está nele; ← no Play e → em "Mais informações" trocam de slide, e o foco
+      fica no mesmo botão do slide novo (`TakeFocus`: cada slide tem os seus nós de foco, porque o que sai ainda
+      aparece no fade). As setas do carrossel e das linhas são só do mouse.
+    - Card: segurar o centro (o tempo de um toque longo) ou a tecla de menu abre o `CardActions`, já com o foco na
+      ação principal; o voltar fecha e o foco volta ao card. A folha cresce até o que tem (o limite do Material, 9/16
+      da janela, cortava na TV).
+    - Episódios: o botão de detalhes saiu de dentro da linha (↓ vai de episódio em episódio, → vai ao botão), e a
+      linha ganhou o anel de foco. Anel também nas abas, na busca e no perfil da barra do topo.
+    - Busca: ↑ e ↓ saem do campo de texto (`ArrowsLeaveField`, também no campo da barra do topo); ← → continuam
+      com o cursor.
+    - Testes: `tv_layout_test` percorre cada tela como o controle (`test/support/focus_walk.dart`): de cada
+      controle alcançado, cada seta; todos os focáveis precisam ser alcançados e o foco nunca some. Cenários em
+      `test/scenarios/browse/tv.feature` (carrossel, linhas, cards, busca).
+    - O desktop ganha a mesma navegação pelas setas do teclado.
   - **TV1c, player no controle (planejada):** hoje o `_onKey` do player vê as setas antes de tudo (← → buscam, ↑ ↓
     mudam o volume), então elas não andam entre os botões.
     - Com os controles escondidos: ← → voltam e avançam 10 s; centro ou ↓ mostram os controles com o foco no
@@ -944,12 +963,16 @@ Decisões:
     - Voltar: fecha o menu ou o painel lateral, depois esconde os controles e só então sai.
     - Menu de configurações, tela de pausa e painel lateral pelas setas; o centro segurado desbloqueia o cadeado
       (hoje só Enter e Espaço).
-  - **TV1d, leitor e campos de texto (planejada):**
+  - **TV1d, leitor, campos de texto e Configurações (planejada):**
     - Leitor: ← → viram a página (já viram), o centro mostra as barras e as setas andam nelas, o voltar sai. Sumário
       e busca pelas setas.
     - Gravar uma nota de voz só aparece onde há microfone (`FEATURE_MICROPHONE` pelo canal; a maioria das TVs não
       tem); ouvir as notas funciona.
-    - Campos de texto: o centro abre o teclado do sistema; o app não desenha um teclado (conferir na TV2).
+    - Campos de texto: o centro abre o teclado do sistema; o app não desenha um teclado (conferir na TV2). ↑ ↓
+      saem do campo (`ArrowsLeaveField`, já na busca) no login e em conectar.
+    - Configurações: foco ao abrir e todas as linhas alcançadas pelas setas (entram no percurso do
+      `tv_layout_test`); os idiomas de áudio e legenda são `DropdownMenu` com filtro, um campo de texto que prende
+      as setas.
 - **TV2, o app no emulador de TV:**
   - Manifest: a categoria `LEANBACK_LAUNCHER`, `android:banner` (320×180, feito pelo `tool/gen_icons.py`) e
     `uses-feature` com `required="false"` para `android.software.leanback`, `android.hardware.touchscreen` e

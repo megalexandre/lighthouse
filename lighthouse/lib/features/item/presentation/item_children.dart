@@ -3,12 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../api/models/base_item_dto.dart';
+import '../../../core/input_kind.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/ticks.dart';
 import '../../../l10n/l10n.dart';
 import '../../../router.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/error_retry.dart';
+import '../../../widgets/focus_ring.dart';
+import '../../../widgets/focus_traversal.dart';
 import '../../../widgets/media_badge.dart';
 import '../../../widgets/skeleton.dart';
 import '../../library/application/library_providers.dart';
@@ -97,19 +100,21 @@ class _SeriesEpisodesState extends ConsumerState<SeriesEpisodes> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final season in seasons)
-                  ChoiceChip(
-                    key: ItemScreen.seasonKey(season.id),
-                    label: Text(season.name),
-                    selected: season.id == selected,
-                    showCheckmark: false,
-                    onSelected: (_) => setState(() => _picked = season.id),
-                  ),
-              ],
+            FocusLane(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final season in seasons)
+                    ChoiceChip(
+                      key: ItemScreen.seasonKey(season.id),
+                      label: Text(season.name),
+                      selected: season.id == selected,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _picked = season.id),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             EpisodeList(
@@ -156,8 +161,14 @@ class EpisodeList extends ConsumerWidget {
       ),
       builder: (episodes) => Column(
         children: [
-          for (final episode in episodes)
-            _EpisodeTile(episode: episode, next: episode.id == nextId),
+          for (final (i, episode) in episodes.indexed)
+            _EpisodeTile(
+              episode: episode,
+              next: episode.id == nextId,
+              // A season's page opens with the focus on its first episode
+              // (a series' on its Play).
+              autofocus: titled && i == 0 && focusOnOpen(context),
+            ),
         ],
       ),
     );
@@ -165,107 +176,139 @@ class EpisodeList extends ConsumerWidget {
 }
 
 class _EpisodeTile extends StatelessWidget {
-  const _EpisodeTile({required this.episode, this.next = false});
+  const _EpisodeTile({
+    required this.episode,
+    this.next = false,
+    this.autofocus = false,
+  });
 
   final BaseItemDto episode;
 
   /// The one the series goes on with.
   final bool next;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final progress = (episode.userData?.playedPercentage ?? 0) / 100;
     final number = episode.indexNumber;
-    return InkWell(
-      key: ItemScreen.episodeKey(episode.id),
-      borderRadius: BorderRadius.circular(context.tokens.radiusMd),
-      // Plays at once, from where it was left: what a tap on an episode
-      // is for. Its page is the info button's.
-      onTap: () =>
-          context.push(Routes.play(episode.id, start: resumePosition(episode))),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 200,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(context.tokens.radiusMd),
-                child: AspectRatio(
-                  aspectRatio: 16 / 9,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      ItemImage(item: episode, width: 200),
-                      if (next)
-                        Positioned(
-                          top: 8,
-                          left: 8,
-                          child: MediaBadge(
-                            key: ItemScreen.nextBadge,
-                            context.l10n.nextEpisode,
-                            highlight: true,
+    final radius = BorderRadius.circular(context.tokens.radiusMd);
+    // The info button beside the row, not in it: ↓ goes from row to row,
+    // → from a row to its button.
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: FocusRing(
+            borderRadius: radius,
+            child: InkWell(
+              key: ItemScreen.episodeKey(episode.id),
+              autofocus: autofocus,
+              borderRadius: radius,
+              focusColor: Colors.transparent,
+              // Plays at once, from where it was left: what a tap on an episode
+              // is for. Its page is the info button's.
+              onTap: () => context.push(
+                Routes.play(episode.id, start: resumePosition(episode)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 200,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(
+                          context.tokens.radiusMd,
+                        ),
+                        child: AspectRatio(
+                          aspectRatio: 16 / 9,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              ItemImage(item: episode, width: 200),
+                              if (next)
+                                Positioned(
+                                  top: 8,
+                                  left: 8,
+                                  child: MediaBadge(
+                                    key: ItemScreen.nextBadge,
+                                    context.l10n.nextEpisode,
+                                    highlight: true,
+                                  ),
+                                ),
+                              if (progress > 0)
+                                Align(
+                                  alignment: Alignment.bottomCenter,
+                                  child: LinearProgressIndicator(
+                                    value: progress,
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
-                      if (progress > 0)
-                        Align(
-                          alignment: Alignment.bottomCenter,
-                          child: LinearProgressIndicator(value: progress),
-                        ),
-                    ],
-                  ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  number == null
+                                      ? episode.name
+                                      : '$number. ${episode.name}',
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ),
+                              if (episode.userData?.played ?? false)
+                                const Icon(
+                                  Icons.check_circle_outline,
+                                  key: ItemCard.watchedMark,
+                                  size: 18,
+                                ),
+                            ],
+                          ),
+                          if (episode.runTimeTicks case final int ticks
+                              when ticks > 0)
+                            Text(
+                              formatRuntime(
+                                ticksToDuration(ticks),
+                                context.l10n,
+                              ),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          if (episode.overview case final String overview
+                              when overview.isNotEmpty)
+                            Text(
+                              overview,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          number == null
-                              ? episode.name
-                              : '$number. ${episode.name}',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                      ),
-                      if (episode.userData?.played ?? false)
-                        const Icon(
-                          Icons.check_circle_outline,
-                          key: ItemCard.watchedMark,
-                          size: 18,
-                        ),
-                      IconButton(
-                        key: ItemScreen.episodeInfoKey(episode.id),
-                        tooltip: context.l10n.details,
-                        icon: const Icon(Icons.info_outline),
-                        onPressed: () => context.push(Routes.item(episode.id)),
-                      ),
-                    ],
-                  ),
-                  if (episode.runTimeTicks case final int ticks when ticks > 0)
-                    Text(
-                      formatRuntime(ticksToDuration(ticks), context.l10n),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  if (episode.overview case final String overview
-                      when overview.isNotEmpty)
-                    Text(
-                      overview,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: IconButton(
+            key: ItemScreen.episodeInfoKey(episode.id),
+            tooltip: context.l10n.details,
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => context.push(Routes.item(episode.id)),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -356,6 +399,8 @@ class TrackList extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: 8),
           child: AppButton(
             key: ItemScreen.playButton,
+            // On a TV an album's page opens with the focus here.
+            autofocus: focusOnOpen(context),
             icon: Icons.play_arrow,
             label: context.l10n.play,
             onPressed: () => context.push(Routes.play(tracks.first.id)),

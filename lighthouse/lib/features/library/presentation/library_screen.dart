@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/failure.dart';
+import '../../../core/input_kind.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/design_tokens.dart';
 import '../../../core/window_size.dart';
@@ -183,6 +184,8 @@ class _Grid extends StatelessWidget {
                     item: page.items[i],
                     width: cardWidth,
                     aspectRatio: aspect,
+                    // On a TV the library opens with the focus here.
+                    autofocus: i == 0 && focusOnOpen(context),
                   );
                 },
               ),
