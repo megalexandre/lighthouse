@@ -7,6 +7,7 @@ import 'features/server/presentation/connection_banner.dart';
 import 'l10n/l10n.dart';
 import 'router.dart';
 import 'widgets/focus_traversal.dart';
+import 'widgets/remote_input.dart';
 
 /// Retry policy of the app's ProviderScope: none. Riverpod would otherwise
 /// retry a failing request up to 10 times with growing delays, showing a
@@ -35,7 +36,9 @@ class LighthouseApp extends ConsumerWidget {
         television: ref.watch(televisionProvider),
         child: TvSafeArea(
           child: AppFocusTraversal(
-            child: ConnectionBanner(child: child ?? const SizedBox.shrink()),
+            child: RemoteInput(
+              child: ConnectionBanner(child: child ?? const SizedBox.shrink()),
+            ),
           ),
         ),
       ),

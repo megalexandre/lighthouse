@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/input_kind.dart';
 import '../core/window_size.dart';
+import 'remote_input.dart';
 
 /// How the arrows move the focus, in the whole app (a TV's remote, a
 /// keyboard): Flutter's geometric search, with what a TV needs on top.
@@ -117,10 +118,12 @@ class AppTraversalPolicy extends ReadingOrderTraversalPolicy {
     ];
     if (ahead.isEmpty) return null;
     // Those in line with it (overlapping across the way it moves) first,
-    // the nearest of them; else the nearest at all.
+    // the nearest of them; else the nearest at all. Only touching is not in
+    // line: the player's seek bar right under its play button, starting
+    // before that button ends, would win → over the next button.
     final inLine = [
       for (final node in ahead)
-        if (_across(from, node.rect, along) == 0) node,
+        if (_overlaps(from, node.rect, along)) node,
     ];
     double cost(FocusNode node) {
       final to = node.rect;
@@ -169,6 +172,14 @@ class AppTraversalPolicy extends ReadingOrderTraversalPolicy {
         TraversalDirection.left => from.left - to.right,
         TraversalDirection.right => to.left - from.right,
       });
+
+  /// Whether they share some of their extent across the way it moves.
+  static bool _overlaps(Rect from, Rect to, Axis along) => switch (along) {
+    Axis.vertical =>
+      math.min(from.right, to.right) > math.max(from.left, to.left),
+    Axis.horizontal =>
+      math.min(from.bottom, to.bottom) > math.max(from.top, to.top),
+  };
 
   /// The gap between them across the way it moves; 0 when they overlap.
   static double _across(Rect from, Rect to, Axis along) => switch (along) {
@@ -298,7 +309,8 @@ class CoveredTop extends InheritedWidget {
 /// the system's insets and a TV's overscan (`MediaQuery.padding`), and,
 /// sideways, of the page's margin. Down the page it shows the whole
 /// [RevealWhole] or [FocusLane] the focus is in (a row's title with the
-/// card).
+/// card). First, with a remote, a keyboard the center opened goes
+/// ([putKeyboardAway]).
 ///
 /// The arguments of Flutter's own callback are not needed: the least
 /// scroll is right whichever way the focus came.
@@ -309,6 +321,7 @@ void revealFocus(
   Duration? duration,
   Curve? curve,
 }) {
+  putKeyboardAway();
   node.requestFocus();
   final context = node.context;
   if (context == null) return;

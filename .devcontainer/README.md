@@ -164,9 +164,14 @@ CMake that Flutter 3.50 asks for, and `adb`. The versions are pinned in the
 tool/emulator.sh              # from lighthouse/; --headless for no window
 flutter run -d emulator-5554
 tool/emulator.sh stop
+
+tool/emulator.sh --tv         # an Android TV, beside the phone if you like
+flutter run -d emulator-5556  # the PC's arrows, Enter and Esc are the remote
+tool/emulator.sh stop --tv
 ```
 
-The first start makes a Pixel 7 with Android 16. It lives in the
+The first start makes a Pixel 7 with Android 16 (with `--tv`, a 1080p
+Android TV 16). It lives in the
 `android-home` volume (`~/.android`), with the debug signing key, so both
 survive **Rebuild Container**. It needs, from the host:
 

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/failure.dart';
 import '../../../l10n/l10n.dart';
+import '../../../widgets/focus_ring.dart';
 import '../../../widgets/focus_traversal.dart';
 import '../application/auth_controller.dart';
 import 'auth_form.dart';
@@ -119,7 +120,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ? null
               : () => ref.read(authControllerProvider.notifier).changeServer(),
           child: Text(context.l10n.changeServer),
-        ),
+        ).withFocusRing(context),
       ],
     );
   }

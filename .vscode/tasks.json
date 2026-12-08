@@ -136,6 +136,26 @@
       "label": "lighthouse: start emulator and dev server",
       "dependsOn": ["lighthouse: start emulator", "lighthouse: prepare dev server"],
       "problemMatcher": []
+    },
+    {
+      // The Android TV emulator (emulator-5556), beside the phone's.
+      "label": "lighthouse: start TV emulator",
+      "type": "shell",
+      "command": "tool/emulator.sh --tv",
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "lighthouse: stop TV emulator",
+      "type": "shell",
+      "command": "tool/emulator.sh stop --tv",
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "lighthouse: start TV emulator and dev server",
+      "dependsOn": ["lighthouse: start TV emulator", "lighthouse: prepare dev server"],
+      "problemMatcher": []
     }
   ],
   "inputs": [

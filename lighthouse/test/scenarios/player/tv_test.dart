@@ -21,6 +21,7 @@ import './step/the_controls_are_shown.dart';
 import './step/the_focus_is_on_the.dart';
 import './step/the_volume_is.dart';
 import './step/there_is_no_button.dart';
+import './step/i_see_the_button.dart';
 import './step/the_player_is_still_open.dart';
 import './step/i_press_on_the_remote_until_the_focus_is_on_the.dart';
 import './step/i_hold_on_the_remote_for_seconds.dart';
@@ -28,16 +29,15 @@ import './step/the_settings_panel_shows_its_list.dart';
 import './step/the_focus_is_on.dart';
 import './step/the_settings_panel_is_closed.dart';
 import './step/the_server_is_told_the_subtitle.dart';
+import './step/i_see_the_pause_screen.dart';
 import './step/the_side_panel_is_open.dart';
 import './step/is_in_the_panels_slot.dart';
 import './step/the_side_panel_is_closed.dart';
 import './step/the_stream_of_is_open.dart';
-import './step/i_see_the_pause_screen.dart';
 import './step/the_episode_reaches_its_last_seconds.dart';
 import './step/the_player_is_closed.dart';
 import './step/the_playback_breaks_off.dart';
 import './step/it_started_at_seconds.dart';
-import './step/i_see_the_button.dart';
 
 void main() {
   setUpAll(() async {
@@ -211,6 +211,26 @@ void main() {
         );
       }
     });
+    testWidgets('''A TV is always full screen: no button for it''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''A TV is always full screen: no button for it''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'movie-1');
+        await iPressOnTheRemote(tester, 'Down');
+        await iSeeTheButton(tester, 'play/pause');
+        await thereIsNoButton(tester, 'full screen');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A TV is always full screen: no button for it''',
+          success,
+        );
+      }
+    });
     testWidgets('''Back hides the controls, then leaves''', (tester) async {
       var success = true;
       try {
@@ -311,6 +331,38 @@ void main() {
       } finally {
         await afterEach(
           '''A subtitle picked with the arrows''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''The settings opened over the pause screen give the focus back''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The settings opened over the pause screen give the focus back''');
+        await bddSetUp(tester);
+        await iPlay(tester, 'movie-1');
+        await iPressOnTheRemote(tester, 'Play/Pause');
+        await iWait(tester, '6 seconds');
+        await iSeeThePauseScreen(tester);
+        await iPressOnTheRemote(tester, 'Down');
+        await iPressOnTheRemoteUntilTheFocusIsOnThe(
+            tester, 'Right', 'settings');
+        await iPressOnTheRemote(tester, 'Center');
+        await iPressOnTheRemote(tester, 'Down');
+        await iPressOnTheRemote(tester, 'Center');
+        await iPressOnTheRemote(tester, 'Down');
+        await iPressOnTheRemote(tester, 'Center');
+        await theSettingsPanelIsClosed(tester);
+        await theFocusIsOnThe(tester, 'settings');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The settings opened over the pause screen give the focus back''',
           success,
         );
       }

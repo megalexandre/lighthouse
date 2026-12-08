@@ -3,26 +3,41 @@
 #
 #   tool/emulator.sh              starts it in a window, waits until it is up
 #   tool/emulator.sh --headless   the same without a window (tests, screenshots)
-#   tool/emulator.sh stop         turns it off
+#   tool/emulator.sh --tv         an Android TV instead of a phone (with or
+#                                 without --headless); the PC's arrows, Enter
+#                                 and Esc are the remote's
+#   tool/emulator.sh stop [--tv]  turns it off
 #
 # Anything else goes to the emulator as it is, e.g. `-wipe-data`, or
 # `-gpu swiftshader` where the window has no GPU (or draws badly).
 # The first start makes the device (kept in ~/.android, a volume).
-# Then: flutter run -d emulator-5554
+# Then: flutter run -d emulator-5554 (the TV: emulator-5556; both can run).
 #
-#   LIGHTHOUSE_AVD      the device's name   default: lighthouse
+#   LIGHTHOUSE_AVD      the device's name   default: lighthouse (lighthouse-tv)
 #   LIGHTHOUSE_DEVICE   its hardware        default: pixel_7 (a tablet:
-#                       pixel_tablet; `avdmanager list device` lists them)
+#                       pixel_tablet; `avdmanager list device` lists them;
+#                       the TV: tv_1080p)
 set -euo pipefail
 
-avd="${LIGHTHOUSE_AVD:-lighthouse}"
-device="${LIGHTHOUSE_DEVICE:-pixel_7}"
-image='system-images;android-36;google_apis;x86_64' # also in the Dockerfile
-port=5554
+tv=false
+for arg in "$@"; do [[ "$arg" == --tv ]] && tv=true; done
+# The system images are also in the Dockerfile.
+if $tv; then
+  avd="${LIGHTHOUSE_AVD:-lighthouse-tv}"
+  device="${LIGHTHOUSE_DEVICE:-tv_1080p}"
+  # TV images come out after the phone ones: `sdkmanager --list | grep -- -tv`.
+  image='system-images;android-36;android-tv;x86_64'
+  port=5556
+else
+  avd="${LIGHTHOUSE_AVD:-lighthouse}"
+  device="${LIGHTHOUSE_DEVICE:-pixel_7}"
+  image='system-images;android-36;google_apis;x86_64'
+  port=5554
+fi
 serial="emulator-$port"
 boot_timeout=300
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-log="$root/build/emulator.log"
+log="$root/build/$avd.log"
 
 fail() {
   echo "$*" >&2
@@ -46,7 +61,11 @@ command -v emulator > /dev/null ||
 headless=false
 extra=()
 for arg in "$@"; do
-  if [[ "$arg" == --headless ]]; then headless=true; else extra+=("$arg"); fi
+  case "$arg" in
+    --headless) headless=true ;;
+    --tv) ;;
+    *) extra+=("$arg") ;;
+  esac
 done
 
 if adb devices | grep -q "^$serial[[:space:]]"; then

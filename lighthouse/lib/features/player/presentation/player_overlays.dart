@@ -6,6 +6,7 @@ import '../../../core/input_kind.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/ticks.dart';
 import '../../../l10n/l10n.dart';
+import '../../../widgets/focus_ring.dart';
 import '../../../widgets/focus_traversal.dart';
 import '../../../widgets/player_glyph.dart';
 import '../../library/presentation/item_card.dart';
@@ -146,7 +147,7 @@ class _InterruptedNoticeState extends State<InterruptedNotice> {
                   TextButton(
                     onPressed: widget.onBack,
                     child: Text(context.l10n.back),
-                  ),
+                  ).withFocusRing(context, color: context.tokens.osdAccent),
                   const SizedBox(width: 8),
                   // On a TV it takes the remote: the center resumes.
                   TakeFocus(
@@ -158,7 +159,7 @@ class _InterruptedNoticeState extends State<InterruptedNotice> {
                       label: Text(
                         context.l10n.resumeFrom(formatPosition(widget.at)),
                       ),
-                    ),
+                    ).withFocusRing(context, color: context.tokens.osdAccent),
                   ),
                 ],
               ),

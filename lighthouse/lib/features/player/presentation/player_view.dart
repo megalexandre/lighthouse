@@ -226,10 +226,15 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     super.dispose();
   }
 
-  /// Full screen; floating, back to the window it floated from.
-  void _toggleFullscreen() => _floating
-      ? unawaited(ref.read(playerFloatingProvider.notifier).expand())
-      : ref.read(playerFullscreenProvider.notifier).toggle();
+  /// Full screen; floating, back to the window it floated from. A TV has
+  /// no system bars to hide: always full screen.
+  void _toggleFullscreen() {
+    if (_floating) {
+      unawaited(ref.read(playerFloatingProvider.notifier).expand());
+    } else if (inputKind(context) != InputKind.remote) {
+      ref.read(playerFullscreenProvider.notifier).toggle();
+    }
+  }
 
   /// How the video holds the phone's screen (free: no turning).
   ScreenHold get _held => ref.read(playerFullscreenProvider.notifier).hold;
@@ -485,7 +490,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   void _giveFocusBack() {
     final opener = _opener;
     _opener = null;
-    (opener != null && opener.context != null ? opener : _focus).requestFocus();
+    (opener?.context?.mounted ?? false ? opener! : _focus).requestFocus();
   }
 
   /// A remote goes into the controls: they show, the focus on play /
@@ -767,6 +772,9 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
         onAll: _panelContents == null ? null : _togglePanel,
       ),
     AnimatedOpacity(
+      // Keyed: the pause screen leaves as a menu opens, and unkeyed the
+      // controls would be built anew, losing the one that opened it.
+      key: const ValueKey('controls'),
       opacity: _osdVisible ? 1 : 0,
       // In quickly, out slowly.
       duration: Duration(milliseconds: _osdVisible ? 200 : 400),
@@ -784,7 +792,9 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               chapters: _chapters,
               thumbnails: _thumbnails,
               fullscreen: ref.watch(playerFullscreenProvider),
-              onFullscreen: _toggleFullscreen,
+              onFullscreen: inputKind(context) == InputKind.remote
+                  ? null
+                  : _toggleFullscreen,
               onNext: widget.onNext == null ? null : _next,
               onPrevious: _previous,
               onSeekBy: _seekBy,

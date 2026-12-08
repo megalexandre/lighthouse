@@ -878,7 +878,7 @@ Achados no código, que no Android quebram sem erro visível:
   - O `tool/check.sh` continua só Linux: o build Android vai para a CI e para um `tool/check_android.sh`.
   - Release: APKs e AppImage na mesma tag.
 
-**TV — Android TV (TV1a a TV1d feitas; TV2 a TV4 planejadas)**
+**TV — Android TV (TV1a a TV2 feitas; TV3 e TV4 planejadas)**
 O mesmo app Android, numa TV e com controle remoto. Como na A, primeiro o que roda e se testa no Linux (TV1), depois
 a infraestrutura (TV2). O login sem digitar (TV3) vale para todas as plataformas e não depende das outras etapas.
 Por último, o que só uma TV de verdade confere (TV4).
@@ -982,7 +982,7 @@ Decisões:
       leem.
     - Testes: o `tv_layout_test` percorre os controles do player (todos alcançados) e confere a tela de pausa na TV;
       `holdOnTheRemote` repete a tecla como o Android. Cenários em `test/scenarios/player/tv.feature`.
-    - Fica para a TV2: tela cheia sempre, sem o botão, e a janela flutuante só onde há PiP.
+    - Tela cheia sempre e a janela flutuante só onde há PiP saíram na TV2.
   - **TV1d, leitor, campos de texto e Configurações (feita):**
     - Leitor: na TV ele se comporta como no toque (página inteira, barras escondidas, sem o botão de tela cheia) e,
       como no player, quem tem o foco decide:
@@ -1002,7 +1002,7 @@ Decisões:
       `lighthouse/device`, lido uma vez em `main.dart`; fora do Android, sempre). A maioria das TVs não tem. As
       notas de voz ficam no aparelho que gravou, então a TV não ouve as gravadas no celular.
     - Campos de texto: ↑ ↓ saem do campo (`ArrowsLeaveField`) em conectar e no login. O centro abre o teclado do
-      sistema; o app não desenha um teclado (conferir na TV2).
+      sistema; o app não desenha um teclado (conferido na TV2).
     - Configurações: abrem com o foco na primeira linha, e todas as linhas são alcançadas pelas setas (entram no
       percurso do `tv_layout_test`).
     - `DropdownMenu` prende as setas mesmo fechado (a ação dele sempre consome a tecla). Com o controle, os idiomas
@@ -1012,17 +1012,45 @@ Decisões:
     - Testes: o `tv_layout_test` percorre Configurações, conectar, login, as barras do leitor e os ajustes de
       exibição; cenários em `test/scenarios/reader/tv.feature` e, para o celular sem microfone, em
       `highlights.feature`.
-- **TV2, o app no emulador de TV:**
-  - Manifest: a categoria `LEANBACK_LAUNCHER`, `android:banner` (320×180, feito pelo `tool/gen_icons.py`) e
-    `uses-feature` com `required="false"` para `android.software.leanback`, `android.hardware.touchscreen` e
-    `android.hardware.microphone`. Sem isso, o `RECORD_AUDIO` passa a exigir um microfone.
-  - `tool/emulator.sh --tv`: o aparelho `tv_1080p` com uma imagem de TV x86_64, também instalada no Dockerfile.
-    Conferir no `sdkmanager` qual API é a mais nova: as imagens de TV saem depois das de celular.
-  - Tela cheia sempre, sem o botão de tela cheia. A janela flutuante só onde o sistema tem PiP
-    (`FEATURE_PICTURE_IN_PICTURE`); nas outras TVs a oferta some (limite da plataforma).
-  - O botão Home pausa o vídeo; a música continua (`audio_service`, como no celular).
-  - Pronto, no emulador: o app abre pelo launcher da TV, entra no servidor, navega só com as setas, toca um vídeo
-    com troca de áudio e legenda, toca música e abre um livro de cada formato.
+- **TV2, o app no emulador de TV (feita):**
+  - Manifest: a categoria `LEANBACK_LAUNCHER`, `android:banner` (`drawable-xhdpi/banner.png`, 640×360 para os
+    320×180 dp, feito pelo `tool/gen_icons.py`: o farol e "Lighthouse" em Inter, das fontes do app) e `uses-feature`
+    com `required="false"` para `android.software.leanback`, `android.hardware.touchscreen` e
+    `android.hardware.microphone`. Sem isso, o `RECORD_AUDIO` passaria a exigir um microfone.
+  - `tool/emulator.sh --tv` (e `stop --tv`): o aparelho `tv_1080p` com `android-36;android-tv;x86_64` (Android TV
+    16), também no Dockerfile. Fica em `emulator-5556`, ao lado do celular (`emulator-5554`); tarefas do VS Code e
+    uma configuração de launch para ele.
+  - Player: na TV não há botão de tela cheia (não há barras do sistema a esconder; `onFullscreen` nulo). A janela
+    flutuante só aparece onde o sistema tem PiP (`FEATURE_PICTURE_IN_PICTURE`); o emulador de TV não tem, e o botão
+    some (limite da plataforma).
+  - Conferido no emulador, só com as teclas do controle (`adb shell input keyevent`): o app abre pelo launcher, é
+    detectado como TV, sem microfone e sem PiP; conecta e entra pelo teclado do sistema; navega home, bibliotecas e
+    item; toca um vídeo, troca áudio e legenda pelo menu; o Home pausa o vídeo (o `Video` do media_kit pausa ao ir
+    para o fundo) e a música continua; abre EPUB, PDF e CBZ, vira páginas e mostra as barras com o foco na régua.
+  - Achados no emulador (corrigidos):
+    - O foco não aparecia: o Flutter decide o modo de destaque (toque ou teclado) pelo aparelho que mandou a tecla,
+      e as teclas do adb (e talvez as do HDMI-CEC) vêm do aparelho virtual -1, que ele ignora. Com o controle, o
+      destaque é sempre o do teclado (`FocusHighlightStrategy.alwaysTraditional`).
+    - O teclado do sistema abria assim que um campo ganhava o foco e tomava as setas. Agora só o centro o abre
+      (`RemoteInput`, em `lib/widgets/remote_input.dart`): com o controle, o app troca o controle de texto por um
+      que não mostra nada (`TextInput.setInputControl`), e o centro num campo volta ao do sistema e reconecta o
+      campo (o Android não tem `TextInput.updateConfig`, então só reconectar muda o tipo de teclado). Sair do campo
+      (↓, `revealFocus`) guarda o teclado antes de o foco andar.
+    - Botões do Material (`FilledButton`, `OutlinedButton`, `TextButton`) não mostravam o anel: o
+      `backgroundBuilder` força o recorte, e um anel do tema não sai do botão. Cada um ganhou o seu
+      (`withFocusRing`); o `tv_layout_test` confere que todo nó do percurso em conectar e no login tem anel ou é um
+      campo.
+    - No player, → no play ia para a barra de progresso: "na mesma linha" aceitava retângulos que só se tocavam.
+      Agora pede sobreposição (`_overlaps` no `AppTraversalPolicy`, com teste em
+      `test/widgets/focus_traversal_test.dart`).
+    - A legenda não subia acima dos controles quando o player abria com eles à vista (o `Video` ainda não existia
+      ao pedir); o motor guarda a altura e a aplica ao montar.
+    - Abrir os ajustes com a tela de pausa à vista recriava os controles (a tela de pausa sai da lista do `Stack`
+      e o menu entra no fim), e o foco não voltava ao botão que abriu. A camada dos controles tem chave agora;
+      cenário em `player/tv.feature`.
+  - Não dá para ver no emulador sem janela: a imagem do vídeo (o mpv não cria contexto GL no SwiftShader; o som,
+    as legendas e os controles funcionam). Precisa de janela com X11 e a GPU do host (`-gpu host`), o que o
+    contêiner não tem hoje.
 - **TV3, entrar sem digitar (todas as plataformas):**
   - Quick Connect (o servidor deixa ligado por padrão, `QuickConnectAvailable`). Na tela de login, se
     `GET /QuickConnect/Enabled` disser que sim, um botão mostra o código de `POST /QuickConnect/Initiate`. O app

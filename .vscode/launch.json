@@ -105,6 +105,19 @@
       "toolArgs": ["--dart-define=JELLYFIN_SERVER=${env:JELLYFIN_URL}"]
     },
     {
+      // The same on the Android TV emulator (emulator-5556): the PC's
+      // arrows, Enter and Esc are the remote's.
+      "name": "Lighthouse Android TV (emulator, dev server)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "lighthouse",
+      "program": "lib/main.dart",
+      "deviceId": "emulator-5556",
+      "flutterMode": "debug",
+      "preLaunchTask": "lighthouse: start TV emulator and dev server",
+      "toolArgs": ["--dart-define=JELLYFIN_SERVER=${env:JELLYFIN_URL}"]
+    },
+    {
       // Android on whatever device is chosen in the status bar: a phone over
       // USB or Wi-Fi (adb through the host's server, see
       // .devcontainer/README.md), or an emulator on the host.

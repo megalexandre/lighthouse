@@ -8,6 +8,7 @@ import '../../../../api/models/base_item_dto.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/ticks.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../../widgets/focus_ring.dart';
 import '../../../../widgets/player_glyph.dart';
 import '../../../library/presentation/item_card.dart';
 import '../../application/play_queue.dart';
@@ -431,7 +432,7 @@ class _ComingRow extends StatelessWidget {
                 onPressed: all,
                 style: TextButton.styleFrom(foregroundColor: tokens.osdInk),
                 child: Text(allLabel),
-              ),
+              ).withFocusRing(context, color: tokens.osdAccent),
             ],
           ],
         ),

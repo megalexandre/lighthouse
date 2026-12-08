@@ -12,10 +12,13 @@ by ffmpeg's librsvg decoder, so nothing beyond the dev container is needed:
   web/favicon.png                 16 px
   plugin/thumb.png                640x360, the Jellyfin plugin's card
                                   (Dashboard > Plugins, wide like its cards)
+  android/.../drawable-xhdpi/banner.png   640x360, the Android TV launcher's
+                                  banner (320x180 dp), with the app's name
 
 Run again only to change the icon: python3 tool/gen_icons.py
 """
 
+import os
 import subprocess
 import sys
 import tempfile
@@ -73,15 +76,47 @@ def card(width: int, height: int) -> str:
     )
 
 
+def banner(width: int, height: int) -> str:
+    # The TV launcher shows the banner in a row of others, the name in it
+    # (Android asks for one): the drawing, then the name in the app's own
+    # font (assets/fonts), centred together.
+    left, top, right, bottom = 138, 92, 400, 436  # the drawing's bounds
+    scale = height * 0.56 / (bottom - top)
+    size = height * 0.16
+    # Inter Bold's "Lighthouse" is about 5.4 times its size wide.
+    gap, text = size * 0.45, size * 5.4
+    x = (width - (right - left) * scale - gap - text) / 2
+    y = (height - (bottom - top) * scale) / 2
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
+        f'height="{height}" viewBox="0 0 {width} {height}">'
+        f'<rect width="{width}" height="{height}" fill="{BG}"/>'
+        f'<g transform="translate({x - left * scale} {y - top * scale}) '
+        f'scale({scale})">{DRAWING}</g>'
+        f'<text x="{x + (right - left) * scale + gap}" '
+        f'y="{height / 2 + size * 0.36}" font-family="Inter" '
+        f'font-weight="700" font-size="{size}" fill="#10213F">Lighthouse</text>'
+        '</svg>'
+    )
+
+
 def render(size: int, out: Path, maskable: bool = False,
            source_svg: str | None = None) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp) / 'icon.svg'
         source.write_text(source_svg or svg(size, maskable))
+        # Only the app's fonts: the text looks the same on any machine.
+        fonts = Path(tmp) / 'fonts.conf'
+        fonts.write_text(
+            '<?xml version="1.0"?><fontconfig>'
+            f'<dir>{ROOT / "assets/fonts"}</dir>'
+            f'<cachedir>{Path(tmp) / "cache"}</cachedir></fontconfig>'
+        )
         subprocess.run(
             ['ffmpeg', '-v', 'error', '-y', '-i', str(source),
              '-frames:v', '1', '-pix_fmt', 'rgba', str(out)],
             check=True,
+            env={**os.environ, 'FONTCONFIG_FILE': str(fonts)},
         )
     print(out.relative_to(ROOT))
 
@@ -92,6 +127,9 @@ def main() -> int:
     for density, size in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96),
                           ('xxhdpi', 144), ('xxxhdpi', 192)]:
         render(size, res / f'mipmap-{density}' / 'ic_launcher.png')
+    (res / 'drawable-xhdpi').mkdir(exist_ok=True)
+    render(0, res / 'drawable-xhdpi' / 'banner.png',
+           source_svg=banner(640, 360))
     web = ROOT / 'web'
     render(16, web / 'favicon.png')
     for size in (192, 512):

@@ -15,6 +15,7 @@ import '../../../core/window.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
 import '../../../widgets/error_retry.dart';
+import '../../../widgets/focus_ring.dart';
 import '../../../widgets/loading_ring.dart';
 import '../application/chapters.dart';
 import '../application/reader_controller.dart';
@@ -1811,11 +1812,11 @@ class _NoteDialogState extends State<_NoteDialog> {
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.cancel),
-        ),
+        ).withFocusRing(context),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_text.text),
           child: Text(l10n.save),
-        ),
+        ).withFocusRing(context),
       ],
     );
   }
@@ -1871,12 +1872,12 @@ class _RecordingDialogState extends State<_RecordingDialog> {
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
           child: Text(l10n.cancel),
-        ),
+        ).withFocusRing(context),
         FilledButton(
           key: ReaderScreen.saveRecordingButton,
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(l10n.save),
-        ),
+        ).withFocusRing(context),
       ],
     );
   }

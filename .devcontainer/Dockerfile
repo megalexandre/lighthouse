@@ -71,13 +71,14 @@ RUN yes | /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/a
 # --- Stage 3: Android emulator ----------------------------------------------
 # On its own, so a new emulator or system image does not download the SDK
 # again. x86_64, the host's own architecture: KVM runs it at full speed.
-# The emulator has no pinned versions: the latest. The system image's name
-# is also in lighthouse/tool/emulator.sh.
+# The emulator has no pinned versions: the latest. The system images (a
+# phone, a TV) are named in lighthouse/tool/emulator.sh too.
 FROM android AS emulator
 
 RUN /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/android-sdk \
         "emulator" \
-        "system-images;android-36;google_apis;x86_64"
+        "system-images;android-36;google_apis;x86_64" \
+        "system-images;android-36;android-tv;x86_64"
 
 # --- Stage 4: Chrome for the web build's tests ------------------------------
 # Chrome for Testing (Google's builds for automation; Ubuntu's chromium is a

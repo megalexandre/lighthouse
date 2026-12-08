@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'focus_ring.dart';
+
 /// A button with the value chosen, which opens the choices in a dialog:
 /// the arrows go through them, Enter or a remote's center picks, Back or
 /// Esc closes. A TV's stand-in for a `DropdownMenu`, whose text field
@@ -72,7 +74,7 @@ class PickerButton<T> extends StatelessWidget {
         const Icon(Icons.arrow_drop_down),
       ],
     ),
-  );
+  ).withFocusRing(context);
 }
 
 /// The choices, the one chosen checked, focused and scrolled to.

@@ -10,6 +10,7 @@ import '../../../core/ticks.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
 import '../../../router.dart';
+import '../../../widgets/focus_ring.dart';
 import '../../../widgets/media_badge.dart';
 import '../../../widgets/skeleton.dart';
 import '../../library/presentation/item_card.dart';
@@ -235,7 +236,7 @@ class _HeaderText extends StatelessWidget {
               style: TextButton.styleFrom(padding: EdgeInsets.zero),
               onPressed: () => context.push(Routes.item(seriesId)),
               child: Text(seriesName, style: theme.textTheme.titleMedium),
-            ),
+            ).withFocusRing(context),
           Text(
             item.name,
             key: ItemScreen.title,

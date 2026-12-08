@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/input_kind.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/l10n.dart';
+import '../../../widgets/focus_ring.dart';
 import '../../../widgets/focus_traversal.dart';
 import '../application/chapters.dart';
 import '../application/reader_controller.dart';
@@ -384,12 +385,12 @@ class _GoToPageDialogState extends State<GoToPageDialog> {
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.cancel),
-        ),
+        ).withFocusRing(context),
         FilledButton(
           key: ReaderScreen.goToPageButton,
           onPressed: _go,
           child: Text(l10n.go),
-        ),
+        ).withFocusRing(context),
       ],
     );
   }

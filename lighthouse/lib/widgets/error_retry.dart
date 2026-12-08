@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import 'focus_ring.dart';
 
 /// An error message with a Retry button.
 class ErrorRetry extends StatelessWidget {
@@ -28,7 +29,7 @@ class ErrorRetry extends StatelessWidget {
             key: retryButton,
             onPressed: onRetry,
             child: Text(context.l10n.retry),
-          ),
+          ).withFocusRing(context),
         ],
       ),
     );

@@ -75,6 +75,12 @@ Feature: Playing on a TV
     Then the volume is {100}
     And there is no {'mute'} button
 
+  Scenario: A TV is always full screen: no button for it
+    When I play {'movie-1'}
+    And I press {'Down'} on the remote
+    Then I see the {'play/pause'} button
+    And there is no {'full screen'} button
+
   Scenario: Back hides the controls, then leaves
     When I play {'movie-1'}
     And I press {'Down'} on the remote
@@ -120,6 +126,21 @@ Feature: Playing on a TV
     And I press {'Center'} on the remote
     Then the server is told the {'Portuguese'} subtitle
     And the settings panel is closed
+    And the focus is on the {'settings'}
+
+  Scenario: The settings opened over the pause screen give the focus back
+    When I play {'movie-1'}
+    And I press {'Play/Pause'} on the remote
+    And I wait {'6 seconds'}
+    Then I see the pause screen
+    When I press {'Down'} on the remote
+    And I press {'Right'} on the remote until the focus is on the {'settings'}
+    And I press {'Center'} on the remote
+    And I press {'Down'} on the remote
+    And I press {'Center'} on the remote
+    And I press {'Down'} on the remote
+    And I press {'Center'} on the remote
+    Then the settings panel is closed
     And the focus is on the {'settings'}
 
   Scenario: The episodes panel: up and down roll it, the center plays, Back closes it

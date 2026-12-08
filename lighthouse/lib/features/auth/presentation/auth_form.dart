@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../widgets/focus_ring.dart';
 import '../../../widgets/loading_ring.dart';
 
 /// Centered, width-limited card used by the connect and login screens.
@@ -89,6 +90,6 @@ class SubmitButton extends StatelessWidget {
           // In the button's own (disabled) ink.
           ? LoadingRing.small(color: IconTheme.of(context).color)
           : Text(label),
-    );
+    ).withFocusRing(context);
   }
 }

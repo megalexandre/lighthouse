@@ -6,6 +6,7 @@ import 'package:lighthouse/features/player/presentation/osd/pause_screen.dart';
 import 'package:lighthouse/features/player/presentation/player_screen.dart';
 import 'package:lighthouse/features/reader/presentation/reader_screen.dart';
 import 'package:lighthouse/router.dart';
+import 'package:lighthouse/widgets/focus_ring.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/fakes.dart';
@@ -188,8 +189,36 @@ void main() {
       expect(walk.lost, isEmpty, reason: 'the focus never goes away');
       expect(walk.unreached, isEmpty, reason: 'reached: ${walk.reached}');
       expect(walk.reached, hasLength(greaterThanOrEqualTo(3)));
+      // Each shows it has the focus: a ring, or a field's own border.
+      final scope = FocusManager.instance.primaryFocus!.nearestScope!;
+      final unmarked = [
+        for (final node in scope.traversalDescendants)
+          if (node.context case final context?
+              when context.findAncestorWidgetOfExactType<FocusRing>() == null &&
+                  context.findAncestorStateOfType<EditableTextState>() == null)
+            '$node',
+      ];
+      expect(unmarked, isEmpty);
     });
   }
+
+  testWidgets("a field's keyboard opens with the center, and goes with the "
+      'focus', (tester) async {
+    final app = TestApp(theme: TestApp.prime)..television = true;
+    useTv(tester);
+    await app.pump(tester);
+    // Focused when the screen opens, but attached with no keyboard.
+    String keyboard() =>
+        (tester.testTextInput.setClientArgs!['inputType'] as Map)['name']
+            as String;
+    expect(keyboard(), 'TextInputType.none');
+    await pressOnTheRemote(tester, 'Center');
+    expect(keyboard(), 'TextInputType.url');
+    expect(tester.testTextInput.isVisible, isTrue);
+    // The next field starts without it.
+    await pressOnTheRemote(tester, 'Down');
+    expect(keyboard(), 'TextInputType.none');
+  });
 
   testWidgets('a remote drives it, not touch', (tester) async {
     await TestApp(theme: TestApp.prime).openOnTv(tester, Routes.home);

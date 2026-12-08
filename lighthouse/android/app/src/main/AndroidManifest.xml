@@ -12,6 +12,14 @@
     <!-- Voice notes on a book's highlights (record). Asked for when the
          first one is recorded. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- One APK for phones and TVs. Not required: TVs have no touchscreen
+         and most no microphone (RECORD_AUDIO would otherwise ask for one,
+         and the store would hide the app from them); phones have no
+         leanback. The app asks at run time (lib/core/input_kind.dart,
+         lib/features/reader/data/voice_note.dart). -->
+    <uses-feature android:name="android.software.leanback" android:required="false"/>
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <!-- networkSecurityConfig: Jellyfin servers on a home network are often
          plain http://, which Android 9+ blocks by default.
          Backup: the secure storage (session, DeviceId) stays out. Restored on
@@ -22,6 +30,7 @@
         android:label="Lighthouse"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
+        android:banner="@drawable/banner"
         android:networkSecurityConfig="@xml/network_security_config"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules">
@@ -49,6 +58,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+                <!-- The TV's home screen, with the banner. -->
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
             </intent-filter>
         </activity>
         <!-- audio_service: the music's service and the headset's buttons.

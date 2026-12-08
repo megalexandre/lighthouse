@@ -387,6 +387,10 @@ class MediaKitEngine implements PlayerEngine {
 
   final _videoKey = GlobalKey<VideoState>();
 
+  /// The last lift asked for: the video may not be built yet when the
+  /// player opens with its controls showing, and starts with it then.
+  double _lift = 0;
+
   /// Subtitles: 24 px off the bottom, plus the lift.
   static EdgeInsets _subtitlePadding(double lift) =>
       EdgeInsets.fromLTRB(16, 0, 16, 24 + lift);
@@ -403,18 +407,20 @@ class MediaKitEngine implements PlayerEngine {
         controls: null,
         fill: Colors.black,
         subtitleViewConfiguration: SubtitleViewConfiguration(
-          padding: _subtitlePadding(0),
+          padding: _subtitlePadding(_lift),
         ),
       ),
     ),
   };
 
   @override
-  void setSubtitleLift(double pixels) =>
-      _videoKey.currentState?.setSubtitleViewPadding(
-        _subtitlePadding(pixels),
-        duration: const Duration(milliseconds: 200),
-      );
+  void setSubtitleLift(double pixels) {
+    _lift = pixels;
+    _videoKey.currentState?.setSubtitleViewPadding(
+      _subtitlePadding(pixels),
+      duration: const Duration(milliseconds: 200),
+    );
+  }
 
   @override
   Future<void> dispose() async {

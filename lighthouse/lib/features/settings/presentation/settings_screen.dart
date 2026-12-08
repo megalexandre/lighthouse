@@ -17,6 +17,7 @@ import '../../../core/theme/theme_catalog.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
 import '../../../widgets/error_retry.dart';
+import '../../../widgets/focus_ring.dart';
 import '../../../widgets/picker_button.dart';
 import '../../../widgets/skeleton.dart';
 import '../../auth/application/auth_controller.dart';
@@ -441,7 +442,7 @@ class _ThemesFolder extends ConsumerWidget {
         ? TextButton(
             onPressed: () => unawaited(ref.read(folderOpenerProvider)(folder)),
             child: Text(context.l10n.openFolder),
-          )
+          ).withFocusRing(context)
         : null,
   );
 }

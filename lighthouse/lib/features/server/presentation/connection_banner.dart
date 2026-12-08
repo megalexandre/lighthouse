@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
+import '../../../widgets/focus_ring.dart';
 import '../../auth/application/auth_controller.dart';
 import '../application/connection_controller.dart';
 
@@ -51,7 +52,7 @@ class ConnectionBanner extends ConsumerWidget {
                       ref.read(connectionProvider.notifier).retryNow(),
                     ),
                     child: Text(context.l10n.retryNow),
-                  ),
+                  ).withFocusRing(context),
                 ],
               ),
             ),

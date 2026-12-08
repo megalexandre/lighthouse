@@ -57,7 +57,9 @@ class PlayerOsd extends StatelessWidget {
   final List<SeekChapter> chapters;
   final TrickplayThumbnails? thumbnails;
   final bool fullscreen;
-  final VoidCallback onFullscreen;
+
+  /// Null: no full-screen button (a TV, always full screen).
+  final VoidCallback? onFullscreen;
   final Future<void> Function()? onNext;
   final Future<void> Function() onPrevious;
   final Future<void> Function(Duration) onSeekBy;
@@ -569,17 +571,18 @@ class _Extras extends StatelessWidget {
                 : context.l10n.turnUpright,
             onPressed: _keepingUp(onTurn, osd.onInteract),
           ),
-        ControlButton(
-          key: PlayerScreen.fullscreenButton,
-          icon: osd.fullscreen
-              ? PlayerGlyph.exitFullscreen
-              : PlayerGlyph.fullscreen,
-          label: osd.fullscreen
-              ? context.l10n.exitFullScreen
-              : context.l10n.fullScreen,
-          shortcut: 'F',
-          onPressed: _keepingUp(osd.onFullscreen, osd.onInteract),
-        ),
+        if (osd.onFullscreen case final onFullscreen?)
+          ControlButton(
+            key: PlayerScreen.fullscreenButton,
+            icon: osd.fullscreen
+                ? PlayerGlyph.exitFullscreen
+                : PlayerGlyph.fullscreen,
+            label: osd.fullscreen
+                ? context.l10n.exitFullScreen
+                : context.l10n.fullScreen,
+            shortcut: 'F',
+            onPressed: _keepingUp(onFullscreen, osd.onInteract),
+          ),
       ],
     );
   }
