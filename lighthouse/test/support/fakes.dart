@@ -26,6 +26,7 @@ import 'package:lighthouse/app.dart';
 import 'package:lighthouse/core/device_levels.dart';
 import 'package:lighthouse/core/failure.dart';
 import 'package:lighthouse/core/floating_window.dart';
+import 'package:lighthouse/core/input_kind.dart';
 import 'package:lighthouse/core/storage.dart';
 import 'package:lighthouse/core/theme/appearance.dart';
 import 'package:lighthouse/core/theme/theme_catalog.dart';
@@ -1438,19 +1439,24 @@ class TestApp {
     }),
     defaultServerAddressProvider.overrideWithValue(defaultServerAddress),
     pageServerProvider.overrideWithValue(pageServer),
+    televisionProvider.overrideWithValue(television),
   ];
 
   ProviderContainer container() =>
       ProviderContainer.test(overrides: overrides, retry: noAutomaticRetry);
 
-  /// The touch device [open] opens on, once a scenario's `the app runs on
-  /// a {'phone'}` has set one ([runOn]); null, the desktop.
+  /// Whether the app runs on a TV ([useTv]): a remote drives it.
+  bool television = false;
+
+  /// The device [open] opens on, once a scenario's `the app runs on a
+  /// {'phone'}` has set one ([runOn]); null, the desktop.
   TestDevice? device;
 
-  /// Makes [open] open on [device], in Prime: the phone layout is made for
-  /// it only.
+  /// Makes [open] open on [device], in Prime: the phone and TV layouts are
+  /// made for it only.
   void runOn(TestDevice device) {
     this.device = device;
+    television = device.input == InputKind.remote;
     floating.android = true;
     appFiles.values['appearance'] = '{"chosenTheme":"$prime"}';
   }
@@ -1463,7 +1469,11 @@ class TestApp {
     Size window = TestWindows.desktop,
   }) async {
     if (device case final device?) {
-      usePhone(tester, sideways: device.sideways);
+      if (device.input == InputKind.remote) {
+        useTv(tester);
+      } else {
+        usePhone(tester, sideways: device.sideways);
+      }
       window = device.window;
     }
     useWindow(tester, window);
@@ -1486,6 +1496,14 @@ class TestApp {
     final size = sideways ? TestWindows.phoneSideways : TestWindows.phone;
     usePhone(tester, sideways: sideways, textScale: textScale);
     await open(tester, location, window: size);
+  }
+
+  /// [open] on an Android TV ([useTv]). The TV layout is made for Prime only,
+  /// so build the app with `TestApp(theme: TestApp.prime)`.
+  Future<void> openOnTv(WidgetTester tester, String location) async {
+    television = true;
+    useTv(tester);
+    await open(tester, location, window: TestWindows.tv);
   }
 
   /// Prime, the app's default theme and the only one with a phone layout.
@@ -1525,6 +1543,9 @@ abstract final class TestWindows {
 
   /// A desktop window (large), tall enough for every home row.
   static const desktop = Size(1600, 1200);
+
+  /// A 1080p TV: Android gives it 960×540 dp (expanded, like a desktop).
+  static const tv = Size(960, 540);
 }
 
 /// The test's window is [size] (logical pixels), until the test ends.
@@ -1535,16 +1556,24 @@ void useWindow(WidgetTester tester, Size size) {
   addTearDown(tester.view.reset);
 }
 
-/// The touch devices the scenarios run the app on ([TestApp.runOn]), by
+/// The Android devices the scenarios run the app on ([TestApp.runOn]), by
 /// the name a step gives them.
 enum TestDevice {
   phone('phone', TestWindows.phone),
   phoneSideways('phone on its side', TestWindows.phoneSideways, sideways: true),
 
   /// Wide enough for the desktop's top bar, with its search field.
-  tabletSideways('tablet on its side', Size(1280, 800));
+  tabletSideways('tablet on its side', Size(1280, 800)),
 
-  const TestDevice(this.called, this.window, {this.sideways = false});
+  /// Driven by its remote ([useTv]).
+  tv('TV', TestWindows.tv, input: InputKind.remote);
+
+  const TestDevice(
+    this.called,
+    this.window, {
+    this.sideways = false,
+    this.input = InputKind.touch,
+  });
 
   /// The device a step names: 'phone', 'phone on its side'...
   factory TestDevice.called(String name) =>
@@ -1552,6 +1581,9 @@ enum TestDevice {
 
   final String called;
   final Size window;
+
+  /// Touch, or a TV's remote.
+  final InputKind input;
 
   /// Held sideways: the camera's notch is on the left ([PhoneInsets]).
   final bool sideways;
@@ -1581,6 +1613,16 @@ void usePhone(
     ..viewPadding = insets;
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  debugDefaultTargetPlatformOverride = TargetPlatform.android;
+  addTearDown(() => debugDefaultTargetPlatformOverride = null);
+}
+
+/// The test runs as on an Android TV, until it ends: the window of
+/// [TestWindows.tv], with nothing of it taken by the system (the app keeps
+/// its own overscan margin, [tvOverscan]), and Android. The remote comes
+/// from [TestApp.television] ([TestApp.openOnTv], [TestApp.runOn]).
+void useTv(WidgetTester tester) {
+  useWindow(tester, TestWindows.tv);
   debugDefaultTargetPlatformOverride = TargetPlatform.android;
   addTearDown(() => debugDefaultTargetPlatformOverride = null);
 }

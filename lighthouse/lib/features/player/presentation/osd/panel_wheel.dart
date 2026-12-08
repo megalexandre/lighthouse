@@ -6,8 +6,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/input_kind.dart';
 import '../../../../core/theme/app_tokens.dart';
-import '../../../../core/touch.dart';
 import '../../../../l10n/l10n.dart';
 import '../player_screen.dart';
 import 'control_button.dart';

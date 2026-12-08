@@ -3,6 +3,7 @@ package io.github.megalexandre.lighthouse
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
 import android.app.RemoteAction
+import android.app.UiModeManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -44,11 +45,16 @@ class MainActivity : AudioServiceActivity() {
         // (lib/api/client_info.dart). "certificates": the file mpv checks
         // HTTPS servers with (lib/core/system_certificates.dart). The
         // rest: the player's swipes (lib/core/device_levels.dart), levels
-        // from 0 to 1.
+        // from 0 to 1. "television": whether a TV's remote drives the app
+        // (lib/core/input_kind.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lighthouse/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "name" -> result.success(deviceName())
+                    "television" -> result.success(
+                        (getSystemService(Context.UI_MODE_SERVICE) as UiModeManager)
+                            .currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+                    )
                     "certificates" -> writeCertificates(result)
                     "volume" -> result.success(volume())
                     "setVolume" -> {

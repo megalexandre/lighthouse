@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../api/models/base_item_dto.dart';
-import '../../../core/touch.dart';
+import '../../../core/input_kind.dart';
 import '../../../core/window_size.dart';
 import 'hero_controls.dart';
 import 'hero_slide.dart';

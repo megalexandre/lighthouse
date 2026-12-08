@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/input_kind.dart';
 import 'core/theme/appearance.dart';
 import 'features/server/presentation/connection_banner.dart';
 import 'l10n/l10n.dart';
@@ -29,8 +30,12 @@ class LighthouseApp extends ConsumerWidget {
       darkTheme: theme.dark,
       themeMode: theme.mode,
       routerConfig: ref.watch(routerProvider),
-      builder: (_, child) =>
-          ConnectionBanner(child: child ?? const SizedBox.shrink()),
+      builder: (_, child) => InputKindScope(
+        television: ref.watch(televisionProvider),
+        child: TvSafeArea(
+          child: ConnectionBanner(child: child ?? const SizedBox.shrink()),
+        ),
+      ),
     );
   }
 }

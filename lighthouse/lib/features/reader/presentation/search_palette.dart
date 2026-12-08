@@ -4,9 +4,9 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/input_kind.dart';
 import '../../../core/log.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/touch.dart';
 import '../../../l10n/l10n.dart';
 import '../application/chapters.dart';
 import '../data/book_document.dart';

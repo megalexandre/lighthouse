@@ -474,8 +474,9 @@ Dois eixos, decididos em lugares diferentes:
     celular (em pé ou deitado), barra de status, barra de gestos e o recorte da câmera (`PhoneInsets`), plataforma
     Android e escala de fonte. O `flutter test` usa Android por padrão; por isso o `TestApp` passou a rodar como
     Linux, e só o `usePhone` escolhe Android.
-  - Toque ou mouse: `isTouch(context)` (`lib/core/touch.dart`) segue a plataforma (`Theme.of(context).platform`).
-    Botões do Material já ganham alvo de 48 px no Android (`materialTapTargetSize.padded`).
+  - Toque ou mouse: `isTouch(context)` (`lib/core/touch.dart`, hoje `input_kind.dart`) segue a plataforma
+    (`Theme.of(context).platform`). Botões do Material já ganham alvo de 48 px no Android
+    (`materialTapTargetSize.padded`).
   - `test/features/phone/phone_layout_test.dart` passa em todas as telas, em pé e deitado:
     - nenhum texto ou ícone fica sob a barra de status, o recorte ou a barra de gestos (o que rola pode passar sob a
       barra de gestos);
@@ -877,7 +878,7 @@ Achados no código, que no Android quebram sem erro visível:
   - O `tool/check.sh` continua só Linux: o build Android vai para a CI e para um `tool/check_android.sh`.
   - Release: APKs e AppImage na mesma tag.
 
-**TV — Android TV (planejada)**
+**TV — Android TV (TV1a feita; TV1b a TV4 planejadas)**
 O mesmo app Android, numa TV e com controle remoto. Como na A, primeiro o que roda e se testa no Linux (TV1), depois
 a infraestrutura (TV2). O login sem digitar (TV3) vale para todas as plataformas e não depende das outras etapas.
 Por último, o que só uma TV de verdade confere (TV4).
@@ -895,33 +896,60 @@ Decisões:
 - **Teste à mão: só o emulador de TV por enquanto.** Ainda não há aparelho. O que o emulador não mostra fica para
   quando houver um: desempenho, decodificação por hardware, troca de modo de tela, HDMI.
 
-- **TV1, controle remoto e layout de TV (no Linux, como a A1):**
-  - Testes: `TestDevice.tv` (960×540, Android, entrada `remote`); `Given the app runs on a {'TV'}`; passos que apertam
-    setas, centro e voltar. `test/features/tv/tv_layout_test.dart` mede em todas as telas:
-    - nada interativo nem texto fora da margem segura da TV (48 dp dos lados, 27 dp em cima e embaixo, por causa do
-      overscan);
-    - todo elemento focável da tela é alcançado só com as setas (o teste percorre o foco e confere o que visitou);
-    - o foco nunca some: depois de fechar uma folha, um menu ou o teclado, ele volta a quem os abriu.
-  - Foco nas telas de navegação (hoje sem `FocusTraversalGroup`):
-    - toda tela começa com o foco num lugar (o Play do carrossel, o primeiro card, o Play do item);
-    - uma linha de cards é um grupo: ← → andam na linha, que rola junto (`ensureVisible`); ↑ ↓ trocam de linha;
-    - de cima da primeira linha, ↑ vai para a barra do topo;
-    - card com foco = card com hover (sobe, mostra o título). Segurar o centro, ou o menu, abre o `CardActions` do
-      toque longo.
-    - As setas funcionam igual no desktop com teclado: é o mesmo código, e o desktop ganha a navegação.
-  - Player no controle:
-    - com os controles escondidos: ← → voltam e avançam 10 s (como já fazem); centro ou ↓ mostram os controles com o
-      foco no play/pausa;
-    - com os controles à vista, as setas andam entre os botões e a barra de progresso; na barra, ← → buscam;
-    - ↑ ↓ não mexem no volume na TV, que fica com a TV e o receiver;
-    - voltar: fecha o menu ou o painel lateral, depois esconde os controles e só então sai (como o voltar da A1);
-    - o painel lateral (episódios, capítulos) se usa com as setas.
-  - Leitor: ← → viram a página (já existem), o centro mostra as barras, o voltar sai. O sumário e a busca se usam com
-    as setas. Gravar uma nota de voz só aparece onde há microfone (limite real: a maioria das TVs não tem); ouvir as
-    notas funciona.
-  - Campos de texto: o centro abre o teclado do sistema; o app não desenha um teclado.
-  - Pronto: desktop e celular sem mudança nos cenários e testes existentes; os cenários de TV em
-    `test/scenarios/tv/` (navegar até um filme, tocar, buscar, abrir um livro) passam só com as teclas do controle.
+- **TV1, controle remoto e layout de TV (no Linux, como a A1):** em quatro etapas, como a A1. Pronta quando desktop e
+  celular seguem sem mudança nos cenários e testes existentes, e os cenários de TV (navegar até um filme, tocar,
+  buscar, abrir um livro) passam só com as teclas do controle. Os cenários de TV ficam em cada área
+  (`browse/tv.feature`, `player/tv.feature`, `reader/tv.feature`), como `touch.feature` e `phone.feature`, e não numa
+  pasta `test/scenarios/tv/`, que copiaria os passos de todas.
+  - **TV1a, fundação e testes (feita):**
+    - `InputKind { pointer, touch, remote }` (`lib/core/input_kind.dart`, antes `touch.dart`); `isTouch` é
+      `inputKind == touch`, e os usos não mudaram. Na TV ele é falso: a TV herda o comportamento do mouse e teclado
+      (folga do hover nos cards, card que sobe com o foco, cadeado com foco, sem os gestos de deslizar). O que o
+      controle pede de diferente fica para a TV1b a TV1d.
+    - É TV: `televisionProvider`, lido uma vez antes do primeiro quadro (`main.dart`, como os temas) pelo método
+      `television` do canal `lighthouse/device` (`UiModeManager`, `UI_MODE_TYPE_TELEVISION`, no `MainActivity.kt`).
+      `inputKind(context)` o recebe do `InputKindScope`, no `builder` do `MaterialApp` (cobre rotas, folhas e menus).
+      O método só é conferido de verdade na TV2.
+    - Margem de overscan: na TV o app soma 48 dp dos lados e 27 dp em cima e embaixo ao `MediaQuery.padding`
+      (`TvSafeArea`, `tvOverscan`). As telas já desviavam da barra de status e do recorte do celular (A1a), então o
+      texto e os controles ficam dentro e os fundos (carrossel, vídeo, backdrop) vão até a borda. Só as setas do
+      carrossel estavam a 8 px da borda sem olhar o padding: agora desviam (também do recorte do celular deitado).
+    - Testes: `TestDevice.tv` (960×540, Android, entrada `remote`), `useTv`, `TestApp.openOnTv` e
+      `TestApp.television`; `Given the app runs on a {'TV'}`; `When I press {'Center'} on the remote` (setas, centro,
+      voltar, play/pausa, avançar, voltar rápido; `test/support/remote.dart`). `test/features/tv/tv_layout_test.dart`:
+      em todas as telas, nada fora da margem de overscan e nada transborda; a TV é `remote`, o celular `touch` e o
+      desktop `pointer`. O `expectClearOfSystem` do celular passou para `test/support/layout.dart` e aceita a margem.
+    - Cenários: o voltar do controle sai da página, do player (guarda o ponto) e do livro; play/pausa, avançar e
+      voltar rápido (um minuto) no player; as setas viram as páginas; Configurações sem os gestos de deslizar.
+  - **TV1b, foco nas telas de navegação (planejada):** hoje nenhuma tem `FocusTraversalGroup`; a home tem um
+    `Focus(autofocus)` invisível em volta da página, e os outros só ganham foco pelo padrão do Flutter.
+    - Toda tela começa com o foco num lugar: o Play do carrossel, o primeiro card, o Play do item.
+    - Uma linha de cards é um grupo: ← → andam na linha, que rola junto (`ensureVisible`); ↑ ↓ trocam de linha; de
+      cima da primeira linha, ↑ vai para a barra do topo. As setas das linhas (`RowArrows`) saem do percurso.
+    - O carrossel não troca de slide com o foco dentro (hoje só o mouse o segura) e não perde o foco quando troca
+      (o `AnimatedSwitcher` refaz os botões).
+    - Card com foco = card com hover (já sobe com o foco). Segurar o centro, ou o menu, abre o `CardActions`.
+    - Anel de foco onde falta: abas da barra do topo, setas do carrossel, perfil, linhas de episódio. A marca, os
+      pontos do carrossel e o disco de play do card não são focáveis (o card inteiro é).
+    - O foco volta a quem abriu uma folha, um menu ou o teclado.
+    - `tv_layout_test`: todo focável da tela é alcançado só com as setas (o teste percorre o foco e confere o que
+      visitou), e o foco nunca some.
+    - O desktop ganha a mesma navegação por setas: é o mesmo código.
+  - **TV1c, player no controle (planejada):** hoje o `_onKey` do player vê as setas antes de tudo (← → buscam, ↑ ↓
+    mudam o volume), então elas não andam entre os botões.
+    - Com os controles escondidos: ← → voltam e avançam 10 s; centro ou ↓ mostram os controles com o foco no
+      play/pausa.
+    - Com os controles à vista, as setas andam entre os botões e a barra de progresso; na barra, ← → buscam.
+    - ↑ ↓ não mexem no volume na TV, que fica com a TV e o receiver.
+    - Voltar: fecha o menu ou o painel lateral, depois esconde os controles e só então sai.
+    - Menu de configurações, tela de pausa e painel lateral pelas setas; o centro segurado desbloqueia o cadeado
+      (hoje só Enter e Espaço).
+  - **TV1d, leitor e campos de texto (planejada):**
+    - Leitor: ← → viram a página (já viram), o centro mostra as barras e as setas andam nelas, o voltar sai. Sumário
+      e busca pelas setas.
+    - Gravar uma nota de voz só aparece onde há microfone (`FEATURE_MICROPHONE` pelo canal; a maioria das TVs não
+      tem); ouvir as notas funciona.
+    - Campos de texto: o centro abre o teclado do sistema; o app não desenha um teclado (conferir na TV2).
 - **TV2, o app no emulador de TV:**
   - Manifest: a categoria `LEANBACK_LAUNCHER`, `android:banner` (320×180, feito pelo `tool/gen_icons.py`) e
     `uses-feature` com `required="false"` para `android.software.leanback`, `android.hardware.touchscreen` e

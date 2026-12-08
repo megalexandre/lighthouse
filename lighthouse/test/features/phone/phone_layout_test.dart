@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lighthouse/router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../support/fakes.dart';
+import '../../support/layout.dart';
 
 // Every screen as on an Android phone (Prime, the only theme with a phone
 // layout): upright under the status bar, on its side beside the camera's
@@ -60,37 +60,4 @@ void main() {
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     });
   }
-}
-
-/// No text or icon is under what the system covers: the status bar, a
-/// notch, the gesture bar. What scrolls may pass under the gesture bar
-/// (and what is scrolled out of the window is not checked).
-void expectClearOfSystem(WidgetTester tester) {
-  final view = tester.view;
-  final window = Offset.zero & view.physicalSize / view.devicePixelRatio;
-  final padding = view.padding;
-  final safe = Rect.fromLTRB(
-    padding.left / view.devicePixelRatio,
-    padding.top / view.devicePixelRatio,
-    window.width - padding.right / view.devicePixelRatio,
-    window.height - padding.bottom / view.devicePixelRatio,
-  );
-  final covered = <String>[];
-  for (final element in find.byType(RichText).evaluate()) {
-    final box = element.renderObject! as RenderBox;
-    if (!box.hasSize || box.size.isEmpty) continue;
-    final rect = box.localToGlobal(Offset.zero) & box.size;
-    if (!rect.overlaps(window)) continue;
-    final scrolls = Scrollable.maybeOf(element) != null;
-    final clear =
-        rect.left >= safe.left - 0.5 &&
-        rect.top >= safe.top - 0.5 &&
-        (rect.right <= safe.right + 0.5 || rect.right > window.right) &&
-        (scrolls || rect.bottom <= safe.bottom + 0.5);
-    if (!clear) {
-      final text = (element.widget as RichText).text.toPlainText();
-      covered.add('"$text" at $rect');
-    }
-  }
-  expect(covered, isEmpty, reason: 'safe area: $safe');
 }

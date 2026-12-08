@@ -9,6 +9,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'app.dart';
 import 'core/config.dart';
+import 'core/input_kind.dart';
 import 'core/licenses.dart';
 import 'core/log.dart';
 import 'core/platform.dart';
@@ -41,10 +42,15 @@ Future<void> main() async {
   registerBundledLicenses(rootBundle);
   // Read before the first frame, so it already has its theme.
   final themes = await loadBuiltInThemes(rootBundle);
+  final television = await isTelevision();
+  if (television) log.info('app', 'on a TV: driven by its remote');
   runApp(
     ProviderScope(
       retry: noAutomaticRetry,
-      overrides: [builtInThemesProvider.overrideWithValue(themes)],
+      overrides: [
+        builtInThemesProvider.overrideWithValue(themes),
+        televisionProvider.overrideWithValue(television),
+      ],
       child: const LighthouseApp(),
     ),
   );

@@ -20,7 +20,11 @@ class HeroArrow extends StatelessWidget {
   Widget build(BuildContext context) => Align(
     alignment: forward ? Alignment.centerRight : Alignment.centerLeft,
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      // Clear of a notch, or of the edges a TV may hide (its overscan).
+      padding: EdgeInsets.only(
+        left: 8 + MediaQuery.paddingOf(context).left,
+        right: 8 + MediaQuery.paddingOf(context).right,
+      ),
       child: IconButton(
         key: buttonKey,
         tooltip: forward ? context.l10n.next : context.l10n.previous,
