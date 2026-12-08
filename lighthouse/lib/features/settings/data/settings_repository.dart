@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/client_info.dart';
+import '../../../api/http_adapter.dart';
 import '../../../api/localization.dart';
 import '../../../api/models/culture_dto.dart';
 import '../../../api/models/user_configuration.dart';
@@ -83,6 +84,7 @@ final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
     store,
     onUnauthorized: auth.sessionExpired,
     onReachability: connection.report,
+    adapter: ref.read(httpAdapterProvider),
   );
 });
 

@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/client_info.dart';
+import '../../../api/http_adapter.dart';
 import '../../../api/models/base_item_dto.dart';
 import '../../../api/models/media_stream.dart';
 import '../../../api/models/playback_info_dto.dart';
@@ -71,6 +72,7 @@ final playbackRepositoryProvider = Provider<PlaybackRepository>((ref) {
     () => client,
     onUnauthorized: auth.sessionExpired,
     onReachability: connection.report,
+    adapter: ref.read(httpAdapterProvider),
     maxStreamingBitrate: settings.maxStreamingBitrate,
   );
 });

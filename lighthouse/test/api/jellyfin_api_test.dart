@@ -14,8 +14,13 @@ import '../support/fake_http.dart';
 const client = ClientInfo(deviceId: 'dev-1', device: 'pc');
 const url = 'http://jellyfin.test:8096';
 
-JellyfinApi api(FakeAdapter adapter, {String? token}) =>
-    JellyfinApi(baseUrl: url, client: client, token: token, adapter: adapter);
+JellyfinApi api(FakeAdapter adapter, {String? token}) => JellyfinApi(
+  baseUrl: url,
+  client: client,
+  token: token,
+  adapter: adapter,
+  retryDelays: const [Duration.zero, Duration.zero],
+);
 
 void main() {
   test('every request carries the auth header, with the token', () async {

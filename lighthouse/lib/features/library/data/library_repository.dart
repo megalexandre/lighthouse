@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/client_info.dart';
+import '../../../api/http_adapter.dart';
 import '../../../api/images.dart';
 import '../../../api/items.dart';
 import '../../../api/jellyfin_api.dart';
@@ -133,6 +134,7 @@ final libraryRepositoryProvider = Provider<LibraryRepository>((ref) {
     () => client,
     onUnauthorized: auth.sessionExpired,
     onReachability: connection.report,
+    adapter: ref.read(httpAdapterProvider),
   );
 });
 

@@ -1,6 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/client_info.dart';
+import '../../../api/http_adapter.dart';
 import '../../../api/jellyfin_api.dart';
 import '../../../api/models/public_system_info.dart';
 import '../../../api/system.dart';
@@ -15,13 +17,17 @@ abstract interface class ServerRepository {
 }
 
 final serverRepositoryProvider = Provider<ServerRepository>(
-  (ref) => JellyfinServerRepository(() => ref.read(clientInfoProvider.future)),
+  (ref) => JellyfinServerRepository(
+    () => ref.read(clientInfoProvider.future),
+    adapter: ref.read(httpAdapterProvider),
+  ),
 );
 
 class JellyfinServerRepository implements ServerRepository {
-  JellyfinServerRepository(this._client);
+  JellyfinServerRepository(this._client, {this._adapter});
 
   final Future<ClientInfo> Function() _client;
+  final HttpClientAdapter? _adapter;
 
   @override
   Future<ServerInfo> probe(String input) async {
@@ -32,7 +38,14 @@ class JellyfinServerRepository implements ServerRepository {
   }
 
   Future<ServerInfo> _probeOne(String url, ClientInfo client) async {
-    final api = JellyfinApi(baseUrl: url, client: client);
+    // A probe asks "does it answer now?": the caller decides what to do
+    // when not (the connect screen says so, the outage tries again later).
+    final api = JellyfinApi(
+      baseUrl: url,
+      client: client,
+      adapter: _adapter,
+      retry: false,
+    );
     final PublicSystemInfo info;
     try {
       info = await api.publicSystemInfo();

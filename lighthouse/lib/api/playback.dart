@@ -19,13 +19,16 @@ extension PlaybackApi on JellyfinApi {
     PlaybackInfoResponse.fromJson,
     body: request.toJson(),
     query: {'userId': request.userId},
+    // Only reads: asking twice is harmless.
+    retryable: true,
   );
 
   Future<void> reportPlaybackStart(PlaybackProgressInfo info) =>
       post('/Sessions/Playing', body: info.toJson());
 
   Future<void> reportPlaybackProgress(PlaybackProgressInfo info) =>
-      post('/Sessions/Playing/Progress', body: info.toJson());
+      // The latest position again: harmless twice.
+      post('/Sessions/Playing/Progress', body: info.toJson(), retryable: true);
 
   Future<void> reportPlaybackStopped(PlaybackStopInfo info) =>
       post('/Sessions/Playing/Stopped', body: info.toJson());

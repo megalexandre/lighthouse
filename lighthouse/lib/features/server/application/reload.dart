@@ -27,6 +27,13 @@ void reloadAfterOutage(Ref ref) {
     ..invalidate(playNeighborsProvider)
     ..invalidate(userConfigurationProvider)
     ..invalidate(languagesProvider);
+  sendPending(ref);
+}
+
+/// Playback reports and reading places that could not be sent go now: the
+/// server answers again, or never stopped (a call failed on a shaky
+/// network while the server was there).
+void sendPending(Ref ref) {
   ref.read(pendingReportsProvider.notifier).flush();
   ref.read(pendingReadingProvider.notifier).flush();
 }

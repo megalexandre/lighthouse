@@ -1,26 +1,36 @@
-import 'dart:io';
-
 import 'package:dio/dio.dart';
 
 import '../core/failure.dart';
 import '../core/log.dart';
+import '../core/platform.dart';
 import 'auth_interceptor.dart';
 import 'client_info.dart';
 import 'log_interceptor.dart';
+import 'retry_interceptor.dart';
 
 /// HTTP client for one server, optionally signed in ([token]). Endpoints
 /// live in extensions by area (system.dart, users.dart, items.dart...);
 /// every call goes through [guard], so callers only ever see a [Failure].
+///
+/// A request that never reached the server is sent again
+/// ([RetryInterceptor], with [retryDelays]); [retry] false turns that off,
+/// for probes, which ask "does it answer now?" and have their own retries.
 class JellyfinApi {
   JellyfinApi({
     required this.baseUrl,
     required this.client,
     this.token,
     HttpClientAdapter? adapter,
+    bool retry = true,
+    List<Duration> retryDelays = RetryInterceptor.defaultDelays,
   }) : dio = Dio(
          BaseOptions(
            baseUrl: baseUrl,
-           connectTimeout: const Duration(seconds: 10),
+           // In a browser this one runs until the response's headers come,
+           // so it holds the server's own time to answer (and the wait for
+           // one of the browser's few connections): a slow answer is not a
+           // missing server.
+           connectTimeout: Duration(seconds: onWeb ? 30 : 10),
            receiveTimeout: const Duration(seconds: 30),
            contentType: Headers.jsonContentType,
          ),
@@ -28,6 +38,7 @@ class JellyfinApi {
     dio.interceptors
       ..add(AuthInterceptor(client, token: token))
       ..add(RequestLogInterceptor());
+    if (retry) dio.interceptors.add(RetryInterceptor(dio, delays: retryDelays));
     if (adapter != null) dio.httpClientAdapter = adapter;
   }
 
@@ -83,16 +94,19 @@ class JellyfinApi {
   });
 
   /// POST of [body], returning a JSON object parsed by [parse].
+  /// [retryable]: safe to send twice (see [RetryInterceptor]).
   Future<T> postJson<T>(
     String path,
     T Function(Map<String, dynamic> json) parse, {
     Object? body,
     Map<String, dynamic>? query,
+    bool retryable = false,
   }) => guard((dio) async {
     final res = await dio.post<Object>(
       path,
       data: body,
       queryParameters: query,
+      options: retryable ? Options(extra: RetryInterceptor.retryable) : null,
     );
     return parse(_object(res));
   });
@@ -108,8 +122,17 @@ class JellyfinApi {
   });
 
   /// POST with no response body (204).
-  Future<void> post(String path, {Object? body}) =>
-      guard((dio) => dio.post<void>(path, data: body));
+  /// [retryable]: safe to send twice (see [RetryInterceptor]).
+  Future<void> post(String path, {Object? body, bool retryable = false}) =>
+      guard(
+        (dio) => dio.post<void>(
+          path,
+          data: body,
+          options: retryable
+              ? Options(extra: RetryInterceptor.retryable)
+              : null,
+        ),
+      );
 
   Map<String, dynamic> _object(Response<Object> res) {
     final data = res.data;
@@ -138,13 +161,8 @@ class JellyfinApi {
       case DioExceptionType.transformTimeout:
         return ServerError('response took too long to decode');
       case DioExceptionType.unknown:
-        final cause = e.error;
-        if (cause is SocketException ||
-            cause is HttpException ||
-            cause is HandshakeException) {
-          return ServerUnreachable(baseUrl);
-        }
-        return ServerError(cause?.toString() ?? e.message ?? 'unknown error');
+        if (nothingAnswered(e)) return ServerUnreachable(baseUrl);
+        return ServerError(e.error?.toString() ?? e.message ?? 'unknown error');
     }
   }
 }
