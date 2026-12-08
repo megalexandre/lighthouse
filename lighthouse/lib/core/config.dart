@@ -6,6 +6,6 @@ const clientName = 'Lighthouse';
 const appVersion = '0.7.0';
 
 /// Address prefilled on the connect screen. Empty unless the build passes
-/// `--dart-define=JELLYFIN_SERVER=<url>`, as the "Lighthouse (dev
-/// server)" launch configuration does.
+/// `--dart-define=JELLYFIN_SERVER=<url>`, as the "· dev server" launch
+/// configurations do.
 const defaultServerAddress = String.fromEnvironment('JELLYFIN_SERVER');

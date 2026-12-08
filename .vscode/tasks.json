@@ -1,13 +1,16 @@
 {
   // Tasks for lighthouse/. Run with "Tasks: Run Task", or as a
-  // preLaunchTask from launch.json. Ctrl+Shift+B lists the build tasks
-  // (release build, AppImage, APK, generated code).
+  // preLaunchTask from launch.json. The picker sorts them by name, so the
+  // name's prefix groups them: Android, Build, Dev server, Test.
+  // Ctrl+Shift+B lists the Build ones; "Tasks: Run Test Task" the Test ones
+  // (the full check is the default).
   "version": "2.0.0",
   "options": { "cwd": "${workspaceFolder}/lighthouse" },
   "tasks": [
+    // Build
     {
       // The release app: build/linux/x64/release/bundle/lighthouse.
-      "label": "lighthouse: build (release)",
+      "label": "Build: Linux release",
       "type": "shell",
       // Waits for any other Flutter Linux build (see tool/with_build_lock.sh).
       "command": "tool/with_build_lock.sh flutter build linux --release",
@@ -18,7 +21,7 @@
     {
       // Build, then pack it as build/Lighthouse-<version>-x86_64.AppImage
       // (see lighthouse/tool/build_appimage.sh).
-      "label": "lighthouse: AppImage",
+      "label": "Build: AppImage",
       "type": "shell",
       "command": "tool/build_appimage.sh",
       "group": "build",
@@ -26,10 +29,10 @@
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
     {
-      // The phone app (arm64): build/app/outputs/flutter-apk/app-release.apk,
+      // The phone and TV app (arm64): build/app/outputs/flutter-apk/app-release.apk,
       // signed with Flutter's debug key for now (see lighthouse/docs/guides/releasing.md,
       // "Android"). No build lock: it does not touch linux/flutter/ephemeral/.
-      "label": "lighthouse: APK (release)",
+      "label": "Build: APK release",
       "type": "shell",
       "command": "flutter build apk --release --target-platform android-arm64",
       "group": "build",
@@ -37,18 +40,42 @@
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
     {
-      // Regenerates the freezed / json_serializable files after a model change.
-      "label": "lighthouse: generate code",
+      // The web app, served at a site's root: build/Lighthouse-<version>-web.zip
+      // (see lighthouse/tool/build_web.sh for --base-href).
+      "label": "Build: web zip",
+      "type": "shell",
+      "command": "tool/build_web.sh",
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      // The Jellyfin plugin that serves the web app at <server>/Lighthouse/:
+      // build/Lighthouse-<version>-jellyfin-plugin.zip (see
+      // lighthouse/tool/build_plugin.sh).
+      "label": "Build: Jellyfin plugin zip",
+      "type": "shell",
+      "command": "tool/build_plugin.sh",
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      // Regenerates the freezed / json_serializable files after a model
+      // change, and the scenarios' tests after a .feature one.
+      "label": "Build: generate code",
       "type": "shell",
       "command": "dart run build_runner build --delete-conflicting-outputs",
       "group": "build",
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
+
+    // Test
     {
-      // Everything: format, analyze, unit / widget, server and integration
-      // tests (see lighthouse/tool/check.sh).
-      "label": "lighthouse: check (all tests)",
+      // Everything, as CI: format, analyze, unit / widget, server,
+      // integration (Linux and web) and plugin tests (see lighthouse/tool/check.sh).
+      "label": "Test: check (all)",
       "type": "shell",
       "command": "tool/check.sh",
       "group": { "kind": "test", "isDefault": true },
@@ -56,8 +83,17 @@
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
     {
+      // Format, analysis and the tests that need no server.
+      "label": "Test: check (fast)",
+      "type": "shell",
+      "command": "tool/check.sh --fast",
+      "group": "test",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
       // Unit and widget tests only: fast, no server needed.
-      "label": "lighthouse: unit tests",
+      "label": "Test: unit and widget",
       "type": "shell",
       "command": "flutter test --exclude-tags server",
       "group": "test",
@@ -65,9 +101,18 @@
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
     {
+      // Integration tests on the release-like (AOT) build, headless.
+      "label": "Test: integration (profile)",
+      "type": "shell",
+      "command": "tool/profile_test.sh",
+      "group": "test",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
       // Behaviour scenarios (test/**/*.feature): makes their tests from the
       // .feature files, then runs every one. See tool/scenarios.sh.
-      "label": "lighthouse: scenarios (all features)",
+      "label": "Test: scenarios (all)",
       "type": "shell",
       "command": "tool/scenarios.sh",
       "group": "test",
@@ -77,7 +122,7 @@
     {
       // The feature open in the editor (its .feature, its _test.dart or one
       // of its steps); asks for part of a scenario's name, empty for all.
-      "label": "lighthouse: scenarios (this feature)",
+      "label": "Test: scenarios (this feature)",
       "type": "shell",
       "command": "tool/scenarios.sh",
       "args": ["${file}", "${input:scenarioName}"],
@@ -89,72 +134,66 @@
       // Keeps the tests in step with the .feature files while you write
       // them (and makes the stub of a new step). Stop it with the trash
       // icon of its terminal.
-      "label": "lighthouse: scenarios (regenerate on save)",
+      "label": "Test: scenarios (regenerate on save)",
       "type": "shell",
       "command": "dart run build_runner watch --delete-conflicting-outputs",
       "isBackground": true,
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
-    {
-      // Integration tests on the release-like (AOT) build, headless.
-      "label": "lighthouse: integration tests (profile)",
-      "type": "shell",
-      "command": "tool/profile_test.sh",
-      "group": "test",
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
-    },
+
+    // Dev server
     {
       // Waits for the dev server and finishes its setup if it was never
       // done (user dev / dev, libraries over /media). Changes nothing on an
       // already set-up server. See lighthouse/tool/dev_server.sh.
-      "label": "lighthouse: prepare dev server",
+      "label": "Dev server: prepare",
       "type": "shell",
       "command": "tool/dev_server.sh",
       "problemMatcher": [],
       "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
-    }
-,
+    },
+
+    // Android: the emulators in the container (lighthouse/tool/emulator.sh),
+    // the phone on emulator-5554 and the TV on emulator-5556; both can run.
+    // Start returns once it has booted, at once when it is already up; its
+    // terminal shows, as a failure (no X11 access, no KVM) says why there.
     {
-      // The Android emulator in the container; returns once it has booted,
-      // at once when it is already up. See lighthouse/tool/emulator.sh.
-      "label": "lighthouse: start emulator",
+      "label": "Android: start emulator",
       "type": "shell",
       "command": "tool/emulator.sh",
       "problemMatcher": [],
-      "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
     {
-      "label": "lighthouse: stop emulator",
+      "label": "Android: stop emulator",
       "type": "shell",
       "command": "tool/emulator.sh stop",
       "problemMatcher": [],
       "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
     },
     {
-      "label": "lighthouse: start emulator and dev server",
-      "dependsOn": ["lighthouse: start emulator", "lighthouse: prepare dev server"],
+      "label": "Android: start emulator and dev server",
+      "dependsOn": ["Android: start emulator", "Dev server: prepare"],
       "problemMatcher": []
     },
     {
-      // The Android TV emulator (emulator-5556), beside the phone's.
-      "label": "lighthouse: start TV emulator",
+      "label": "Android: start TV emulator",
       "type": "shell",
       "command": "tool/emulator.sh --tv",
       "problemMatcher": [],
-      "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
     {
-      "label": "lighthouse: stop TV emulator",
+      "label": "Android: stop TV emulator",
       "type": "shell",
       "command": "tool/emulator.sh stop --tv",
       "problemMatcher": [],
       "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
     },
     {
-      "label": "lighthouse: start TV emulator and dev server",
-      "dependsOn": ["lighthouse: start TV emulator", "lighthouse: prepare dev server"],
+      "label": "Android: start TV emulator and dev server",
+      "dependsOn": ["Android: start TV emulator", "Dev server: prepare"],
       "problemMatcher": []
     }
   ],

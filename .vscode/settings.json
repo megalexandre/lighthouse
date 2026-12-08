@@ -1,6 +1,6 @@
 {
   // The web version runs on Flutter's "web-server" device (launch.json
-  // "Lighthouse Web"), for a browser on the host: the extension hides it
+  // "Web"), for a browser on the host: the extension hides it
   // unless told to show it.
   "dart.flutterShowWebServerDevice": "always",
 

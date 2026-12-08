@@ -120,8 +120,8 @@ Dois lugares:
   desenhado pelo PDFium (`books_flow_test`, confere os pixels) e o keyring.
 
 Para rodar: `tool/scenarios.sh` (todas), `tool/scenarios.sh <arquivo> ["parte do nome"]` (uma feature; de um arquivo
-de `step/` ou `hook/`, as features da pasta), ou as tasks do VS Code "scenarios (all features)", "scenarios (this
-feature)" (a feature aberta no editor) e "scenarios (regenerate on save)". Todas regeneram os testes antes de rodar; as
+de `step/` ou `hook/`, as features da pasta), ou as tasks do VS Code "Test: scenarios (all)", "Test: scenarios (this
+feature)" (a feature aberta no editor) e "Test: scenarios (regenerate on save)". Todas regeneram os testes antes de rodar; as
 de `integration_test/` pedem o servidor de teste e usam o build lock. Os testes de unidade e de tela continuam em Dart
 puro; o Gherkin fica para os fluxos de usuário.
 
@@ -1102,7 +1102,7 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     `player/data/mpv.dart` (sem efeito no web). O mute no web baixa o volume a 0 e volta depois.
 - **W1, o app abre no navegador (em andamento):** compila (`flutter build web`), e o resto do app continua
   igual (`tool/check.sh --fast` verde). Conferido à mão num navegador fora do dev container (launch.json
-  "Lighthouse Web (dev server)", servidor `http://localhost:8096`): entra no servidor. Falta: um
+  "Web · dev server", servidor `http://localhost:8096`): entra no servidor. Falta: um
   teste que rode no navegador (precisa de um Chrome no dev container); `tool/check.sh` compilar o web.
 - **W2, reprodução (feita no Chrome; faltam outros navegadores):**
   - Perfil de navegador (`browserDeviceProfile`, de `browserDeviceProfile.js` do jellyfin-web, só com o que todo

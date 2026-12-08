@@ -73,7 +73,7 @@ Everything else (Flutter, libmpv, a Jellyfin server) lives in containers.
 2. In the container terminal, set up the dev server:
    `bash lighthouse/tool/dev_server.sh`. It finishes the setup wizard
    (user `dev`, password `dev`) and creates the Movies, Shows and Music
-   libraries. The launch config "Lighthouse (dev server)" runs it too.
+   libraries. The launch config "Linux · dev server" runs it too.
    You can also do it by hand at <http://localhost:8096>.
 3. To start the dev server from scratch (new libraries, no users), on the
    host: `docker compose -p jellyfin-dev down`, then
@@ -225,7 +225,7 @@ with it, Linux included (`flutter run -d linux`, the integration tests).
 ## Web
 
 The web build (`flutter build web`) runs in the host's browser: Run and Debug
-"Lighthouse Web (dev server)" serves it at <http://localhost:8090> (port
+"Web · dev server" serves it at <http://localhost:8090> (port
 forwarded by VS Code, see `forwardPorts` in `devcontainer.json`), with the
 dev server filled in as `http://localhost:8096`, the address the host sees.
 

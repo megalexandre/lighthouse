@@ -13,7 +13,7 @@ flutter run -d linux
 ```
 
 The development server is `$JELLYFIN_URL` (http://jellyfin:8096). In VS Code,
-**Run and Debug → "Lighthouse (dev server)"** gets it ready and opens
+**Run and Debug → "Linux · dev server"** gets it ready and opens
 the app with its address already on the connect screen. It runs
 `tool/dev_server.sh` first, which waits for the server and, if its setup was
 never finished, finishes it (user `dev` / `dev`, change with

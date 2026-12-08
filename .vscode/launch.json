@@ -1,10 +1,26 @@
 {
-  // Run and Debug (F5) for the Flutter app in lighthouse/.
-  // The window opens on the host display (see .devcontainer/README.md).
+  // Run and Debug (F5) for the Flutter app in lighthouse/, grouped by where
+  // it runs; in each group the dev server one first (its preLaunchTask gets
+  // the server ready, see lighthouse/tool/dev_server.sh). The Linux window
+  // opens on the host display (see .devcontainer/README.md).
   "version": "0.2.0",
   "configurations": [
+    // Linux
     {
-      "name": "Lighthouse (debug)",
+      "name": "Linux · dev server",
+      "presentation": { "group": "1 linux", "order": 1 },
+      "type": "dart",
+      "request": "launch",
+      "cwd": "lighthouse",
+      "program": "lib/main.dart",
+      "deviceId": "linux",
+      "flutterMode": "debug",
+      "preLaunchTask": "Dev server: prepare",
+      "toolArgs": ["--dart-define=JELLYFIN_SERVER=${env:JELLYFIN_URL}"]
+    },
+    {
+      "name": "Linux",
+      "presentation": { "group": "1 linux", "order": 2 },
       "type": "dart",
       "request": "launch",
       "cwd": "lighthouse",
@@ -13,21 +29,8 @@
       "flutterMode": "debug"
     },
     {
-      // Prepares the dev server ($JELLYFIN_URL) first, then opens the app
-      // with its address filled in on the connect screen.
-      // First run of a fresh server: sign in as dev / dev.
-      "name": "Lighthouse (dev server)",
-      "type": "dart",
-      "request": "launch",
-      "cwd": "lighthouse",
-      "program": "lib/main.dart",
-      "deviceId": "linux",
-      "flutterMode": "debug",
-      "preLaunchTask": "lighthouse: prepare dev server",
-      "toolArgs": ["--dart-define=JELLYFIN_SERVER=${env:JELLYFIN_URL}"]
-    },
-    {
-      "name": "Lighthouse (profile)",
+      "name": "Linux · profile",
+      "presentation": { "group": "1 linux", "order": 3 },
       "type": "dart",
       "request": "launch",
       "cwd": "lighthouse",
@@ -36,7 +39,8 @@
       "flutterMode": "profile"
     },
     {
-      "name": "Lighthouse (release)",
+      "name": "Linux · release",
+      "presentation": { "group": "1 linux", "order": 4 },
       "type": "dart",
       "request": "launch",
       "cwd": "lighthouse",
@@ -44,22 +48,19 @@
       "deviceId": "linux",
       "flutterMode": "release"
     },
+
+    // Web: Flutter's web-server device, for a browser on the host at
+    // http://localhost:8090; the server too is reached from the host.
     {
-      // The web version, for a browser on the host: open
-      // http://localhost:8090 there (VS Code forwards the port; see
-      // devcontainer.json). Prepares the dev server and fills in its address
-      // as the host sees it, localhost:8096 (docker-compose.yml): the page
-      // runs in the host's browser, where "jellyfin" does not resolve.
-      // Hot reload needs the Dart Debug extension in that browser; without
-      // it, the app runs and Restart (Ctrl+Shift+F5) reloads it.
-      "name": "Lighthouse Web (dev server)",
+      "name": "Web · dev server",
+      "presentation": { "group": "2 web", "order": 1 },
       "type": "dart",
       "request": "launch",
       "cwd": "lighthouse",
       "program": "lib/main.dart",
       "deviceId": "web-server",
       "flutterMode": "debug",
-      "preLaunchTask": "lighthouse: prepare dev server",
+      "preLaunchTask": "Dev server: prepare",
       "toolArgs": [
         "--web-port=8090",
         "--web-hostname=localhost",
@@ -67,8 +68,8 @@
       ]
     },
     {
-      // The same with no server prepared or filled in.
-      "name": "Lighthouse Web",
+      "name": "Web",
+      "presentation": { "group": "2 web", "order": 2 },
       "type": "dart",
       "request": "launch",
       "cwd": "lighthouse",
@@ -77,61 +78,70 @@
       "flutterMode": "debug",
       "toolArgs": ["--web-port=8090", "--web-hostname=localhost"]
     },
+
+    // Android: the emulators in the container (lighthouse/tool/emulator.sh),
+    // the phone on emulator-5554 and the TV on emulator-5556; both can run.
     {
-      // Android, on the dev container's emulator (emulator-5554): starts it
-      // first when it is not up (tool/emulator.sh waits for the boot).
-      // Needs KVM and X11 access; see .devcontainer/README.md, "Android".
-      "name": "Lighthouse Android (emulator)",
+      "name": "Android emulator · dev server",
+      "presentation": { "group": "3 android", "order": 1 },
       "type": "dart",
       "request": "launch",
       "cwd": "lighthouse",
       "program": "lib/main.dart",
       "deviceId": "emulator-5554",
       "flutterMode": "debug",
-      "preLaunchTask": "lighthouse: start emulator"
-    },
-    {
-      // The same, with the dev server prepared and its address filled in.
-      // If the emulator does not resolve the server's name, use the IP that
-      // tool/emulator.sh prints (in the "start emulator" terminal).
-      "name": "Lighthouse Android (emulator, dev server)",
-      "type": "dart",
-      "request": "launch",
-      "cwd": "lighthouse",
-      "program": "lib/main.dart",
-      "deviceId": "emulator-5554",
-      "flutterMode": "debug",
-      "preLaunchTask": "lighthouse: start emulator and dev server",
+      "preLaunchTask": "Android: start emulator and dev server",
       "toolArgs": ["--dart-define=JELLYFIN_SERVER=${env:JELLYFIN_URL}"]
     },
     {
-      // The same on the Android TV emulator (emulator-5556): the PC's
-      // arrows, Enter and Esc are the remote's.
-      "name": "Lighthouse Android TV (emulator, dev server)",
+      "name": "Android emulator",
+      "presentation": { "group": "3 android", "order": 2 },
+      "type": "dart",
+      "request": "launch",
+      "cwd": "lighthouse",
+      "program": "lib/main.dart",
+      "deviceId": "emulator-5554",
+      "flutterMode": "debug",
+      "preLaunchTask": "Android: start emulator"
+    },
+    {
+      "name": "Android TV emulator · dev server",
+      "presentation": { "group": "3 android", "order": 3 },
       "type": "dart",
       "request": "launch",
       "cwd": "lighthouse",
       "program": "lib/main.dart",
       "deviceId": "emulator-5556",
       "flutterMode": "debug",
-      "preLaunchTask": "lighthouse: start TV emulator and dev server",
+      "preLaunchTask": "Android: start TV emulator and dev server",
       "toolArgs": ["--dart-define=JELLYFIN_SERVER=${env:JELLYFIN_URL}"]
     },
     {
-      // Android on whatever device is chosen in the status bar: a phone over
-      // USB or Wi-Fi (adb through the host's server, see
-      // .devcontainer/README.md), or an emulator on the host.
-      "name": "Lighthouse Android (chosen device)",
+      "name": "Android TV emulator",
+      "presentation": { "group": "3 android", "order": 4 },
+      "type": "dart",
+      "request": "launch",
+      "cwd": "lighthouse",
+      "program": "lib/main.dart",
+      "deviceId": "emulator-5556",
+      "flutterMode": "debug",
+      "preLaunchTask": "Android: start TV emulator"
+    },
+    {
+      // The device picked in the status bar (a phone over USB, say).
+      "name": "Chosen device",
+      "presentation": { "group": "3 android", "order": 5 },
       "type": "dart",
       "request": "launch",
       "cwd": "lighthouse",
       "program": "lib/main.dart",
       "flutterMode": "debug"
     },
+
+    // Tests
     {
-      // Runs the integration tests in a visible window, so you can watch them.
-      // Needs the test server (JELLYFIN_TEST_URL) for anything beyond the smoke test.
-      "name": "Lighthouse: integration tests",
+      "name": "Integration tests (Linux)",
+      "presentation": { "group": "4 tests", "order": 1 },
       "type": "dart",
       "request": "launch",
       "cwd": "lighthouse",

@@ -23,7 +23,7 @@ cat <<EOF
 
 Test server: ${JELLYFIN_URL} (from the host: http://localhost:8096)
 First run: lighthouse/tool/dev_server.sh finishes its setup
-(user dev / dev); the "Lighthouse (dev server)" launch config runs it
+(user dev / dev); the "Linux · dev server" launch config runs it
 for you. Or do the setup wizard yourself in a browser.
 
 Test server (wiped on every restart, set up by the tests themselves):

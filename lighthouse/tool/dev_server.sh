@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Gets the development server ($JELLYFIN_URL, the "jellyfin" service of the
-# dev container) ready for the app. Run before "Lighthouse (dev server)"
+# dev container) ready for the app. Run before "Linux · dev server"
 # in .vscode/launch.json, or by hand.
 #
 #   - waits until the server answers;

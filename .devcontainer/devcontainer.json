@@ -28,7 +28,7 @@
     "related-repos": "bash .devcontainer/related_repos.sh"
   },
 
-  // The web version (launch.json "Lighthouse Web"), for a browser on the
+  // The web version (launch.json "Web"), for a browser on the
   // host at http://localhost:8090. The Jellyfin dev server has its own port
   // in docker-compose.yml.
   "forwardPorts": [8090],
