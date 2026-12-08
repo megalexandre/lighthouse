@@ -154,7 +154,11 @@ server_tests() {
     echo "$strays" >&2
     exit 1
   fi
-  flutter test --tags server test/server
+  # No test assets: they use none, and on a clean checkout (CI) both runs
+  # wrote build/unit_test_assets at once. impellerc failed to write the
+  # shader, flutter retried it without SkSL, and the unit tests' page curl
+  # found only Vulkan data.
+  flutter test --no-test-assets --tags server test/server
 }
 
 linux_tests() {
