@@ -122,10 +122,10 @@ class PlayerScreen extends ConsumerWidget {
     final itemId = session.value?.item.id ?? request.itemId;
     final neighbors =
         ref.watch(playNeighborsProvider(itemId)).value ?? noNeighbors;
-    void goTo(BaseItemDto item) => unawaited(
+    void goTo(BaseItemDto item, {Duration start = Duration.zero}) => unawaited(
       item.type == BaseItemKind.audio
           ? ref.read(provider.notifier).playInstead(item)
-          : _goTo(context, ref, item),
+          : _goTo(context, ref, item, start: start),
     );
     // Watched now, so the autoplay preference is known when the item ends.
     final episodesPlayOn =
@@ -206,11 +206,12 @@ class PlayerScreen extends ConsumerWidget {
   Future<void> _goTo(
     BuildContext context,
     WidgetRef ref,
-    BaseItemDto item,
-  ) async {
+    BaseItemDto item, {
+    Duration start = Duration.zero,
+  }) async {
     await ref.read(playerControllerProvider(request).notifier).stop();
     if (context.mounted) {
-      context.pushReplacement(Routes.play(item.id));
+      context.pushReplacement(Routes.play(item.id, start: start));
     }
   }
 }

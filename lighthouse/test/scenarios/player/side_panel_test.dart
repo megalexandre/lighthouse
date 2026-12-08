@@ -13,8 +13,12 @@ import './step/the_panel_lists.dart';
 import './step/is_in_the_panels_slot.dart';
 import './step/the_panel_marks_as_playing.dart';
 import './step/the_panel_marks_as_watched.dart';
-import './step/i_pick_in_the_panel.dart';
+import './step/was_stopped_at_seconds.dart';
+import './step/i_see.dart';
+import './step/i_press.dart';
 import './step/the_stream_of_is_open.dart';
+import './step/it_started_at_seconds.dart';
+import './step/i_pick_in_the_panel.dart';
 import './step/the_server_is_told_stopped_at_seconds.dart';
 import './step/i_turn_the_wheel_over_the_episodes.dart';
 import './step/the_volume_is.dart';
@@ -23,8 +27,6 @@ import './step/i_drag_the_episodes_up_by_rows.dart';
 import './step/i_drag_the_episodes_down_by_rows.dart';
 import './step/the_app_runs_on_a.dart';
 import './step/there_is_no_button.dart';
-import './step/i_press.dart';
-import './step/i_see.dart';
 import './step/has_a_chapter_from_minute.dart';
 import './step/it_is_at_seconds.dart';
 import './step/seconds_have_played.dart';
@@ -78,6 +80,38 @@ void main() {
       } finally {
         await afterEach(
           '''An episode's panel is a wheel with the one playing in its slot''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''The episode in the slot tells more, and plays on from where it was left''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The episode in the slot tells more, and plays on from where it was left''');
+        await bddSetUp(tester);
+        await wasStoppedAtSeconds(tester, 'episode-3', 600);
+        await iPlay(tester, 'episode-1');
+        await iTapTheButton(tester, 'episodes');
+        await iSee(tester, 'Back to the video');
+        await iPress(tester, 'Down');
+        await isInThePanelsSlot(tester, '2. Episode 2');
+        await iSee(tester, 'Play');
+        await iPress(tester, 'Down');
+        await isInThePanelsSlot(tester, '3. Episode 3');
+        await iSee(tester, '35m left');
+        await iSee(tester, 'Resume');
+        await iPress(tester, 'Enter');
+        await theStreamOfIsOpen(tester, 'episode-3');
+        await itStartedAtSeconds(tester, 600);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The episode in the slot tells more, and plays on from where it was left''',
           success,
         );
       }

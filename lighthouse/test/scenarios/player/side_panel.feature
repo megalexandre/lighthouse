@@ -1,7 +1,9 @@
 Feature: The player's side panel
 
   As Stremio's, on the right: on an episode, the series' episodes on a
-  wheel through every season, the one playing in the slot in the middle.
+  wheel through every season, the one playing in the slot in the middle,
+  where an episode shows its details and what a tap does (play, resume
+  from where it was left, watch again, back to the video).
   Anything that moves the wheel rolls it by whole episodes, so one is
   always in the slot; a tap rolls an episode there, and a tap on the one
   in the slot plays it (where it was left off is saved first, as with
@@ -22,6 +24,22 @@ Feature: The player's side panel
     And {'2. Episode 2'} is in the panel's slot
     And the panel marks {'2. Episode 2'} as playing
     And the panel marks {'episode-1'} as watched
+
+  Scenario: The episode in the slot tells more, and plays on from where it was left
+    Given {'episode-3'} was stopped at {600} seconds
+    When I play {'episode-1'}
+    And I tap the {'episodes'} button
+    Then I see {'Back to the video'}
+    When I press {'Down'}
+    Then {'2. Episode 2'} is in the panel's slot
+    And I see {'Play'}
+    When I press {'Down'}
+    Then {'3. Episode 3'} is in the panel's slot
+    And I see {'35m left'}
+    And I see {'Resume'}
+    When I press {'Enter'}
+    Then the stream of {'episode-3'} is open
+    And it started at {600} seconds
 
   Scenario: A tap rolls an episode into the slot, a second tap plays it
     When I play {'episode-2'}

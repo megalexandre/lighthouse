@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -133,18 +135,28 @@ Finder panelRow(String title) => find.ancestor(
   matching: find.byType(InkWell),
 );
 
-/// A drag on the episodes' wheel, [rows] episodes long, [up] or down,
+/// A drag on the episodes' wheel, [count] episodes long, [up] or down,
 /// slowly (a second): where it comes to rest is the drag's, not a flick's.
 Future<void> dragEpisodes(
   WidgetTester tester,
-  num rows, {
+  num count, {
   required bool up,
 }) async {
-  // Rows are a pitch apart, whatever their size on the drum.
-  final pitch =
-      tester.getCenter(panelRow('2. Episode 2')).dy -
-      tester.getCenter(panelRow('1. Episode 1')).dy;
-  final by = rows * pitch;
+  // One row is the step from the slot's middle to the next row's (the
+  // slot can be taller than the rows around it).
+  final slot = tester.getCenter(find.byKey(PlayerScreen.panelSlot)).dy;
+  final below = <double>[];
+  final rows = find.descendant(
+    of: find.byKey(PlayerScreen.panelWheel),
+    matching: find.byType(InkWell),
+  );
+  for (final row in rows.evaluate()) {
+    final box = row.renderObject! as RenderBox;
+    final y = box.localToGlobal(box.size.center(Offset.zero)).dy;
+    if (y > slot + 1) below.add(y);
+  }
+  final step = below.reduce(math.min) - slot;
+  final by = count * step;
   await tester.timedDrag(
     find.byKey(PlayerScreen.panelSlot),
     Offset(0, up ? -by : by),

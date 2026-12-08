@@ -454,6 +454,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get playingNow => 'Reproduzindo';
 
   @override
+  String get panelBackToVideo => 'Voltar ao vídeo';
+
+  @override
+  String get watchAgain => 'Assistir de novo';
+
+  @override
   String get close => 'Fechar';
 
   @override

@@ -711,9 +711,18 @@ Achados no código, que no Android quebram sem erro visível:
     cinco), os botões ↑ ↓ embaixo (só com mouse), e arrastar (dedo ou mouse) acompanha e, ao soltar, encaixa no
     mais perto, levado um pouco pelo impulso; um arrasto de verdade anda ao menos um. Tocar num vizinho o traz à
     faixa; tocar no da faixa (ou Enter/Espaço) o reproduz pelo mesmo caminho do Próximo (guarda o ponto antes), e
-    o que já toca só fecha o painel. Abre com o que toca na faixa. Cada episódio: miniatura com o progresso,
-    número e nome, duração, marca de assistido; o que toca diz "Reproduzindo". Painel baixo (celular deitado):
-    linhas menores. A lista vem do mesmo `seriesEpisodesProvider` do Próximo/Anterior: um pedido só.
+    o que já toca só fecha o painel. Abre com o que toca na faixa. Cada episódio fora da faixa é uma linha
+    pequena: miniatura com o progresso, número e nome numa linha, duração, marca de assistido; o que toca diz
+    "Reproduzindo".
+  - O episódio na faixa vira um cartão mais alto (protótipo "Roleta de episódios — protótipo"): miniatura maior,
+    "T3:E5", duração e ano, nota e classificação, o estado ("Reproduzindo", "Restam 12min" ou "Assistido"), o
+    nome em duas linhas, três linhas da sinopse e um botão com o que o toque faz: Reproduzir, Continuar, Assistir
+    de novo ou Voltar ao vídeo. Continuar começa de onde parou (`resumePosition`, como o Play da página do
+    item); antes o painel sempre tocava do começo. O cartão tem altura fixa, medida no tamanho de texto do
+    usuário (`PanelWheel.extents`), e os vizinhos se afastam para caber; ao girar, a linha cresce até o tamanho
+    do cartão. Painel baixo (celular deitado): cartão sem sinopse nem botão (o toque no cartão reproduz). A
+    roleta de capítulos continua com as linhas do mesmo tamanho. A lista vem do mesmo `seriesEpisodesProvider`
+    do Próximo/Anterior (que já pede a sinopse): um pedido só.
   - O protótipo também tem o celular em pé (vídeo em cima, roleta sempre embaixo). Fica para depois: hoje o vídeo
     no celular sempre roda deitado e em tela cheia, e isso pede um modo em pé do player.
   - Num filme com dois capítulos ou mais, os capítulos na mesma roleta (`osd/panel_wheel.dart` é a roleta; a de
@@ -867,6 +876,89 @@ Achados no código, que no Android quebram sem erro visível:
     (por exemplo 8097), porque o emulador não resolve `jellyfin-test`.
   - O `tool/check.sh` continua só Linux: o build Android vai para a CI e para um `tool/check_android.sh`.
   - Release: APKs e AppImage na mesma tag.
+
+**TV — Android TV (planejada)**
+O mesmo app Android, numa TV e com controle remoto. Como na A, primeiro o que roda e se testa no Linux (TV1), depois
+a infraestrutura (TV2). O login sem digitar (TV3) vale para todas as plataformas e não depende das outras etapas.
+Por último, o que só uma TV de verdade confere (TV4).
+
+Decisões:
+- **Mesmo APK** do celular: um `applicationId`, um build e um release. O app entra no launcher da TV
+  (`LEANBACK_LAUNCHER`, com banner) e, ao abrir, descobre que está numa TV.
+- **Terceiro tipo de entrada.** Hoje `isTouch` segue a plataforma, e uma TV é Android, então o app se acharia em modo
+  toque. Proposta: `InputKind { pointer, touch, remote }` em `core/`, com `isTouch` derivado dele. Na TV a
+  `MainActivity` avisa pelo canal que já existe (`UiModeManager`, `UI_MODE_TYPE_TELEVISION`). O tamanho continua com
+  `WindowSize`: uma TV 1080p tem 960×540 dp, a classe expanded do desktop.
+- **Só o Prime**, como no celular.
+- **O controle remoto mínimo:** setas, centro (select/Enter), voltar e, em alguns modelos, play/pausa, avançar e
+  voltar. Nada pode depender de um botão que nem todo controle tem: o menu é só um atalho.
+- **Teste à mão: só o emulador de TV por enquanto.** Ainda não há aparelho. O que o emulador não mostra fica para
+  quando houver um: desempenho, decodificação por hardware, troca de modo de tela, HDMI.
+
+- **TV1, controle remoto e layout de TV (no Linux, como a A1):**
+  - Testes: `TestDevice.tv` (960×540, Android, entrada `remote`); `Given the app runs on a {'TV'}`; passos que apertam
+    setas, centro e voltar. `test/features/tv/tv_layout_test.dart` mede em todas as telas:
+    - nada interativo nem texto fora da margem segura da TV (48 dp dos lados, 27 dp em cima e embaixo, por causa do
+      overscan);
+    - todo elemento focável da tela é alcançado só com as setas (o teste percorre o foco e confere o que visitou);
+    - o foco nunca some: depois de fechar uma folha, um menu ou o teclado, ele volta a quem os abriu.
+  - Foco nas telas de navegação (hoje sem `FocusTraversalGroup`):
+    - toda tela começa com o foco num lugar (o Play do carrossel, o primeiro card, o Play do item);
+    - uma linha de cards é um grupo: ← → andam na linha, que rola junto (`ensureVisible`); ↑ ↓ trocam de linha;
+    - de cima da primeira linha, ↑ vai para a barra do topo;
+    - card com foco = card com hover (sobe, mostra o título). Segurar o centro, ou o menu, abre o `CardActions` do
+      toque longo.
+    - As setas funcionam igual no desktop com teclado: é o mesmo código, e o desktop ganha a navegação.
+  - Player no controle:
+    - com os controles escondidos: ← → voltam e avançam 10 s (como já fazem); centro ou ↓ mostram os controles com o
+      foco no play/pausa;
+    - com os controles à vista, as setas andam entre os botões e a barra de progresso; na barra, ← → buscam;
+    - ↑ ↓ não mexem no volume na TV, que fica com a TV e o receiver;
+    - voltar: fecha o menu ou o painel lateral, depois esconde os controles e só então sai (como o voltar da A1);
+    - o painel lateral (episódios, capítulos) se usa com as setas.
+  - Leitor: ← → viram a página (já existem), o centro mostra as barras, o voltar sai. O sumário e a busca se usam com
+    as setas. Gravar uma nota de voz só aparece onde há microfone (limite real: a maioria das TVs não tem); ouvir as
+    notas funciona.
+  - Campos de texto: o centro abre o teclado do sistema; o app não desenha um teclado.
+  - Pronto: desktop e celular sem mudança nos cenários e testes existentes; os cenários de TV em
+    `test/scenarios/tv/` (navegar até um filme, tocar, buscar, abrir um livro) passam só com as teclas do controle.
+- **TV2, o app no emulador de TV:**
+  - Manifest: a categoria `LEANBACK_LAUNCHER`, `android:banner` (320×180, feito pelo `tool/gen_icons.py`) e
+    `uses-feature` com `required="false"` para `android.software.leanback`, `android.hardware.touchscreen` e
+    `android.hardware.microphone`. Sem isso, o `RECORD_AUDIO` passa a exigir um microfone.
+  - `tool/emulator.sh --tv`: o aparelho `tv_1080p` com uma imagem de TV x86_64, também instalada no Dockerfile.
+    Conferir no `sdkmanager` qual API é a mais nova: as imagens de TV saem depois das de celular.
+  - Tela cheia sempre, sem o botão de tela cheia. A janela flutuante só onde o sistema tem PiP
+    (`FEATURE_PICTURE_IN_PICTURE`); nas outras TVs a oferta some (limite da plataforma).
+  - O botão Home pausa o vídeo; a música continua (`audio_service`, como no celular).
+  - Pronto, no emulador: o app abre pelo launcher da TV, entra no servidor, navega só com as setas, toca um vídeo
+    com troca de áudio e legenda, toca música e abre um livro de cada formato.
+- **TV3, entrar sem digitar (todas as plataformas):**
+  - Quick Connect (o servidor deixa ligado por padrão, `QuickConnectAvailable`). Na tela de login, se
+    `GET /QuickConnect/Enabled` disser que sim, um botão mostra o código de `POST /QuickConnect/Initiate`. O app
+    consulta `GET /QuickConnect/Connect?secret=` a cada poucos segundos e, quando o código for aprovado, entra com
+    `POST /Users/AuthenticateWithQuickConnect`. A senha continua como o outro jeito de entrar.
+  - O outro lado: em Configurações (no celular, na folha do perfil), "Autorizar um dispositivo" pede o código e chama
+    `POST /QuickConnect/Authorize?code=`.
+  - Tudo no `apiContract`. Teste `server` com o fluxo inteiro (dois clientes: um pede, o outro aprova), cenários com
+    fakes e um teste de integração.
+  - Descoberta de servidores na tela Conectar: broadcast UDP na porta 7359 ("who is JellyfinServer?"), com os
+    servidores que respondem numa lista. No web não há UDP (limite real). Conferir se o broadcast chega ao
+    `jellyfin-test` pela rede do compose; se não chegar, testar contra um servidor UDP falso.
+- **TV4, troca de modo de tela e passthrough (precisa de aparelho):** saem do F5+ no Android. No desktop continuam
+  no F5+.
+  - Taxa de atualização: ao abrir um vídeo, escolher o modo de tela com a mesma resolução e uma taxa múltipla do fps
+    do vídeo (23,976 → 23,976/24 Hz; 25 → 50; 29,97 → 59,94) por `preferredDisplayModeId`. O fps vem do mpv
+    (`container-fps`). Trocar antes do primeiro quadro, já que a TV apaga por alguns segundos, e voltar ao modo de
+    antes ao sair. Uma opção em Configurações, desligada por padrão.
+  - Passthrough de áudio: `audio-spdif` do mpv com o `ao=audiotrack`, só nos codecs que a saída HDMI aceita
+    (`AudioManager`), escolhidos em Configurações. O perfil de dispositivo (`device_profile.dart`) já aceita todos
+    os codecs em reprodução direta, porque o mpv decodifica todos. O passthrough muda só quem decodifica: o
+    receiver, em vez do app. Os outros codecs continuam decodificados pelo mpv.
+  - Fora: HDR. O media_kit desenha o vídeo numa textura do Flutter, então HDR vira SDR. Um caminho HDR seria outra
+    saída de vídeo (uma superfície própria), uma fase à parte.
+  - Pronto: numa TV de verdade, um filme 24p troca a tela para 24 Hz e volta ao sair; AC3/E-AC3 chegam ao receiver.
+  - O emulador não confere nada disso: só tem um modo de tela e não tem HDMI.
 
 **W — Web (W1 a W4 feitas no Chrome, na branch `feat/web`; W5, o plugin, começada; faltam Firefox e Safari)**
 
@@ -1076,8 +1168,9 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
 - **Plataforma:** o que o web não faz, por limite real: janela flutuante, temas numa pasta, log em arquivo.
 
 **F5+ — Pós-MVP (planejar em detalhe ao chegar)**
-MPRIS (D-Bus), gamepads/remotes (demais inputmaps), WebSocket de sessão (controle remoto a partir de outro cliente),
-múltiplos servidores/perfis, troca de refresh rate e passthrough de áudio, Windows e macOS.
+MPRIS (D-Bus), gamepads (demais inputmaps; o controle remoto da TV entra na TV1), WebSocket de sessão (controle
+remoto a partir de outro cliente), múltiplos servidores/perfis, troca de refresh rate e passthrough de áudio no
+desktop (no Android TV, na TV4), Windows e macOS.
 
 ## Arquivos de referência a reaproveitar (lógica, não código)
 

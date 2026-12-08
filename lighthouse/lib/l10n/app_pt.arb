@@ -126,6 +126,8 @@
   "chapterOfTotal": "Capítulo {number} de {total}",
   "episodeOfTotal": "Episódio {number} de {total}",
   "playingNow": "Reproduzindo",
+  "panelBackToVideo": "Voltar ao vídeo",
+  "watchAgain": "Assistir de novo",
   "close": "Fechar",
   "autoplayNext": "Reproduzir o próximo episódio automaticamente",
   "swipeLevels": "Deslizar para brilho e volume",

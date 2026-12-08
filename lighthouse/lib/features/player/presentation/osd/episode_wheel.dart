@@ -15,8 +15,9 @@ import 'panel_wheel.dart';
 /// the one playing in the slot when it opens. Above it, the slot's season,
 /// "Episode N of M" and jumps to the season before or after.
 ///
-/// The episode in the slot plays on a tap or Enter (the one already playing
-/// just closes the panel).
+/// The episode in the slot shows its details ([_SlotCard]) and plays on a
+/// tap or Enter, from where it was left (the one already playing just
+/// closes the panel).
 class EpisodeWheel extends StatelessWidget {
   const EpisodeWheel({
     super.key,
@@ -69,6 +70,11 @@ class EpisodeWheel extends StatelessWidget {
       onPick: (i) =>
           episodes[i].id == playing.id ? onClose() : onPlay(episodes[i]),
       header: _header,
+      // Rows a little apart, so some show around the taller slot.
+      extents: (context, {required compact}) => (
+        pitch: compact ? 60 : 64,
+        slot: _SlotCard.heightOf(context, compact: compact),
+      ),
       row: (context, i, {required near, required compact, required onTap}) =>
           _row(context, episodes[i], near, compact, onTap),
     );
@@ -122,7 +128,8 @@ class EpisodeWheel extends StatelessWidget {
     );
   }
 
-  /// An episode: its picture (progress, watched), number and name, length.
+  /// An episode: off the slot, a row (its picture, number and name,
+  /// length); in it, or nearly, a card with its details ([_SlotCard]).
   Widget _row(
     BuildContext context,
     BaseItemDto episode,
@@ -130,14 +137,18 @@ class EpisodeWheel extends StatelessWidget {
     bool compact,
     VoidCallback onTap,
   ) {
-    final tokens = context.tokens;
-    final progress = (episode.userData?.playedPercentage ?? 0) / 100;
-    final watched = episode.userData?.played ?? false;
     final isPlaying = episode.id == playing.id;
-    final number = episode.indexNumber;
+    if (near >= 0.5) {
+      return _SlotCard(
+        episode: episode,
+        playing: isPlaying,
+        compact: compact,
+        onTap: onTap,
+      );
+    }
     return PanelWheelRow(
       itemKey: PlayerScreen.panelEpisode(episode.id),
-      title: number == null ? episode.name : '$number. ${episode.name}',
+      title: _title(episode),
       detail: switch (episode.runTimeTicks) {
         final int ticks when ticks > 0 => formatRuntime(
           ticksToDuration(ticks),
@@ -148,35 +159,347 @@ class EpisodeWheel extends StatelessWidget {
       playing: isPlaying,
       near: near,
       compact: compact,
+      small: true,
       onTap: onTap,
-      picture: Stack(
-        fit: StackFit.expand,
-        children: [
-          ItemImage(item: episode, width: 128),
-          if (progress > 0 && !isPlaying)
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 3,
+      picture: _EpisodePicture(episode: episode, playing: isPlaying),
+    );
+  }
+}
+
+/// "3. Its name": how the panel names an episode, in a row or the card.
+String _title(BaseItemDto episode) => switch (episode.indexNumber) {
+  final int number => '$number. ${episode.name}',
+  null => episode.name,
+};
+
+/// An episode's picture in the panel: how much of it was watched, and
+/// whether it all was.
+class _EpisodePicture extends StatelessWidget {
+  const _EpisodePicture({
+    required this.episode,
+    required this.playing,
+    this.check = 18,
+  });
+
+  final BaseItemDto episode;
+  final bool playing;
+
+  /// The watched mark's size.
+  final double check;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final progress = (episode.userData?.playedPercentage ?? 0) / 100;
+    final watched = episode.userData?.played ?? false;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ItemImage(item: episode, width: _SlotCard.thumbWidth),
+        if (progress > 0 && !playing)
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 3,
+              color: tokens.osdAccent,
+              backgroundColor: tokens.osdTrack,
+            ),
+          ),
+        if (watched)
+          Align(
+            alignment: Alignment.topRight,
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Icon(
+                Icons.check_circle,
+                key: PlayerScreen.panelWatched(episode.id),
+                size: check,
                 color: tokens.osdAccent,
-                backgroundColor: tokens.osdTrack,
               ),
             ),
-          if (watched)
-            Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Icon(
-                  Icons.check_circle,
-                  key: PlayerScreen.panelWatched(episode.id),
-                  size: 18,
-                  color: tokens.osdAccent,
+          ),
+      ],
+    );
+  }
+}
+
+/// The episode in the wheel's slot, with what there is to know before
+/// playing it: its number, length, year and ratings, whether it was
+/// watched (or how much is left), its name and overview, and what a tap
+/// does (play, resume, play again, or back to the one playing). In a short
+/// panel, only what fits: no overview, no button.
+///
+/// Always [heightOf] tall, whatever the episode, so the wheel knows where
+/// its rows go; while it rolls in or out it is clipped to the room it has.
+class _SlotCard extends StatelessWidget {
+  const _SlotCard({
+    required this.episode,
+    required this.playing,
+    required this.compact,
+    required this.onTap,
+  });
+
+  final BaseItemDto episode;
+  final bool playing;
+  final bool compact;
+  final VoidCallback onTap;
+
+  /// Its picture's width (the rows' are smaller).
+  static const thumbWidth = 144.0;
+  static const _compactThumbWidth = 112.0;
+  static const _pad = 8.0;
+  static const _buttonHeight = 36.0;
+  static const _overviewLines = 3;
+
+  static double _thumbWidth(bool compact) =>
+      compact ? _compactThumbWidth : thumbWidth;
+
+  /// How tall it is: the picture or the facts beside it (whichever is
+  /// taller), the title, and in a tall panel the overview and the button;
+  /// lines measured in the user's text size.
+  static double heightOf(BuildContext context, {required bool compact}) {
+    final text = Theme.of(context).textTheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    double line(TextStyle? style) =>
+        scaler.scale(style?.fontSize ?? 14) * (style?.height ?? 1.3);
+    final facts =
+        line(text.labelSmall) +
+        4 +
+        line(text.bodySmall) * (compact ? 2 : 3) +
+        (compact ? 2 : 4);
+    final top = math.max(_thumbWidth(compact) * 9 / 16, facts);
+    final title = line(text.titleSmall) * (compact ? 1 : 2);
+    final more = compact
+        ? 0
+        : 4 + line(text.bodySmall) * _overviewLines + 10 + _buttonHeight;
+    // A pixel or two of slack for rounding.
+    return (2 * _pad + top + 8 + title + more + 2).ceilToDouble();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final height = heightOf(context, compact: compact);
+    return ClipRect(
+      child: OverflowBox(
+        minHeight: height,
+        maxHeight: height,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: PlayerScreen.panelEpisode(episode.id),
+            // The wheel holds the focus and the keys.
+            canRequestFocus: false,
+            borderRadius: BorderRadius.circular(context.tokens.radiusMd),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(_pad),
+              child: _content(context),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    final tokens = context.tokens;
+    final theme = Theme.of(context);
+    final l10n = context.l10n;
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: tokens.osdInkMuted,
+    );
+    final length = switch (episode.runTimeTicks) {
+      final int ticks when ticks > 0 => ticksToDuration(ticks),
+      _ => null,
+    };
+    final watched = episode.userData?.played ?? false;
+    final position = resumePosition(episode);
+    final resumable = !playing && position > Duration.zero;
+    final facts = [
+      if (length != null) formatRuntime(length, l10n),
+      if (episode.productionYear case final int year) '$year',
+    ].join(' · ');
+    final String? status;
+    if (playing) {
+      status = l10n.playingNow;
+    } else if (resumable && length != null && length > position) {
+      status = l10n.timeLeft(formatRuntime(length - position, l10n));
+    } else if (watched) {
+      status = l10n.watched;
+    } else {
+      status = null;
+    }
+    final action = playing
+        ? l10n.panelBackToVideo
+        : resumable
+        ? l10n.resume
+        : watched
+        ? l10n.watchAgain
+        : l10n.play;
+    final thumb = _thumbWidth(compact);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(tokens.radiusSm),
+              child: SizedBox(
+                width: thumb,
+                height: thumb * 9 / 16,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _EpisodePicture(
+                      episode: episode,
+                      playing: playing,
+                      check: 20,
+                    ),
+                    if (playing)
+                      ColoredBox(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        child: Icon(
+                          Icons.equalizer,
+                          color: tokens.osdInk,
+                          size: 28,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
+            SizedBox(width: tokens.space(3)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (episodeNumber(episode, l10n) case final String number)
+                    Text(
+                      number.toUpperCase(),
+                      maxLines: 1,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: tokens.osdInkMuted,
+                      ),
+                    ),
+                  const SizedBox(height: 4),
+                  if (facts.isNotEmpty)
+                    Text(
+                      facts,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: muted,
+                    ),
+                  if (!compact) _ratings(context, muted),
+                  if (status != null)
+                    Text(
+                      status,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: muted?.copyWith(
+                        color: playing ? tokens.osdAccent : null,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          _title(episode),
+          maxLines: compact ? 1 : 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleSmall?.copyWith(color: tokens.osdInk),
+        ),
+        if (!compact) ...[
+          const SizedBox(height: 4),
+          if (episode.overview case final String overview
+              when overview.isNotEmpty)
+            Text(
+              overview,
+              maxLines: _overviewLines,
+              overflow: TextOverflow.ellipsis,
+              style: muted,
+            ),
+          const Spacer(),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _button(context, action),
+          ),
         ],
+      ],
+    );
+  }
+
+  /// The community rating (a star) and the official one, when known.
+  Widget _ratings(BuildContext context, TextStyle? muted) {
+    final tokens = context.tokens;
+    final community = switch (episode.communityRating) {
+      final double r when r > 0 => r,
+      _ => null,
+    };
+    final official = episode.officialRating;
+    if (community == null && official == null) return const SizedBox.shrink();
+    return Row(
+      children: [
+        if (community != null) ...[
+          Icon(Icons.star_rounded, size: 14, color: tokens.osdAccent),
+          const SizedBox(width: 2),
+          Text(
+            community.toStringAsFixed(1),
+            semanticsLabel: context.l10n.communityRating(
+              community.toStringAsFixed(1),
+            ),
+            style: muted,
+          ),
+          if (official != null) const SizedBox(width: 8),
+        ],
+        if (official != null)
+          Flexible(
+            child: Text(
+              official,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: muted,
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// What a tap on the card does, shaped as a button (the whole card takes
+  /// the tap, and the wheel the keys).
+  Widget _button(BuildContext context, String label) {
+    final tokens = context.tokens;
+    final style = Theme.of(context).textTheme.labelMedium;
+    return ExcludeSemantics(
+      child: Container(
+        height: _buttonHeight,
+        padding: EdgeInsets.only(left: tokens.space(3), right: tokens.space(4)),
+        decoration: BoxDecoration(
+          color: playing ? tokens.osdHover : tokens.osdAccent,
+          borderRadius: BorderRadius.circular(_buttonHeight / 2),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.play_arrow,
+              size: 20,
+              color: playing ? tokens.osdInk : tokens.osdAccentInk,
+            ),
+            SizedBox(width: tokens.space(1)),
+            Text(
+              label,
+              style: style?.copyWith(
+                color: playing ? tokens.osdInk : tokens.osdAccentInk,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -22,10 +22,15 @@ typedef PanelWheelRowBuilder = Widget Function(
   required VoidCallback onTap,
 });
 
+/// How tall a [PanelWheel]'s rows are: those off the slot a [pitch] apart
+/// (8 px of it between two), the one in the slot [slot] tall.
+typedef PanelWheelExtents = ({double pitch, double slot});
+
 /// The side panel's rows (a series' episodes, a movie's chapters) as a
 /// wheel, a roulette: one row at a time in the slot in the middle,
-/// highlighted (larger, a play button); the others above and below,
-/// smaller, fainter and tilted away. Whatever moves it (the mouse wheel, a
+/// highlighted (larger, a play button; or taller, with more to tell, see
+/// [extents]); the others above and below, smaller, fainter and tilted
+/// away. Whatever moves it (the mouse wheel, a
 /// drag, the arrows, a tap on another row) rolls it by whole rows: it
 /// always comes to rest with one in the slot. Only those move it: what
 /// plays going on does not.
@@ -41,6 +46,7 @@ class PanelWheel extends StatefulWidget {
     required this.onPick,
     required this.previousLabel,
     required this.nextLabel,
+    this.extents,
   });
 
   final int count;
@@ -62,6 +68,15 @@ class PanelWheel extends StatefulWidget {
   final String previousLabel;
   final String nextLabel;
 
+  /// The rows' heights, in a short panel or not. By default every row is
+  /// as tall in the slot as off it; a taller slot (an episode's details)
+  /// pushes its neighbours apart, and a row grows into it as it rolls in.
+  final PanelWheelExtents Function(
+    BuildContext context, {
+    required bool compact,
+  })?
+  extents;
+
   /// How long one roll takes, whatever its length.
   static const roll = Duration(milliseconds: 380);
 
@@ -76,6 +91,9 @@ class _PanelWheelState extends State<PanelWheel>
 
   /// Rows drawn on each side of the slot; further ones are not built.
   static const _reach = 4;
+
+  /// Between two rows.
+  static const _gap = 8.0;
 
   /// The row the wheel is going to, or at: the one in the slot.
   late int _target = widget.initial.clamp(0, math.max(0, _last));
@@ -137,19 +155,21 @@ class _PanelWheelState extends State<PanelWheel>
     _dragFrom = _wheel.value;
   }
 
-  void _dragUpdate(DragUpdateDetails d, double pitch) {
+  /// [step]: how far the finger goes for one row, the distance from the
+  /// slot's middle to its neighbour's (the row under it is carried along).
+  void _dragUpdate(DragUpdateDetails d, double step) {
     // Up to a little past the ends, which it springs back from.
-    _wheel.value = (_wheel.value - d.delta.dy / pitch).clamp(-0.4, _last + 0.4);
+    _wheel.value = (_wheel.value - d.delta.dy / step).clamp(-0.4, _last + 0.4);
   }
 
   /// Lands on a whole row: where the finger left it, carried a little
   /// further by a flick; a real drag moves at least one.
-  void _dragEnd(DragEndDetails d, double pitch) {
+  void _dragEnd(DragEndDetails d, double step) {
     final from = _dragFrom ?? _wheel.value;
     _dragFrom = null;
-    final carried = -(d.primaryVelocity ?? 0) / pitch * 0.12;
+    final carried = -(d.primaryVelocity ?? 0) / step * 0.12;
     var to = (_wheel.value + carried).round();
-    final moved = (_wheel.value - from) * pitch;
+    final moved = (_wheel.value - from) * step;
     if (to == from.round() && moved.abs() > 16) {
       to += moved.sign.toInt();
     }
@@ -234,8 +254,14 @@ class _PanelWheelState extends State<PanelWheel>
       builder: (context, constraints) {
         // A short panel (a phone on its side) gets smaller rows.
         final compact = constraints.maxHeight < 320;
-        final pitch = compact ? 76.0 : 96.0;
-        final rowHeight = pitch - 8;
+        final extents =
+            widget.extents?.call(context, compact: compact) ??
+            _sameRows(compact);
+        final pitch = extents.pitch;
+        final rowHeight = pitch - _gap;
+        final slotHeight = extents.slot;
+        // From the slot's middle to its neighbour's: one step, for a drag.
+        final step = slotHeight / 2 + _gap + rowHeight / 2;
         final middle = constraints.maxHeight / 2;
         return Focus(
           key: PlayerScreen.panelWheel,
@@ -251,8 +277,8 @@ class _PanelWheelState extends State<PanelWheel>
               // the drag was recognised: the rows land where it lifts.
               dragStartBehavior: DragStartBehavior.down,
               onVerticalDragStart: _dragStart,
-              onVerticalDragUpdate: (d) => _dragUpdate(d, pitch),
-              onVerticalDragEnd: (d) => _dragEnd(d, pitch),
+              onVerticalDragUpdate: (d) => _dragUpdate(d, step),
+              onVerticalDragEnd: (d) => _dragEnd(d, step),
               child: ClipRect(
                 child: AnimatedBuilder(
                   animation: _wheel,
@@ -276,8 +302,8 @@ class _PanelWheelState extends State<PanelWheel>
                           key: PlayerScreen.panelSlot,
                           left: tokens.space(2),
                           right: tokens.space(2),
-                          top: middle - (rowHeight + 16) / 2,
-                          height: rowHeight + 16,
+                          top: middle - (slotHeight + 16) / 2,
+                          height: slotHeight + 16,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               color: tokens.osdAccent.withValues(alpha: 0.14),
@@ -298,7 +324,9 @@ class _PanelWheelState extends State<PanelWheel>
                             offset: i - at,
                             middle: middle,
                             pitch: pitch,
+                            step: step,
                             rowHeight: rowHeight,
+                            slotHeight: slotHeight,
                             compact: compact,
                           ),
                       ],
@@ -313,32 +341,48 @@ class _PanelWheelState extends State<PanelWheel>
     );
   }
 
+  /// Every row as tall in the slot as off it.
+  static PanelWheelExtents _sameRows(bool compact) {
+    final pitch = compact ? 76.0 : 96.0;
+    return (pitch: pitch, slot: pitch - _gap);
+  }
+
   /// Row [i], [offset] rows from the slot: further ones smaller, fainter
-  /// and leaning away, as on a drum.
+  /// and leaning away, as on a drum. The slot's neighbours are a [step]
+  /// from its middle, the others a [pitch] further each; a row grows from
+  /// [rowHeight] to [slotHeight] as it rolls into the slot.
   Widget _placed(
     BuildContext context,
     int i, {
     required double offset,
     required double middle,
     required double pitch,
+    required double step,
     required double rowHeight,
+    required double slotHeight,
     required bool compact,
   }) {
     final tokens = context.tokens;
     final far = offset.abs();
     // 1 in the slot, 0 from one step away.
     final near = (1 - far).clamp(0.0, 1.0);
+    // A row as tall as the others grows a little in the slot; one that
+    // gets taller there does not need to.
+    final grown = slotHeight > rowHeight ? 1.0 : 1.04;
     final scale = far < 1
-        ? lerpDouble(0.93, 1.04, near)!
+        ? lerpDouble(0.93, grown, near)!
         : math.max(0.7, 1 - 0.07 * far);
+    final shift =
+        offset.sign * (math.min(far, 1) * step + math.max(far - 1, 0) * pitch);
+    final height = lerpDouble(rowHeight, slotHeight, near)!;
     final opacity = far < 1
         ? lerpDouble(0.65, 1, near)!
         : (0.85 - 0.2 * far).clamp(0.0, 1.0);
     return Positioned(
       left: tokens.space(3),
       right: tokens.space(3),
-      top: middle + offset * pitch - rowHeight / 2,
-      height: rowHeight,
+      top: middle + shift - height / 2,
+      height: height,
       child: Opacity(
         opacity: opacity,
         child: Transform(
@@ -374,6 +418,7 @@ class PanelWheelRow extends StatelessWidget {
     required this.near,
     required this.compact,
     required this.onTap,
+    this.small = false,
   });
 
   final Key itemKey;
@@ -389,11 +434,17 @@ class PanelWheelRow extends StatelessWidget {
   final bool compact;
   final VoidCallback onTap;
 
+  /// Beside a slot that shows more than this row (an episode's details):
+  /// a smaller picture, one line of title, no play button.
+  final bool small;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final theme = Theme.of(context);
-    final thumbWidth = compact
+    final thumbWidth = small
+        ? 80.0
+        : compact
         ? lerpDouble(84, 96, near)!
         : lerpDouble(112, 128, near)!;
     final detail = playing ? context.l10n.playingNow : this.detail;
@@ -439,7 +490,7 @@ class PanelWheelRow extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      maxLines: compact ? 1 : 2,
+                      maxLines: compact || small ? 1 : 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: tokens.osdInk,
@@ -459,7 +510,7 @@ class PanelWheelRow extends StatelessWidget {
                 ),
               ),
               // The slot's, unless it is the one playing.
-              if (near > 0.5 && !playing)
+              if (near > 0.5 && !playing && !small)
                 Padding(
                   padding: EdgeInsets.only(left: tokens.space(2)),
                   child: Container(

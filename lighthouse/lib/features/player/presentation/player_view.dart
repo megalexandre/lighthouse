@@ -15,6 +15,7 @@ import '../../../core/window.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
 import '../../../widgets/loading_ring.dart';
+import '../../library/presentation/item_card.dart';
 import '../application/player_carry_over.dart';
 import '../application/player_controller.dart';
 import '../application/trickplay.dart';
@@ -57,8 +58,8 @@ class PlayerView extends ConsumerStatefulWidget {
   final VoidCallback? onPrevious;
 
   /// Plays another episode of the series in this one's place (the side
-  /// panel's list).
-  final void Function(BaseItemDto item)? onPlay;
+  /// panel's list), from [start].
+  final void Function(BaseItemDto item, {Duration start})? onPlay;
 
   /// The episode that will play on at the end, for the "Up next" card
   /// (null: nothing plays on).
@@ -714,7 +715,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
         },
         onPlay: (episode) {
           _closePanel();
-          widget.onPlay?.call(episode);
+          // From where it was left: the card in the panel says so.
+          widget.onPlay?.call(episode, start: resumePosition(episode));
         },
       ),
     ],

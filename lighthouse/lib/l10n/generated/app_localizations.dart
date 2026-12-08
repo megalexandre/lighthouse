@@ -855,6 +855,18 @@ abstract class AppLocalizations {
   /// **'Playing'**
   String get playingNow;
 
+  /// Player side panel: the button on the card of the episode already playing, which closes the panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the video'**
+  String get panelBackToVideo;
+
+  /// Player side panel: the button on the card of an episode already watched, which plays it from the start.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch again'**
+  String get watchAgain;
+
   /// Button that closes a panel.
   ///
   /// In en, this message translates to:
