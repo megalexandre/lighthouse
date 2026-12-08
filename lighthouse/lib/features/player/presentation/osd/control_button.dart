@@ -19,6 +19,7 @@ class ControlButton extends StatelessWidget {
     this.active = false,
     this.size = 44,
     this.iconSize = 24,
+    this.focusNode,
   }) : material = null;
 
   /// With one of Material's icons, for what the player's own glyphs do not
@@ -32,6 +33,7 @@ class ControlButton extends StatelessWidget {
     this.active = false,
     this.size = 44,
     this.iconSize = 24,
+    this.focusNode,
   }) : icon = null;
 
   final PlayerGlyph? icon;
@@ -46,6 +48,7 @@ class ControlButton extends StatelessWidget {
   final bool active;
   final double size;
   final double iconSize;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +59,7 @@ class ControlButton extends StatelessWidget {
       borderRadius: pill,
       color: tokens.osdAccent,
       child: IconButton(
+        focusNode: focusNode,
         tooltip: shortcut == null
             ? label
             : context.l10n.withShortcut(label, shortcut!),

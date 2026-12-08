@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/input_kind.dart';
@@ -21,6 +22,7 @@ typedef SeekChapter = ({Duration start, String? name});
 /// (24 px of height to grab; 48 px on touch). Hovering shows a preview above the pointer:
 /// the thumbnail there (when the server made them), the time and the
 /// chapter's name. A drag seeks once, on release; a click seeks at once.
+/// Focused, left and right go back and on [keyStep].
 class SeekBar extends StatefulWidget {
   const SeekBar({
     super.key,
@@ -39,6 +41,9 @@ class SeekBar extends StatefulWidget {
 
   /// The preview's thumbnail size.
   static const previewWidth = 160.0;
+
+  /// What an arrow moves it by, as the player's own arrows.
+  static const keyStep = Duration(seconds: 10);
 
   /// The trickplay picture in the preview, once it is loaded.
   static const thumbnailKey = Key('player.seek.thumbnail');
@@ -107,6 +112,22 @@ class _SeekBarState extends State<SeekBar> {
     if (mounted) setState(() => _drag = null);
   }
 
+  /// Left and right, while focused (held, again and again).
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    if (event is KeyUpEvent || _max <= 0) return KeyEventResult.ignored;
+    final by = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowLeft => -SeekBar.keyStep,
+      LogicalKeyboardKey.arrowRight => SeekBar.keyStep,
+      _ => null,
+    };
+    if (by == null) return KeyEventResult.ignored;
+    // From where the engine is: a key held runs ahead of the stream.
+    final to = widget.engine.position + by;
+    final end = widget.engine.duration;
+    _seek(to < Duration.zero ? Duration.zero : (to > end ? end : to));
+    return KeyEventResult.handled;
+  }
+
   String? _chapterAt(Duration t) {
     String? name;
     for (final c in widget.chapters) {
@@ -152,6 +173,7 @@ class _SeekBarState extends State<SeekBar> {
           value: _spoken(shown, _duration, context.l10n),
           child: Focus(
             onFocusChange: (f) => setState(() => _focused = f),
+            onKeyEvent: _onKey,
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
               onHover: (e) => setState(() => _hoverX = e.localPosition.dx),

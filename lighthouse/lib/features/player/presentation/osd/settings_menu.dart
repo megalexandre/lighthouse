@@ -75,14 +75,33 @@ String rateLabel(double rate, AppLocalizations l10n) => rate == 1
 class SettingsMenuState extends State<SettingsMenu> {
   late SettingsPage _page = widget.initialPage;
 
+  /// The page the top one was left for: back on top, its row has the
+  /// focus again.
+  SettingsPage? _left;
+
   SettingsPage get page => _page;
+
+  void _open(SettingsPage page) => setState(() {
+    if (page == SettingsPage.root) _left = _page;
+    _page = page;
+  });
 
   /// Esc: one level up. False when already at the top (the caller closes).
   bool back() {
     if (_page == SettingsPage.root) return false;
-    setState(() => _page = SettingsPage.root);
+    _open(SettingsPage.root);
     return true;
   }
+
+  /// Which of the top page's rows has the focus: the one last opened, or
+  /// the first.
+  SettingsPage get _focusedRow =>
+      _left ??
+      (widget.audio.length > 1
+          ? SettingsPage.audio
+          : widget.subtitles.length > 1
+          ? SettingsPage.subtitles
+          : SettingsPage.speed);
 
   @override
   Widget build(BuildContext context) {
@@ -143,23 +162,23 @@ class SettingsMenuState extends State<SettingsMenu> {
         key: SettingsMenu.audioRow,
         label: context.l10n.audio,
         value: _labelOf(widget.audio, widget.selectedAudio),
-        autofocus: true,
-        onTap: () => setState(() => _page = SettingsPage.audio),
+        autofocus: _focusedRow == SettingsPage.audio,
+        onTap: () => _open(SettingsPage.audio),
       ),
     if (widget.subtitles.length > 1)
       _Row(
         key: SettingsMenu.subtitlesRow,
         label: context.l10n.subtitles,
         value: _labelOf(widget.subtitles, widget.selectedSubtitle),
-        autofocus: widget.audio.length <= 1,
-        onTap: () => setState(() => _page = SettingsPage.subtitles),
+        autofocus: _focusedRow == SettingsPage.subtitles,
+        onTap: () => _open(SettingsPage.subtitles),
       ),
     _Row(
       key: SettingsMenu.speedRow,
       label: context.l10n.speed,
       value: rateLabel(widget.rate, context.l10n),
-      autofocus: widget.audio.length <= 1 && widget.subtitles.length <= 1,
-      onTap: () => setState(() => _page = SettingsPage.speed),
+      autofocus: _focusedRow == SettingsPage.speed,
+      onTap: () => _open(SettingsPage.speed),
     ),
     if (widget.playMethod case final String method) ...[
       Divider(height: 1, color: context.tokens.osdHover),
@@ -185,7 +204,7 @@ class SettingsMenuState extends State<SettingsMenu> {
         label: title,
         leading: Icon(Icons.chevron_left, size: 20, color: tokens.osdInk),
         chevron: false,
-        onTap: () => setState(() => _page = SettingsPage.root),
+        onTap: () => _open(SettingsPage.root),
       ),
       Divider(height: 1, color: tokens.osdHover),
       SizedBox(height: tokens.space(1)),

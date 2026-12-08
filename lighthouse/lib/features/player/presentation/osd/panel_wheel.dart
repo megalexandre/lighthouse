@@ -35,7 +35,8 @@ typedef PanelWheelExtents = ({double pitch, double slot});
 /// always comes to rest with one in the slot. Only those move it: what
 /// plays going on does not.
 ///
-/// The row in the slot is picked ([onPick]) on a tap or Enter.
+/// The row in the slot is picked ([onPick]) on a tap, Enter or a remote's
+/// center.
 class PanelWheel extends StatefulWidget {
   const PanelWheel({
     super.key,
@@ -194,7 +195,9 @@ class _PanelWheelState extends State<PanelWheel>
     if (event is KeyDownEvent &&
         (event.logicalKey == LogicalKeyboardKey.enter ||
             event.logicalKey == LogicalKeyboardKey.numpadEnter ||
-            event.logicalKey == LogicalKeyboardKey.space)) {
+            event.logicalKey == LogicalKeyboardKey.space ||
+            // A remote's center.
+            event.logicalKey == LogicalKeyboardKey.select)) {
       _pick(_target);
       return KeyEventResult.handled;
     }
@@ -219,8 +222,9 @@ class _PanelWheelState extends State<PanelWheel>
           child: widget.header(context, _target, _go),
         ),
         Expanded(child: _wheelArea(context)),
-        // A finger drags the wheel; a mouse also has these.
-        if (!isTouch(context))
+        // A finger drags the wheel, a remote's arrows roll it; a mouse
+        // also has these.
+        if (inputKind(context) == InputKind.pointer)
           Padding(
             padding: EdgeInsets.only(bottom: tokens.space(1)),
             child: Row(

@@ -394,7 +394,11 @@ RenderAbstractViewport? _viewportOf(ScrollableState scrollable) {
 }
 
 /// Puts [AppTraversalPolicy] over [child] (the app's routes), one for the
-/// app's life: it remembers the last move.
+/// app's life: it remembers the last move. A remote's center held down
+/// presses a control once, not again with every repeat Android sends
+/// (Flutter's own shortcut takes repeats): held, it is a long press,
+/// which some controls read themselves (a card's actions, the player's
+/// padlock).
 class AppFocusTraversal extends StatefulWidget {
   const AppFocusTraversal({super.key, required this.child});
 
@@ -408,8 +412,27 @@ class _AppFocusTraversalState extends State<AppFocusTraversal> {
   final _policy = AppTraversalPolicy();
 
   @override
-  Widget build(BuildContext context) =>
-      FocusTraversalGroup(policy: _policy, child: widget.child);
+  Widget build(BuildContext context) => Shortcuts(
+    shortcuts: const {_HeldCenter(): DoNothingAndStopPropagationIntent()},
+    child: FocusTraversalGroup(policy: _policy, child: widget.child),
+  );
+}
+
+/// The remote's center, repeating while held.
+class _HeldCenter extends ShortcutActivator {
+  const _HeldCenter();
+
+  @override
+  Iterable<LogicalKeyboardKey> get triggers => const [
+    LogicalKeyboardKey.select,
+  ];
+
+  @override
+  bool accepts(KeyEvent event, HardwareKeyboard state) =>
+      event is KeyRepeatEvent && event.logicalKey == LogicalKeyboardKey.select;
+
+  @override
+  String debugDescribeKeys() => 'Select (held)';
 }
 
 /// Once built, gives the first control in [child] the focus when

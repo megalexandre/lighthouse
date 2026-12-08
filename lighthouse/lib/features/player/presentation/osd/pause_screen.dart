@@ -102,12 +102,16 @@ class PauseScreen extends StatelessWidget {
                 tokens.space(4),
                 tokens.space(16),
               );
-              // Short windows (a phone on its side) keep to the title.
-              final roomy = box.maxHeight - bottomRoom > 420;
+              // Short windows (a phone on its side) keep to the title. A
+              // TV's (540 high, less its overscan) has room for what comes
+              // next, closer to the top, but not for the overview.
+              final room = box.maxHeight - bottomRoom;
+              final roomy = room > 420;
+              final offers = room > 300;
               return Padding(
                 padding: EdgeInsets.fromLTRB(
                   side,
-                  tokens.space(16),
+                  tokens.space(!roomy && offers ? 4 : 16),
                   side,
                   bottomRoom,
                 ),
@@ -126,7 +130,7 @@ class PauseScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (coming != null && roomy) coming,
+                    if (coming != null && offers) coming,
                   ],
                 ),
               );

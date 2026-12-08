@@ -28,7 +28,8 @@ import 'player_view.dart';
 /// album cover, with the OSD always up.
 ///
 /// Keys: see player_keys.dart (Space play/pause, arrows seek and volume,
-/// A / L / S audio and subtitles, F11 full screen, Esc back...).
+/// A / L / S audio and subtitles, F11 full screen, Esc back...). A TV's
+/// remote moves between the controls instead (PlayerView._onRemote).
 class PlayerScreen extends ConsumerWidget {
   const PlayerScreen({super.key, required this.request});
 

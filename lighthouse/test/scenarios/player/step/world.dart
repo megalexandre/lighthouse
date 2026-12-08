@@ -81,7 +81,23 @@ const buttons = <String, Key>{
   'close floating window': PlayerScreen.floatingClose,
   'lock': PlayerScreen.lockButton,
   'unlock': PlayerScreen.unlockButton,
+  // Not a button, but a remote's arrows stop on it.
+  'seek bar': PlayerScreen.seekBar,
 };
+
+/// Whether the control with the focus is the one [buttons] names.
+bool focusIsOn(String name) {
+  final key = buttons[name]!;
+  final context = FocusManager.instance.primaryFocus?.context;
+  if (context == null) return false;
+  if (context.widget.key == key) return true;
+  var found = false;
+  context.visitAncestorElements((element) {
+    found = element.widget.key == key;
+    return !found;
+  });
+  return found;
+}
 
 /// The fake movie's tracks (FakePlaybackRepository.streams), by the
 /// server's stream index.

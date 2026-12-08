@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../api/models/base_item_dto.dart';
 import '../../../core/failure.dart';
+import '../../../core/input_kind.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/ticks.dart';
 import '../../../l10n/l10n.dart';
+import '../../../widgets/focus_traversal.dart';
 import '../../../widgets/player_glyph.dart';
 import '../../library/presentation/item_card.dart';
 import 'player_screen.dart';
@@ -146,12 +148,16 @@ class _InterruptedNoticeState extends State<InterruptedNotice> {
                     child: Text(context.l10n.back),
                   ),
                   const SizedBox(width: 8),
-                  FilledButton.icon(
-                    key: PlayerScreen.resumeAfterBreak,
-                    onPressed: _resuming ? null : _resume,
-                    icon: const GlyphIcon(PlayerGlyph.play),
-                    label: Text(
-                      context.l10n.resumeFrom(formatPosition(widget.at)),
+                  // On a TV it takes the remote: the center resumes.
+                  TakeFocus(
+                    enabled: focusOnOpen(context),
+                    child: FilledButton.icon(
+                      key: PlayerScreen.resumeAfterBreak,
+                      onPressed: _resuming ? null : _resume,
+                      icon: const GlyphIcon(PlayerGlyph.play),
+                      label: Text(
+                        context.l10n.resumeFrom(formatPosition(widget.at)),
+                      ),
                     ),
                   ),
                 ],

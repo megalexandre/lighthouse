@@ -14,6 +14,7 @@ import '../../../core/ticks.dart';
 import '../../../core/window.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
+import '../../../widgets/focus_traversal.dart';
 import '../../../widgets/loading_ring.dart';
 import '../../library/presentation/item_card.dart';
 import '../application/player_carry_over.dart';
@@ -131,8 +132,23 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   bool _panelOpen = false;
 
   /// The player's keys: focus comes back here when the panel, which takes
-  /// it for its list, closes.
-  final _focus = FocusNode(debugLabel: 'player');
+  /// it for its list, closes. Never an arrow's stop: on a TV it is the
+  /// picture, where the arrows seek, and the way into the controls.
+  final _focus = FocusNode(debugLabel: 'player', skipTraversal: true);
+
+  /// Around the controls: whether one of them has the focus.
+  final _osdFocus = FocusNode(
+    debugLabel: 'player controls',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
+  /// The bar's play / pause, where a remote enters the controls.
+  final _playFocus = FocusNode(debugLabel: 'play/pause');
+
+  /// What had the focus when the settings or the side panel opened, to
+  /// get it back when they close.
+  FocusNode? _opener;
 
   /// The "Up next" card was dismissed (for this item).
   bool _upNextHidden = false;
@@ -199,6 +215,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   void dispose() {
     unawaited(_floatingEvents?.cancel());
     _focus.dispose();
+    _osdFocus.dispose();
+    _playFocus.dispose();
     _unlockFocus.dispose();
     _unlockTimer?.cancel();
     _hideTimer?.cancel();
@@ -289,6 +307,8 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
 
   void _setOsd(bool visible) {
     if (_osdVisible == visible) return;
+    // Hidden controls keep no focus: the keys go back to the picture.
+    if (!visible && _osdFocus.hasFocus) _focus.requestFocus();
     setState(() => _osdVisible = visible);
     engine.setSubtitleLift(visible && !_floating ? _subtitleLift : 0);
   }
@@ -419,6 +439,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
 
   void _openMenu(SettingsPage page) {
     _leavePauseScreen();
+    _rememberOpener();
     setState(() {
       _menu = page;
       _panelOpen = false;
@@ -430,6 +451,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     if (_panelContents == null) return;
     if (_panelOpen) return _closePanel();
     _leavePauseScreen();
+    _rememberOpener();
     setState(() {
       _panelOpen = true;
       _menu = null;
@@ -440,7 +462,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   void _closePanel() {
     if (!_panelOpen) return;
     setState(() => _panelOpen = false);
-    _focus.requestFocus();
+    _giveFocusBack();
     _scheduleHide();
     if (!engine.playing) _armPauseScreen();
   }
@@ -448,21 +470,97 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
   void _closeMenu() {
     if (_menu == null) return;
     setState(() => _menu = null);
+    _giveFocusBack();
     _scheduleHide();
     if (!engine.playing) _armPauseScreen();
   }
 
+  /// The control that opens the settings or the panel (a remote's way in)
+  /// gets the focus back when they close; nothing focused, the picture.
+  void _rememberOpener() {
+    final focused = FocusManager.instance.primaryFocus;
+    _opener = focused != null && _osdFocus.hasFocus ? focused : null;
+  }
+
+  void _giveFocusBack() {
+    final opener = _opener;
+    _opener = null;
+    (opener != null && opener.context != null ? opener : _focus).requestFocus();
+  }
+
+  /// A remote goes into the controls: they show, the focus on play /
+  /// pause (once they can take it: hidden, they cannot).
+  void _enterControls() {
+    if (_osdVisible) {
+      _show();
+      return _playFocus.requestFocus();
+    }
+    _show();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _osdVisible) _playFocus.requestFocus();
+    });
+  }
+
   /// Esc or the system's Back: in the menu one level up, then closed (not
-  /// leaving the player); floating, back to the window; otherwise out of
-  /// the player.
+  /// leaving the player); floating, back to the window. A remote's then
+  /// hides the controls, and takes the focus off a card over the picture
+  /// (the pause screen's, "Up next"). Otherwise out of the player.
   void _back() {
     if (_locked) return _revealUnlock(focus: !isTouch(context));
     if (_floating) {
       return unawaited(ref.read(playerFloatingProvider.notifier).expand());
     }
     if (_panelOpen) return _closePanel();
-    if (_menu == null) return widget.onBack();
-    if (!(_menuKey.currentState?.back() ?? false)) _closeMenu();
+    if (_menu != null) {
+      if (!(_menuKey.currentState?.back() ?? false)) _closeMenu();
+      return;
+    }
+    // Music keeps its controls up: Back leaves.
+    if (inputKind(context) == InputKind.remote && !_isAudio) {
+      if (_osdVisible) {
+        _hideTimer?.cancel();
+        return _setOsd(false);
+      }
+      if (!_focus.hasPrimaryFocus) return _focus.requestFocus();
+    }
+    widget.onBack();
+  }
+
+  /// The arrows, which a list or the controls may take for themselves.
+  static final _arrows = {
+    LogicalKeyboardKey.arrowUp,
+    LogicalKeyboardKey.arrowDown,
+    LogicalKeyboardKey.arrowLeft,
+    LogicalKeyboardKey.arrowRight,
+  };
+
+  /// A remote's center (some send Enter).
+  static final _center = {
+    LogicalKeyboardKey.select,
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+  };
+
+  /// A remote's arrows and center, which do not do what a keyboard's do:
+  /// with the focus on the picture, left and right seek (as the keys do)
+  /// and the others go into the controls (up and down are not the
+  /// volume: that is the TV's); with it on a control, they move between
+  /// the controls and press them. Null: the key does what it does on a
+  /// keyboard.
+  KeyEventResult? _onRemote(KeyEvent event) {
+    final key = event.logicalKey;
+    final arrow = _arrows.contains(key);
+    if (!arrow && !_center.contains(key)) return null;
+    if (!_focus.hasPrimaryFocus) {
+      _show();
+      return KeyEventResult.ignored;
+    }
+    if (key == LogicalKeyboardKey.arrowLeft ||
+        key == LogicalKeyboardKey.arrowRight) {
+      return null;
+    }
+    if (event is KeyDownEvent) _enterControls();
+    return KeyEventResult.handled;
   }
 
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
@@ -485,6 +583,13 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
             event.logicalKey == LogicalKeyboardKey.keyC)) {
       return KeyEventResult.ignored;
     }
+    // The settings' rows take the arrows.
+    if (_menu != null && _arrows.contains(event.logicalKey)) {
+      return KeyEventResult.ignored;
+    }
+    if (inputKind(context) == InputKind.remote) {
+      if (_onRemote(event) case final result?) return result;
+    }
     final action = playerActionFor(event, HardwareKeyboard.instance);
     if (action == null) return KeyEventResult.ignored;
     final c = widget.controller;
@@ -492,7 +597,11 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       PlayerAction.playPause => engine.playOrPause(),
       PlayerAction.pause => engine.pause(),
       PlayerAction.stop => Future.sync(widget.onBack),
-      PlayerAction.back => Future.sync(_floating ? _back : widget.onBack),
+      PlayerAction.back => Future.sync(
+        _floating || inputKind(context) == InputKind.remote
+            ? _back
+            : widget.onBack,
+      ),
       PlayerAction.seekBack => _seekBy(-seekStep),
       PlayerAction.seekForward => _seekBy(seekStep),
       PlayerAction.seekBackLong => _seekBy(-longSeekStep),
@@ -663,30 +772,40 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       duration: Duration(milliseconds: _osdVisible ? 200 : 400),
       child: IgnorePointer(
         ignoring: !_osdVisible,
-        child: PlayerOsd(
-          session: session,
-          controller: c,
-          chapters: _chapters,
-          thumbnails: _thumbnails,
-          fullscreen: ref.watch(playerFullscreenProvider),
-          onFullscreen: _toggleFullscreen,
-          onNext: widget.onNext == null ? null : _next,
-          onPrevious: _previous,
-          onSeekBy: _seekBy,
-          onBack: widget.onBack,
-          onInteract: _show,
-          onMenu: _openMenu,
-          showCenterPlay: !_isAudio && !_pauseScreen,
-          showTitle: !_pauseScreen,
-          panel: _panelContents,
-          onPanel: _togglePanel,
-          onFloating:
-              !_isAudio && (ref.watch(floatingSupportedProvider).value ?? false)
-              ? () => unawaited(_toggleFloating())
-              : null,
-          onLock: _lock,
-          onTurn: _held == ScreenHold.free ? null : _turn,
-          upright: _held == ScreenHold.upright,
+        // Hidden, nothing in them takes the focus: a remote's arrows stay
+        // with what shows.
+        child: Focus(
+          focusNode: _osdFocus,
+          child: ExcludeFocus(
+            excluding: !_osdVisible,
+            child: PlayerOsd(
+              session: session,
+              controller: c,
+              chapters: _chapters,
+              thumbnails: _thumbnails,
+              fullscreen: ref.watch(playerFullscreenProvider),
+              onFullscreen: _toggleFullscreen,
+              onNext: widget.onNext == null ? null : _next,
+              onPrevious: _previous,
+              onSeekBy: _seekBy,
+              onBack: widget.onBack,
+              onInteract: _show,
+              onMenu: _openMenu,
+              showCenterPlay: !_isAudio && !_pauseScreen,
+              showTitle: !_pauseScreen,
+              panel: _panelContents,
+              onPanel: _togglePanel,
+              onFloating:
+                  !_isAudio &&
+                      (ref.watch(floatingSupportedProvider).value ?? false)
+                  ? () => unawaited(_toggleFloating())
+                  : null,
+              onLock: _lock,
+              onTurn: _held == ScreenHold.free ? null : _turn,
+              upright: _held == ScreenHold.upright,
+              playFocus: _playFocus,
+            ),
+          ),
         ),
       ),
     ),
@@ -725,12 +844,16 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       Positioned(
         right: tokens.space(6),
         bottom: 88,
-        child: TrackMenu(
-          menuKey: _menuKey,
-          page: page,
-          session: session,
-          controller: c,
-          onClose: _closeMenu,
+        // Its own: its rows take the focus when it opens (autofocus), and
+        // the arrows stay among them.
+        child: FocusScope(
+          child: TrackMenu(
+            menuKey: _menuKey,
+            page: page,
+            session: session,
+            controller: c,
+            onClose: _closeMenu,
+          ),
         ),
       ),
     ],
@@ -843,11 +966,16 @@ class _UpNextLayer extends StatelessWidget {
           bottom: raised
               ? _PlayerViewState._controlsHeight(context)
               : tokens.space(6),
-          child: UpNextCard(
-            next: next,
-            remaining: remaining,
-            onWatchNow: onWatchNow,
-            onHide: onHide,
+          // On a TV it takes the remote: the center watches now, Back
+          // goes back to the picture.
+          child: TakeFocus(
+            enabled: focusOnOpen(context),
+            child: UpNextCard(
+              next: next,
+              remaining: remaining,
+              onWatchNow: onWatchNow,
+              onHide: onHide,
+            ),
           ),
         );
       },

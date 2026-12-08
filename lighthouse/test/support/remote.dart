@@ -36,12 +36,30 @@ Future<void> pressOnTheRemote(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
-/// Holds [key] on the remote ([remoteKeys]) as long as a long press, then
-/// lets it go.
-Future<void> holdOnTheRemote(WidgetTester tester, String key) async {
+/// Holds [key] on the remote ([remoteKeys]) [long] (by default as long as
+/// a long press), then lets it go. Meanwhile it repeats, as Android sends
+/// a key held: after half a second, every 50 ms.
+Future<void> holdOnTheRemote(
+  WidgetTester tester,
+  String key, {
+  Duration? long,
+}) async {
   final logical = remoteKeys[key]!;
+  final held = long ?? kLongPressTimeout + const Duration(milliseconds: 100);
+  const firstRepeat = Duration(milliseconds: 500);
+  const repeat = Duration(milliseconds: 50);
   await tester.sendKeyDownEvent(logical, platform: 'android');
-  await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+  var down = Duration.zero;
+  var next = firstRepeat;
+  while (down < held) {
+    final step = held - down < repeat ? held - down : repeat;
+    await tester.pump(step);
+    down += step;
+    if (down >= next && down < held) {
+      await tester.sendKeyRepeatEvent(logical, platform: 'android');
+      next += repeat;
+    }
+  }
   await tester.sendKeyUpEvent(logical, platform: 'android');
   await tester.pumpAndSettle();
 }

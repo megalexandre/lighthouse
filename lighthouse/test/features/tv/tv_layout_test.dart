@@ -1,12 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lighthouse/app.dart';
 import 'package:lighthouse/core/input_kind.dart';
+import 'package:lighthouse/features/player/presentation/osd/control_button.dart';
+import 'package:lighthouse/features/player/presentation/osd/pause_screen.dart';
+import 'package:lighthouse/features/player/presentation/player_screen.dart';
 import 'package:lighthouse/router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/fakes.dart';
 import '../../support/focus_walk.dart';
 import '../../support/layout.dart';
+import '../../support/remote.dart';
 
 // Every screen as on an Android TV (Prime, the only theme with a TV layout):
 // a 1080p screen, 960×540 dp, driven by its remote, with text and controls
@@ -37,8 +41,8 @@ void main() {
     });
   }
 
-  // The screens browsed with the arrows (TV1b). The player, the reader and
-  // Settings have keys of their own (TV1c, TV1d).
+  // The screens browsed with the arrows (TV1b). The player (below), the
+  // reader and Settings have keys of their own (TV1c, TV1d).
   final browsed = {
     for (final name in [
       'home',
@@ -68,6 +72,58 @@ void main() {
       expect(walk.unreached, isEmpty, reason: 'reached: ${walk.reached}');
     });
   }
+
+  testWidgets('player: Down goes into the controls, the arrows reach each', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await TestApp(theme: TestApp.prime)
+        .openOnTv(tester, Routes.play(TestItems.episodes[0].id));
+    await pressOnTheRemote(tester, 'Down');
+    expect(
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<ControlButton>()
+          ?.key,
+      PlayerScreen.playPauseButton,
+    );
+    final walk = await walkFocus(tester);
+    expect(walk.lost, isEmpty, reason: 'the focus never goes away');
+    expect(walk.unreached, isEmpty, reason: 'reached: ${walk.reached}');
+    expect(
+      walk.reached,
+      containsAll(['${PlayerScreen.seekBar}', '${PlayerScreen.lockButton}']),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('pause screen: what comes next fits, inside the margin', (
+    tester,
+  ) async {
+    await TestApp(theme: TestApp.prime)
+        .openOnTv(tester, Routes.play(TestItems.episodes[0].id));
+    await pressOnTheRemote(tester, 'Play/Pause');
+    await tester.pump(PauseScreen.after + const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.byKey(PlayerScreen.pauseScreen), findsOneWidget);
+    expect(
+      find.byKey(PlayerScreen.pauseEpisode(TestItems.episodes[1].id)),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    expectClearOfSystem(tester, margin: tvOverscan);
+    // Its title whole, not scrolled within its box.
+    for (final scrollable in tester.stateList<ScrollableState>(
+      find.descendant(
+        of: find.byKey(PlayerScreen.pauseScreen),
+        matching: find.byType(Scrollable),
+      ),
+    )) {
+      expect(scrollable.position.maxScrollExtent, 0);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('sign-in screens: inside the overscan margin', (tester) async {
     final app = TestApp(theme: TestApp.prime)..television = true;

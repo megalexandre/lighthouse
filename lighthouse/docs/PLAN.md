@@ -878,7 +878,7 @@ Achados no código, que no Android quebram sem erro visível:
   - O `tool/check.sh` continua só Linux: o build Android vai para a CI e para um `tool/check_android.sh`.
   - Release: APKs e AppImage na mesma tag.
 
-**TV — Android TV (TV1a e TV1b feitas; TV1c a TV4 planejadas)**
+**TV — Android TV (TV1a a TV1c feitas; TV1d a TV4 planejadas)**
 O mesmo app Android, numa TV e com controle remoto. Como na A, primeiro o que roda e se testa no Linux (TV1), depois
 a infraestrutura (TV2). O login sem digitar (TV3) vale para todas as plataformas e não depende das outras etapas.
 Por último, o que só uma TV de verdade confere (TV4).
@@ -954,15 +954,35 @@ Decisões:
       controle alcançado, cada seta; todos os focáveis precisam ser alcançados e o foco nunca some. Cenários em
       `test/scenarios/browse/tv.feature` (carrossel, linhas, cards, busca).
     - O desktop ganha a mesma navegação pelas setas do teclado.
-  - **TV1c, player no controle (planejada):** hoje o `_onKey` do player vê as setas antes de tudo (← → buscam, ↑ ↓
-    mudam o volume), então elas não andam entre os botões.
-    - Com os controles escondidos: ← → voltam e avançam 10 s; centro ou ↓ mostram os controles com o foco no
-      play/pausa.
-    - Com os controles à vista, as setas andam entre os botões e a barra de progresso; na barra, ← → buscam.
-    - ↑ ↓ não mexem no volume na TV, que fica com a TV e o receiver.
-    - Voltar: fecha o menu ou o painel lateral, depois esconde os controles e só então sai.
-    - Menu de configurações, tela de pausa e painel lateral pelas setas; o centro segurado desbloqueia o cadeado
-      (hoje só Enter e Espaço).
+  - **TV1c, player no controle (feita):** antes o `_onKey` do player via as setas antes de tudo (← → buscavam, ↑ ↓
+    mudavam o volume), então elas não andavam entre os botões. Agora, com o controle, quem tem o foco decide:
+    - Foco no vídeo (o nó do player, fora do percurso das setas): ← → voltam e avançam 10 s, mesmo com os controles
+      à vista; centro, ↑ ou ↓ mostram os controles com o foco no play/pausa.
+    - Foco num controle: as setas andam entre eles e o centro aperta; cada tecla segura os controles na tela. Na
+      barra de progresso focada, ← → buscam 10 s (também no teclado). Quando os controles somem, o foco volta ao
+      vídeo, e controles escondidos não recebem foco (`ExcludeFocus`, em todas as plataformas).
+    - ↑ ↓ nunca mexem no volume, e a TV não mostra o volume nem o mudo: são da TV e do receiver.
+    - Voltar: fecha o menu (um nível por vez) ou o painel, depois esconde os controles, depois tira o foco de um
+      cartão sobre o vídeo (tela de pausa, "A seguir") e só então sai. Música sai direto (os controles não somem).
+      Esc num teclado da TV faz o mesmo.
+    - Menu de configurações: um `FocusScope` próprio; abre com o foco na primeira linha (também no desktop, que já
+      tinha o `autofocus`), as setas ficam nas linhas (também no teclado, em vez de buscar), e ao voltar de uma
+      página o foco fica na linha de onde saiu. Ao fechar o menu ou o painel, o foco volta ao botão que abriu.
+    - Painel lateral: ↑ ↓ rolam a roda, o centro escolhe, o voltar fecha. Os botões de setas da roda são só do
+      mouse; as temporadas ficam como atalho do mouse (a roda passa por todas).
+    - Tela de pausa: os próximos episódios ou capítulos aparecem também na altura de uma TV (540 dp), sem a
+      sinopse e mais perto do topo; do play, ↑ chega neles. Antes só apareciam a partir de 556 dp livres.
+    - O botão de voltar do topo fica fora das setas na TV, como o das outras telas.
+    - "A seguir" e o aviso de reprodução interrompida tomam o foco na TV (`TakeFocus`): o centro assiste já ou
+      retoma.
+    - Cadeado: qualquer tecla mostra o cadeado com o foco; o centro segurado desbloqueia, mesmo apertado antes de
+      o cadeado aparecer (a repetição da tecla segura conta).
+    - Em todo o app, o centro segurado não aperta de novo a cada repetição que o Android manda (o atalho do Flutter
+      aceita repetições: segurar no +10 s avançava 5 minutos). Segurar é um toque longo, que o card e o cadeado
+      leem.
+    - Testes: o `tv_layout_test` percorre os controles do player (todos alcançados) e confere a tela de pausa na TV;
+      `holdOnTheRemote` repete a tecla como o Android. Cenários em `test/scenarios/player/tv.feature`.
+    - Fica para a TV2: tela cheia sempre, sem o botão, e a janela flutuante só onde há PiP.
   - **TV1d, leitor, campos de texto e Configurações (planejada):**
     - Leitor: ← → viram a página (já viram), o centro mostra as barras e as setas andam nelas, o voltar sai. Sumário
       e busca pelas setas.

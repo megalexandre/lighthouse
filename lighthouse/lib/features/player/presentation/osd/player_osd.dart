@@ -49,6 +49,7 @@ class PlayerOsd extends StatelessWidget {
     this.onLock,
     this.onTurn,
     this.upright = false,
+    this.playFocus,
   });
 
   final PlayerSession session;
@@ -84,6 +85,9 @@ class PlayerOsd extends StatelessWidget {
   /// button); [upright] says which way it is now.
   final VoidCallback? onTurn;
   final bool upright;
+
+  /// The bar's play / pause button's, for the player to give it the focus.
+  final FocusNode? playFocus;
 
   @override
   Widget build(BuildContext context) {
@@ -222,12 +226,17 @@ class _TitleBar extends StatelessWidget {
           ),
           child: Row(
             children: [
-              ControlButton(
-                key: PlayerScreen.backButton,
-                icon: PlayerGlyph.back,
-                label: context.l10n.back,
-                shortcut: 'Esc',
-                onPressed: onBack,
+              // A remote's own Back stands for it (as for the other
+              // screens' back buttons): the arrows pass it by.
+              ExcludeFocus(
+                excluding: inputKind(context) == InputKind.remote,
+                child: ControlButton(
+                  key: PlayerScreen.backButton,
+                  icon: PlayerGlyph.back,
+                  label: context.l10n.back,
+                  shortcut: 'Esc',
+                  onPressed: onBack,
+                ),
               ),
               SizedBox(width: tokens.space(2)),
               if (showTitle)
@@ -268,7 +277,7 @@ class _TitleBar extends StatelessWidget {
 /// mouse finds it without aiming (as in Jellyfin's web player), the seek
 /// bar with the time at its ends (elapsed, what is left). With a mouse the
 /// play button leads, bigger, then the rest of the transport, the volume
-/// and when it ends; the quality, the menus and full screen on the right,
+/// (not on a TV: its remote has it) and when it ends; the quality, the menus and full screen on the right,
 /// the padlock last. On touch the padlock leads (as in Jellyfin's Android
 /// app) and the transport keeps its symmetric order, play in the middle
 /// under the thumb. A phone upright keeps the bar above the buttons: at
@@ -295,6 +304,8 @@ class _ControlBar extends StatelessWidget {
     final engine = osd.session.engine;
     final touch = isTouch(context);
     final lock = osd.onLock;
+    // A phone's volume is its keys', a TV's its remote's.
+    final volume = inputKind(context) == InputKind.pointer;
     final seekRow = Row(
       children: [
         _Time(engine: engine),
@@ -319,8 +330,7 @@ class _ControlBar extends StatelessWidget {
           SizedBox(width: tokens.space(2)),
         ],
         if (!compact) _Transport(osd: osd, playFirst: !touch),
-        // A phone's volume is its keys'.
-        if (!touch) ...[
+        if (volume) ...[
           const _Divider(),
           _Volume(
             engine: engine,
@@ -424,6 +434,7 @@ class _Transport extends StatelessWidget {
         final playing = snap.data ?? false;
         return ControlButton(
           key: PlayerScreen.playPauseButton,
+          focusNode: osd.playFocus,
           icon: playing ? PlayerGlyph.pause : PlayerGlyph.play,
           label: playing ? context.l10n.pause : context.l10n.play,
           shortcut: context.l10n.keySpace,

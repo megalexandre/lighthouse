@@ -32,8 +32,8 @@ class LockButton extends StatelessWidget {
 /// locked (bottom left), so a double tap does not lock and unlock. Held
 /// for [hold] it unlocks, a ring filling round it meanwhile; let go
 /// sooner, the ring runs back and nothing happens.
-/// The mouse's button, or Enter or Space while it has the focus, hold it
-/// too.
+/// The mouse's button, or Enter, Space or a remote's center while it has
+/// the focus, hold it too.
 class UnlockButton extends StatefulWidget {
   const UnlockButton({
     super.key,
@@ -94,15 +94,17 @@ class _UnlockButtonState extends State<UnlockButton>
     final key = event.logicalKey;
     if (key != LogicalKeyboardKey.enter &&
         key != LogicalKeyboardKey.numpadEnter &&
-        key != LogicalKeyboardKey.space) {
+        key != LogicalKeyboardKey.space &&
+        key != LogicalKeyboardKey.select) {
       return KeyEventResult.ignored;
     }
     switch (event) {
-      case KeyDownEvent():
+      // A repeat: the key went down before the padlock showed (it showed
+      // for that key) and is still held.
+      case KeyDownEvent() || KeyRepeatEvent():
         _press();
       case KeyUpEvent():
         _release();
-      case _:
     }
     return KeyEventResult.handled;
   }
