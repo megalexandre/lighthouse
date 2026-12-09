@@ -59,7 +59,8 @@ Everything else (Flutter, libmpv, a Jellyfin server) lives in containers.
 | `initialize.sh` | on the host, before build | Writes `.env` with your user/group ids, the GPU group id and whether there is KVM. |
 | `.env` | read by Compose | Generated, git-ignored. Fills the `${...}` values in the compose file. |
 | `docker-compose.yml` | on `up` | Defines the two containers, their mounts and the network between them. |
-| `Dockerfile` | on image build | Builds the app image: system packages, Flutter SDK, Android SDK and emulator, Chrome for the web tests, user `dev`. |
+| `Dockerfile` | on image build | Builds the app image: system packages, Flutter SDK, Android SDK and emulator, Chrome for the web tests, Tizen Studio for the Samsung TV, user `dev`. |
+| `tizen_studio.sh` | on image build | Installs Tizen Studio (stage 6 of the `Dockerfile`): the Samsung TV emulator and tools. |
 | `postCreate.sh` | in the container, once | `flutter doctor`, `flutter pub get` in `lighthouse/`, first-run hints. |
 | `keyring.sh` | in the container, every start | D-Bus session and keyring for the app's secure storage. |
 | `related_repos.sh` | in the container, every start | Clones `related-repos/jellyfin` and `related-repos/jellyfin-desktop` over HTTPS, or fetches and fast-forwards them (a clean branch with an upstream only; local work is left alone). Offline, it warns and goes on. |
@@ -235,6 +236,53 @@ For the tests, the image has Chrome for Testing in `/opt/chrome`
 version (stage 4 of the `Dockerfile`; bump both together, with the zips'
 SHA-256). Flutter starts it headless with `--no-sandbox`: a container has no
 user namespaces for Chrome's own sandbox. It only opens the app under test.
+
+## Samsung TV
+
+The Samsung TV app is the web build in a Tizen package (`.wgt`). The image
+has Tizen Studio in `~/tizen-studio` (`tizen`, `sdb` and `em-cli` on the
+`PATH`): its command line, the Samsung TV 7.0 emulator and the Certificate
+Manager (stage 6 of the `Dockerfile`, installed by `tizen_studio.sh`, which
+says what is pinned). It is ~4.5 GB. The emulator uses the same KVM as the
+Android one.
+
+### Your Samsung certificate (once)
+
+Samsung TVs, and their emulator, install only a package signed with a Samsung
+certificate. It is yours (a Samsung account), so it stays out of git:
+
+1. Start the emulator (below), so its DUID is in the list of devices, and
+   allow the X11 display (`xhost +SI:localuser:$USER` on the host).
+2. `tool/tizen_certificate.sh` (from `lighthouse/`) opens the Certificate
+   Manager: **+**, **Samsung**, **TV**; a new author certificate; sign in to
+   Samsung (it opens in a Chrome window); distributor with privilege
+   **Public**, and the DUIDs of the emulator and your TV.
+3. Copy `author.p12` and `distributor.p12` from `~/SamsungCertificate/<name>/`
+   into `.devcontainer/tizen-certs/` (ignored by git), and the password into
+   `.devcontainer/secrets.env` (`TIZEN_AUTHOR_PASSWORD`,
+   `TIZEN_DISTRIBUTOR_PASSWORD`; see `secrets.env.example`).
+4. Keep a copy of both files and the password outside the project too:
+   every version of the app must be signed with the same author certificate,
+   or a TV will not update it in place.
+
+Both survive **Rebuild Container**: the folder is the project's, on the host.
+A new device (another TV) means a new distributor certificate with its DUID
+added.
+
+### The emulator
+
+```sh
+tool/tizen_emulator.sh            # from lighthouse/; --headless for no window
+tool/build_tizen.sh               # build/Lighthouse-<version>.wgt, signed
+tool/tizen_emulator.sh install    # installs it and opens it
+tool/tizen_emulator.sh debug      # again, with the web inspector at localhost:9222
+tool/tizen_emulator.sh stop
+```
+
+The window needs the same X11 access as the Android emulator's. Its remote
+is the TV's. From the emulator, the servers of this container answer by
+name: `http://jellyfin:8096`. `--headless` draws on an Xvfb display of its
+own (`:77`): `ffmpeg -f x11grab -i :77 -frames:v 1 shot.png`.
 
 ## Limits and common problems
 

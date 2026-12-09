@@ -2,7 +2,7 @@
 # the Flutter rewrite of Jellyfin Desktop on Linux, and to build it for
 # Android, emulator included (it needs the host's /dev/kvm: see README.md).
 #
-# Six stages. "flutter", "android", "emulator", "chrome" and "dotnet" download the SDKs
+# Seven stages. "flutter", "android", "emulator", "chrome", "dotnet" and "tizen" download the SDKs
 # on their own, with only the few packages they need, so they never depend on
 # the apt list below: adding a system package later reuses the cached SDKs
 # (local copies) instead of downloading ~3 GB and ~4 GB again.
@@ -132,7 +132,30 @@ RUN curl -fsSL -o /tmp/dotnet.tgz \
     && tar -xzf /tmp/dotnet.tgz -C /opt/dotnet \
     && rm /tmp/dotnet.tgz
 
-# --- Stage 6: the dev image -------------------------------------------------
+# --- Stage 6: Tizen Studio (Samsung TV) -------------------------------------
+# Builds, signs and runs the Samsung TV app (lighthouse/tool/build_tizen.sh,
+# tool/tizen_emulator.sh): the command line (tizen, sdb), the TV 7.0 emulator
+# and the Certificate Manager. tizen_studio.sh says what is pinned and how;
+# it installs into dev's home, the only place Tizen's installer accepts, so
+# this stage makes /home/dev its home. The KDE libraries are only there
+# because the package manager checks for them by name (its memory profiler
+# links them); the dev image does not need them. The cache mount keeps the
+# ~1.2 GB of downloads between builds.
+FROM ubuntu:24.04 AS tizen
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl python3 zip unzip \
+        libglib2.0-0t64 libcurl3t64-gnutls libkf5itemmodels5 libkf5kiowidgets5 libkchart2 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY tizen_studio.sh /usr/local/bin/tizen_studio.sh
+RUN tizen_studio.sh shims
+ENV HOME=/home/dev
+RUN --mount=type=cache,target=/var/cache/tizen \
+    mkdir -p /home/dev \
+    && TIZEN_DOWNLOADS=/var/cache/tizen tizen_studio.sh install /home/dev/tizen-studio /home/dev/tizen-studio-data
+
+# --- Stage 7: the dev image -------------------------------------------------
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -271,6 +294,14 @@ COPY --from=chrome /opt/chrome /opt/chrome
 
 # --- .NET SDK -------------------------------------------------------------
 COPY --from=dotnet /opt/dotnet /opt/dotnet
+
+# --- Tizen Studio -----------------------------------------------------------
+# In dev's home, where it was installed (its files name that path), with the
+# package manager's settings and the emulator's data.
+COPY --from=tizen --chown=dev:dev /home/dev/tizen-studio /home/dev/tizen-studio
+COPY --from=tizen --chown=dev:dev /home/dev/tizen-studio-data /home/dev/tizen-studio-data
+COPY --from=tizen --chown=dev:dev /home/dev/.package-manager /home/dev/.package-manager
+ENV PATH=${PATH}:/home/dev/tizen-studio/tools:/home/dev/tizen-studio/tools/ide/bin
 
 USER dev
 WORKDIR /workspace

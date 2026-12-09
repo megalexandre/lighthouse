@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The Samsung TV app (Tizen): the web app (build/web) in a .wgt, made by
+  tool/build_tizen.sh, which puts the version from pubspec.yaml in @VERSION@.
+  See "S — Samsung TV" in docs/PLAN.md.
+
+  - package: 10 letters or digits, Tizen's rule; the application id is
+    <package>.<name>. Changing it makes another app on the TV (the old one,
+    with its sign-in, stays installed).
+  - required_version: the oldest Tizen the app is for (TVs from 2022).
+  - access origin="*": the app talks to whatever Jellyfin server the user
+    types, which answers CORS from any origin.
+  - tv.inputdevice: the remote's media keys (play, pause, stop...) reach
+    the app only once it registers them.
+  - hwkey-event: the remote's Back key reaches the app.
+-->
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+    id="http://lighthouse.app/tizen" version="@VERSION@" viewmodes="maximized">
+  <tizen:application id="Lighthouse.Lighthouse" package="Lighthouse" required_version="6.5"/>
+  <content src="index.html"/>
+  <name>Lighthouse</name>
+  <icon src="icon.png"/>
+  <access origin="*" subdomains="true"/>
+  <feature name="http://tizen.org/feature/screen.size.all"/>
+  <tizen:profile name="tv-samsung"/>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable"
+      encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>
