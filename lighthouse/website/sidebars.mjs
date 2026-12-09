@@ -3,15 +3,23 @@
 /** @type {import('@docusaurus/plugin-content-docs').SidebarsConfig} */
 export default {
   guides: [
-    { type: 'doc', id: 'README', label: 'Overview' },
+    { 
+      type: 'doc', 
+      id: 'README', 
+      label: 'Overview' },
     {
       type: 'category',
       label: 'Guides',
       collapsed: false,
       items: [
-        'docs/guides/reader-overlays',
-        'docs/guides/development',
+        'docs/guides/why-flutter',
+        'docs/guides/technical-overview',
         'docs/guides/tech-stack',
+        'docs/guides/player',
+        'docs/guides/books',
+        'docs/guides/reader-overlays',
+        'docs/guides/i18n',
+        'docs/guides/development',
         'docs/guides/testing',
         'docs/guides/releasing',
       ],
