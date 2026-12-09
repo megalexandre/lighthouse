@@ -1,0 +1,25 @@
+{
+  "name": "lighthouse-docs",
+  "description": "The documentation site: lighthouse/README.md and docs/guides/, published to GitHub Pages with each release.",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "start": "docusaurus start",
+    "build": "docusaurus build",
+    "serve": "docusaurus serve",
+    "clear": "docusaurus clear"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "//": "Exact versions: Docusaurus turns the guides into the site (MIT); React renders it (MIT); prism-react-renderer colours the code blocks (MIT).",
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@mdx-js/react": "3.1.1",
+    "clsx": "2.1.1",
+    "prism-react-renderer": "2.4.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

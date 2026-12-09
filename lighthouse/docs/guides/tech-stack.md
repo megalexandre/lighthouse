@@ -12,6 +12,8 @@ it. When you bump one, update both.
 | Dart | 3.14.0 (comes with Flutter) | `pubspec.yaml` (`sdk: ^3.14.0`) |
 | .NET SDK (the server plugin) | 10.0.404 | `.devcontainer/Dockerfile` (`DOTNET_SDK_VERSION`), `.github/actions/setup/action.yml` |
 | Chrome (web tests) | 158.0.8127.88 | `.devcontainer/Dockerfile` (`CHROME_VERSION`), `.github/actions/setup/action.yml` |
+| Node.js (the documentation site) | 24.23.0 (LTS) | `.devcontainer/Dockerfile` (`NODE_VERSION`), `.github/workflows/flutter.yml` (job `docs`) |
+| Docusaurus (the documentation site) | 3.10.2 | `website/package.json` |
 | Base image | Ubuntu 24.04 | `.devcontainer/Dockerfile` |
 
 ### Android

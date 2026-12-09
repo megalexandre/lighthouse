@@ -202,10 +202,21 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         file \
         # GitHub from the terminal: CI runs, releases, pull requests (the
         # login is kept in the gh-config volume, see README.md)
-        gh \
-        # Runs the validators of the security-audit Claude Code skill
-        # (installed in ~/.claude/skills, see .devcontainer/README.md)
-        nodejs
+        gh
+
+# --- Node.js ----------------------------------------------------------------
+# The documentation site (lighthouse/website, Docusaurus: Node 20 or newer;
+# Ubuntu's is 18) and the validators of the security-audit Claude Code skill
+# (in ~/.claude/skills, see README.md). An LTS, the same version as CI
+# (.github/workflows/flutter.yml, job docs).
+ARG NODE_VERSION=24.23.0
+ARG NODE_SHA256=2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba45917fa2369
+RUN curl -fsSL -o /tmp/node.tar.xz \
+        "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" \
+    && echo "${NODE_SHA256}  /tmp/node.tar.xz" | sha256sum --check --quiet \
+    && tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 \
+        --exclude=CHANGELOG.md --exclude=LICENSE --exclude=README.md \
+    && rm /tmp/node.tar.xz
 
 # --- OpenCodeReview CLI (`ocr`) -----------------------------------------------
 # Used by the open-code-review Claude Code skills (in ~/.claude/skills, see

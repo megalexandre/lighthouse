@@ -1,7 +1,8 @@
 # Releasing
 
-The AppImage, the Android APK, the web build and the Jellyfin plugin, and
-how a GitHub Release is published.
+The AppImage, the Android APK, the web build and the Jellyfin plugin, how
+a GitHub Release is published, and the documentation site that goes out
+with it.
 
 ## Linux (AppImage)
 
@@ -80,6 +81,9 @@ https://github.com/megalexandre/lighthouse/releases/latest/download/manifest.jso
 "latest" follows each new release, so new versions show up as updates.
 The repository must be public: the server downloads without signing in.
 
+Once the Release is out, job `docs-deploy` publishes the
+[documentation site](#documentation-site) of the same tag to GitHub Pages.
+
 ## Android
 
 ```sh
@@ -152,6 +156,36 @@ server checks an update too.
 What a browser does not have, the web app leaves out: a floating window,
 themes in a folder, a log file (it logs to the browser's console). See
 "W — Web" in [docs/PLAN.md](../PLAN.md).
+
+## Documentation site
+
+```sh
+cd website && npm install && npm start   # the site at http://localhost:3000/lighthouse/, reloads on save
+tool/check.sh --only docs           # the build CI runs: fails on a broken link
+```
+
+A [Docusaurus](https://docusaurus.io) site (`website/`) made of `README.md`
+and `docs/guides/*.md`, read where they are: there is no copy to
+keep in step. A new guide needs only a line in `website/sidebars.mjs`.
+`docs/PLAN.md` and `docs/THEMES.md` stay out (they are in Portuguese and
+are working notes): a guide's link to them, or to any other file the site
+does not carry, leads to that file on GitHub, at the release's tag
+(`website/plugins/outside-links.mjs`).
+
+It is published with each release, so it always describes the newest
+one, at:
+
+```
+https://megalexandre.github.io/lighthouse/
+```
+
+CI builds it on every run (job `docs`), so a broken link or anchor fails
+there and not on release day; a release waits for it, like for any other
+check, and job `docs-deploy` publishes it after the Release. Once, in the
+repository's settings: **Pages → Source: GitHub Actions**, and in
+**Environments → github-pages** a deployment rule for the tags `v*`
+(by default it takes only the default branch, and a release runs on a
+tag).
 
 ## License
 

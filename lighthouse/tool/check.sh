@@ -10,6 +10,7 @@
 #     linux    integration tests on the Linux app (Xvfb)
 #     web      integration tests in Chrome
 #     plugin   the Jellyfin plugin end to end (restarts the test server)
+#     docs     the documentation site (website/): builds, no broken links
 #
 # Order: code generation, texts, format and analysis first (the rest reads
 # what they write); then side by side the unit tests, the server tests
@@ -21,7 +22,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-all_groups=(static server linux web plugin)
+all_groups=(static server linux web plugin docs)
 groups=("${all_groups[@]}")
 case ${1:-} in
   '') ;;
@@ -289,6 +290,21 @@ plugin_test() {
   tool/plugin_test.sh
 }
 
+docs_site() {
+  step "Documentation site (website/, Docusaurus)"
+  # The guides as the release will publish them: a link to a page or
+  # anchor that does not exist fails here, not on release day.
+  command -v npm >/dev/null || {
+    echo "npm is not installed: rebuild the dev container" >&2
+    exit 1
+  }
+  # npm ci from the lockfile; until one is committed, npm install (the
+  # direct dependencies are pinned exactly, theirs float) writes it.
+  local install=(npm ci)
+  [[ -f website/package-lock.json ]] || install=(npm install)
+  (cd website && "${install[@]}" --no-audit --no-fund && npm run build)
+}
+
 if runs static; then static_checks; fi
 if runs server || runs linux || runs web || runs plugin; then server_up; fi
 groups_now=()
@@ -302,6 +318,7 @@ else
 fi
 run_groups "${groups_now[@]}"
 if runs plugin; then plugin_test; fi
+if runs docs; then docs_site; fi
 
 summary
 step "OK (${groups[*]})"

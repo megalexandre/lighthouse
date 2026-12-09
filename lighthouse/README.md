@@ -48,7 +48,7 @@ API contract check and the generated test media.
 
 The AppImage (and the source of the libraries it carries), the Android
 APK, the web build, the Jellyfin plugin, publishing a GitHub Release from
-a tag, and the license.
+a tag, the documentation site published with it, and the license.
 
 ## Plan and themes
 

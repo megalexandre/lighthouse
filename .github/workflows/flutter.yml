@@ -9,7 +9,8 @@
 # `gh workflow run`), on a tag vX.Y.Z (the version in
 # lighthouse/pubspec.yaml), saying what it carries: the AppImage, the web
 # zip, the Jellyfin plugin. Once every check has passed, job "release"
-# below publishes it. Pushing the tag alone runs nothing.
+# below publishes it, and job "docs-deploy" the documentation site of the
+# same tag to GitHub Pages. Pushing the tag alone runs nothing.
 name: lighthouse
 
 on:
@@ -205,6 +206,35 @@ jobs:
         if: failure()
         run: docker logs jellyfin-test | tail -200
 
+  # The documentation site (lighthouse/website/: README.md and
+  # docs/guides/): built on every run, so a broken link fails here and not
+  # on release day. A release uploads the build for docs-deploy, which
+  # publishes it to GitHub Pages once the Release is out.
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: lighthouse
+    env:
+      # Links to the code point at the release's tag; elsewhere, at main.
+      DOCS_REF: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || 'main' }}
+    steps:
+      - uses: actions/checkout@v4
+      # The version the dev container has (.devcontainer/Dockerfile).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.23.0
+          cache: npm
+          # package.json, not the lockfile: it may not be committed yet
+          # (tool/check.sh then runs npm install).
+          cache-dependency-path: lighthouse/website/package.json
+      - run: tool/check.sh --only docs
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: lighthouse/website/build
+
   # The Release, started by hand (see the top of this file) with what it
   # carries: the AppImage and the source of the libraries it carries (mpv
   # and FFmpeg are GPL: their source goes next to them), the web zip, the
@@ -215,7 +245,7 @@ jobs:
   # release, so one without the plugin carries the last manifest unchanged.
   # Each manifest keeps the older versions too.
   release:
-    needs: [checks, linux, linux-profile, appimage, web]
+    needs: [checks, linux, linux-profile, appimage, web, docs]
     # Also when appimage was skipped (a release without it); never when a
     # check failed or the run was cancelled.
     if: github.event_name == 'workflow_dispatch' && !cancelled() && !failure()
@@ -313,3 +343,22 @@ jobs:
           printf 'Publishing %s\n' "${files[@]}"
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Lighthouse $version" --generate-notes "${notes[@]}" "${files[@]}"
+
+  # The documentation site on GitHub Pages, after the Release: the site
+  # always describes the newest release. Needs, once, in the repository's
+  # settings: Pages > Source "GitHub Actions", and in Environments >
+  # github-pages a deployment rule for the tags v* (by default it takes
+  # only the default branch, and a release runs on a tag).
+  docs-deploy:
+    needs: [release, docs]
+    if: github.event_name == 'workflow_dispatch' && !cancelled() && !failure()
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

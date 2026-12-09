@@ -42,6 +42,7 @@ integration_test/ the real app on Linux under Xvfb, against the test server;
                   features/ holds its .feature scenarios
 packages/jellyfin_test_server/   sets up the throwaway test server; used by tests only
 plugin/           the Jellyfin server plugin (C#, .NET 10) that serves the web app at <server>/Lighthouse/
+website/          the documentation site (Docusaurus): README.md and docs/guides/, read in place
 fixtures/media/   generated test library (committed)
 third_party/      vendored, patched media_kit and media_kit_video (see its README); keep as upstream wrote it
 shaders/          page_curl.frag (book page turn)
@@ -67,7 +68,7 @@ Run commands from `lighthouse/`.
 | --- | --- |
 | Full gate (must pass before a commit; CI runs the same) | `tool/check.sh` |
 | Format, analysis and the tests that need no server | `tool/check.sh --fast` |
-| Some groups only (`static`, `server`, `linux`, `web`, `plugin`; CI runs them as parallel jobs) | `tool/check.sh --only linux,web` |
+| Some groups only (`static`, `server`, `linux`, `web`, `plugin`, `docs`; CI runs them as parallel jobs) | `tool/check.sh --only linux,web` |
 | Unit and widget tests | `flutter test --exclude-tags server` |
 | API client against the test server | `flutter test --tags server test/server` |
 | Integration tests | `xvfb-run -a flutter test integration_test -d linux` |
@@ -82,6 +83,7 @@ Run commands from `lighthouse/`.
 | Release web zip | `tool/build_web.sh [--base-href /path/]` |
 | Jellyfin plugin zip (serves the web app) | `tool/build_plugin.sh` |
 | The plugin end to end on the test server (installs, restarts it) | `tool/plugin_test.sh` |
+| Documentation site (Docusaurus; published to GitHub Pages by each release) | `cd website && npm install && npm start` |
 
 A piece of work is done only when `tool/check.sh` is green. It runs the integration tests in one
 app run per mode (`tool/all_in_one.sh` makes the entry file; check.sh, `profile_test.sh` and

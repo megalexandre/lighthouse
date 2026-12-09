@@ -113,7 +113,8 @@ volume, under `~/.claude/skills/`:
 - `security-audit` (Cloudflare,
   [security-audit-skill](https://github.com/cloudflare/security-audit-skill),
   MIT): security reviews and, when asked explicitly, a full multi-phase
-  audit. Its validators run with Node.js, installed by the Dockerfile.
+  audit. Its validators run with Node.js, installed by the Dockerfile (an LTS
+  pinned there; the documentation site in `lighthouse/website` needs it too).
   The pinned commit is in `~/.claude/skills/security-audit/SOURCE.txt`;
   to update, download a newer commit, read it, and replace the folder.
   It executes audited code only inside an OS-enforced sandbox, which this
