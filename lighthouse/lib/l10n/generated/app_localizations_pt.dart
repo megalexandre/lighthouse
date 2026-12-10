@@ -87,6 +87,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get more => 'Mais';
 
   @override
+  String get moreLibraries => 'Mais';
+
+  @override
   String runtimeHoursMinutes(int hours, int minutes) {
     return '${hours}h ${minutes}min';
   }
@@ -214,6 +217,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get heroSeries => 'SÉRIE';
 
   @override
+  String get heroGoingOn => 'CONTINUAR ASSISTINDO';
+
+  @override
   String get play => 'Reproduzir';
 
   @override
@@ -279,6 +285,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get markWatched => 'Marcar como assistido';
+
+  @override
+  String get removeFromResume => 'Remover de Continuar assistindo';
+
+  @override
+  String get removedFromResume => 'Removido de Continuar assistindo';
+
+  @override
+  String get undo => 'Desfazer';
 
   @override
   String get details => 'Detalhes';

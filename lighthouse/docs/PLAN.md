@@ -868,6 +868,30 @@ Achados no código, que no Android quebram sem erro visível:
   - Elenco (`People` do tipo Actor/GuestStar, foto redonda ou iniciais) e "Mais como este" (`/Items/{id}/Similar`,
     filmes e séries).
   - Cenários em `test/scenarios/browse/item.feature`.
+- **Home mais limpa (feito):** pedido depois de olhar a home num servidor real (12 bibliotecas, muita repetição).
+  - Repetição e itens terminados: "Próximos" tira o que já está em "Continuar assistindo" (`homeNextUpProvider`);
+    "Continuar lendo" tira o livro lido (o servidor guarda a posição de um livro lido, então ele continuava
+    listado); um vídeo visto de novo mostra a barra, não o ✓, e retoma de onde parou (o servidor zera a posição de
+    um vídeo visto até o fim, então visto com posição é reprise). Livros repetidos (dois arquivos do mesmo título)
+    continuam separados: cada um tem o seu progresso.
+  - Configurações de Home do usuário no servidor: a ordem e as ocultas já vinham do `/UserViews`; "Excluir de
+    Últimos" (`LatestItemsExcludes`) o servidor só aplica no Latest sem `parentId`, e a home pede uma biblioteca por
+    vez, então o app tira essas linhas (`latestExcludedProvider`).
+  - Barra do topo (desktop e TV): as abas que cabem, na ordem do servidor; o resto sob "Mais", com playlists,
+    coleções e pastas (`splitTabs`). Com uma delas aberta, "Mais" mostra o nome dela. Aberto pelo teclado ou
+    controle, o foco entra no menu. No celular e no tablet a navegação já leva a Bibliotecas, que lista todas:
+    sem "Mais" ali.
+  - Cartões: o nome tem duas linhas sob um pôster (`ItemCard.titleLinesFor`); em "Continuar assistindo" o
+    subtítulo diz quanto falta ("Restam 12m"); "Remover de Continuar assistindo" no painel do mouse, na folha
+    (toque longo, controle remoto) e no clique direito, que agora abre a folha também no desktop. Zera a posição
+    (`POST /UserItems/{id}/UserData`); "Desfazer" devolve a posição antiga.
+  - Carrossel: abre com até dois itens em andamento (`featuredGoingOn`: filme começado, a série de um episódio
+    começado ou em "Próximos"), com o rótulo "CONTINUAR ASSISTINDO", e depois as novidades. O filme começado retoma
+    ("Retomar"). O logo do item (`ImageType.logo`) entra no lugar do título quando existe; o título fica enquanto
+    carrega ou se falhar. As setas ganharam um fundo escuro (sumiam sobre arte clara). Enquanto o servidor diz qual
+    é o próximo episódio, o botão é "Reproduzir" e espera a resposta: antes mostrava "Episódios" nesse intervalo
+    (e para sempre, se a resposta falhasse).
+  - Cenários em `test/scenarios/browse/` (`home`, `cards`, `prime`, `touch`, `tv`).
 - **A2d, build, testes e release:**
   - `tool/build_apk.sh`: release, um APK por ABI, assinado com uma chave fora do repo (secrets na CI). Smoke test
     do APK no emulador, como o AppImage.

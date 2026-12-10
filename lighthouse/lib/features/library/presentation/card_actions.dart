@@ -14,14 +14,20 @@ import 'item_card.dart';
 
 /// What a long press on a card offers on touch, where there is no hover
 /// panel (CardPopover): the main action (play, resume, read, episodes),
-/// watched or not, and the details page.
+/// watched or not, off Continue watching (from that row), and the details
+/// page. Also on a remote (the center held, the menu key) and a right
+/// click.
 class CardActions extends ConsumerStatefulWidget {
-  const CardActions({super.key, required this.item});
+  const CardActions({super.key, required this.item, this.leavesResume = false});
 
   final BaseItemDto item;
 
+  /// The card is in Continue watching: the sheet can take it off.
+  final bool leavesResume;
+
   static const mainButton = Key('card.actions.main');
   static const watchedButton = Key('card.actions.watched');
+  static const leaveResumeButton = Key('card.actions.leaveResume');
   static const detailsButton = Key('card.actions.details');
 
   /// Whether a long press on [item]'s card opens the sheet: what the hover
@@ -35,16 +41,19 @@ class CardActions extends ConsumerStatefulWidget {
     _ => false,
   };
 
-  static Future<void> show(BuildContext context, BaseItemDto item) =>
-      showModalBottomSheet<void>(
-        context: context,
-        useSafeArea: true,
-        showDragHandle: true,
-        // As tall as its actions: the default cap (9/16 of the window)
-        // cuts them on a TV, 540 tall less its overscan.
-        isScrollControlled: true,
-        builder: (_) => CardActions(item: item),
-      );
+  static Future<void> show(
+    BuildContext context,
+    BaseItemDto item, {
+    bool leavesResume = false,
+  }) => showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    showDragHandle: true,
+    // As tall as its actions: the default cap (9/16 of the window)
+    // cuts them on a TV, 540 tall less its overscan.
+    isScrollControlled: true,
+    builder: (_) => CardActions(item: item, leavesResume: leavesResume),
+  );
 
   @override
   ConsumerState<CardActions> createState() => _CardActionsState();
@@ -105,6 +114,17 @@ class _CardActionsState extends ConsumerState<CardActions> {
             title: Text(played ? l10n.markUnwatched : l10n.markWatched),
             onTap: () => unawaited(_setWatched(watched: !played)),
           ),
+          if (widget.leavesResume)
+            ListTile(
+              key: CardActions.leaveResumeButton,
+              leading: const Icon(Icons.playlist_remove),
+              title: Text(l10n.removeFromResume),
+              onTap: () {
+                // It reads the context before the sheet goes.
+                unawaited(leaveResume(context, item));
+                Navigator.of(context).pop();
+              },
+            ),
           ListTile(
             key: CardActions.detailsButton,
             leading: const Icon(Icons.info_outline),

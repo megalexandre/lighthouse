@@ -18,6 +18,8 @@ import '../../auth/application/auth_controller.dart';
 import '../../auth/data/session.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/presentation/item_card.dart';
+import '../../settings/application/settings_providers.dart';
+import '../application/home_providers.dart';
 import 'browse_navigation.dart';
 import 'floating_top_bar.dart';
 import 'hero_carousel.dart';
@@ -165,6 +167,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ..invalidate(resumeProvider)
     ..invalidate(resumeBooksProvider)
     ..invalidate(nextUpProvider)
+    ..invalidate(userConfigurationProvider)
     ..invalidate(continueSeriesProvider)
     ..invalidate(latestProvider);
 
@@ -174,48 +177,54 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   );
 
   /// Continue watching, Next up, Continue reading, then each library's
-  /// latest. On a TV the first card shown takes the focus, unless the
-  /// carousel's Play, built before them, took it.
-  List<Widget> _rows(List<BaseItemDto> views) => [
-    ItemRow(
-      key: HomeScreen.resumeRow,
-      focusFirst: true,
-      title: context.l10n.continueWatching,
-      items: ref.watch(resumeProvider),
-      onRetry: () => ref.invalidate(resumeProvider),
-      cardWidth: 240,
-      aspectRatio: 16 / 9,
-      goesOn: true,
-    ),
-    ItemRow(
-      key: HomeScreen.nextUpRow,
-      focusFirst: true,
-      title: context.l10n.nextUp,
-      items: ref.watch(nextUpProvider),
-      onRetry: () => ref.invalidate(nextUpProvider),
-      cardWidth: 240,
-      aspectRatio: 16 / 9,
-      goesOn: true,
-    ),
-    ItemRow(
-      key: HomeScreen.resumeBooksRow,
-      focusFirst: true,
-      title: context.l10n.continueReading,
-      items: ref.watch(resumeBooksProvider),
-      onRetry: () => ref.invalidate(resumeBooksProvider),
-      aspectRatio: 2 / 3,
-      goesOn: true,
-    ),
-    for (final view in views)
+  /// latest, but those the user left out of Latest on the server (once the
+  /// settings that say which are in). On a TV the first card shown takes
+  /// the focus, unless the carousel's Play, built before them, took it.
+  List<Widget> _rows(List<BaseItemDto> views) {
+    final excluded = ref.watch(latestExcludedProvider);
+    return [
       ItemRow(
-        key: HomeScreen.latestRow(view.id),
+        key: HomeScreen.resumeRow,
         focusFirst: true,
-        title: context.l10n.latestIn(view.name),
-        items: ref.watch(latestProvider(view.id)),
-        onRetry: () => ref.invalidate(latestProvider(view.id)),
-        aspectRatio: view.collectionType == 'music' ? 1 : 2 / 3,
+        title: context.l10n.continueWatching,
+        items: ref.watch(resumeProvider),
+        onRetry: () => ref.invalidate(resumeProvider),
+        cardWidth: 240,
+        aspectRatio: 16 / 9,
+        goesOn: true,
+        leavesResume: true,
       ),
-  ];
+      ItemRow(
+        key: HomeScreen.nextUpRow,
+        focusFirst: true,
+        title: context.l10n.nextUp,
+        items: ref.watch(homeNextUpProvider),
+        onRetry: () => ref.invalidate(nextUpProvider),
+        cardWidth: 240,
+        aspectRatio: 16 / 9,
+        goesOn: true,
+      ),
+      ItemRow(
+        key: HomeScreen.resumeBooksRow,
+        focusFirst: true,
+        title: context.l10n.continueReading,
+        items: ref.watch(resumeBooksProvider),
+        onRetry: () => ref.invalidate(resumeBooksProvider),
+        aspectRatio: 2 / 3,
+        goesOn: true,
+      ),
+      for (final view in views)
+        if (excluded != null && !excluded.contains(sameId(view.id)))
+          ItemRow(
+            key: HomeScreen.latestRow(view.id),
+            focusFirst: true,
+            title: context.l10n.latestIn(view.name),
+            items: ref.watch(latestProvider(view.id)),
+            onRetry: () => ref.invalidate(latestProvider(view.id)),
+            aspectRatio: view.collectionType == 'music' ? 1 : 2 / 3,
+          ),
+    ];
+  }
 
   Widget _scaffold(
     BuildContext context,
@@ -298,6 +307,7 @@ class ItemRow extends StatelessWidget {
     this.cardWidth = 140,
     this.aspectRatio,
     this.goesOn = false,
+    this.leavesResume = false,
     this.focusFirst = false,
   });
 
@@ -317,6 +327,10 @@ class ItemRow extends StatelessWidget {
   /// A row of what the user is in the middle of: a tap goes on with it
   /// (see [ItemCard.goesOn]).
   final bool goesOn;
+
+  /// Continue watching: a card's panel and actions can take it off
+  /// (see [ItemCard.leavesResume]).
+  final bool leavesResume;
 
   /// On a TV its first card takes the focus when the screen opens
   /// ([focusOnOpen]), if nothing has it yet (an empty row passes it on to
@@ -357,6 +371,7 @@ class ItemRow extends StatelessWidget {
                 width: cardWidth,
                 aspectRatio: aspect,
                 goesOn: goesOn,
+                leavesResume: leavesResume,
                 autofocus: focusFirst && i == 0 && focusOnOpen(context),
               ),
             ),

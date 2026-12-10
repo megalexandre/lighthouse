@@ -17,6 +17,15 @@ Feature: Touch
     Then the card's actions are closed
     And the player is open
 
+  Scenario: A long press takes a video off Continue watching
+    Given the app runs on a {'phone'}
+    And {'Test Movie'} was left at {30} seconds
+    When I go home
+    And I long-press {'Test Movie'} in the {'Continue watching'} row
+    And I tap {'remove'} in the card's actions
+    Then the server is told to forget where {'Test Movie'} was left
+    And there is no {'Continue watching'} row
+
   Scenario: A started series' actions play on its next episode
     Given the app runs on a {'phone'}
     And {'Test Show'} was started, with {'Episode 2'} next

@@ -219,6 +219,12 @@ abstract class AppLocalizations {
   /// **'More'**
   String get more;
 
+  /// Top bar (desktop, TV): the tab whose menu has the libraries without a tab of their own (no room for them, or playlists, collections and folders).
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreLibraries;
+
   /// A length, e.g. 1h 52m.
   ///
   /// In en, this message translates to:
@@ -435,6 +441,12 @@ abstract class AppLocalizations {
   /// **'SERIES'**
   String get heroSeries;
 
+  /// Carousel label over a movie or series the user is in the middle of (capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'CONTINUE WATCHING'**
+  String get heroGoingOn;
+
   /// Play button.
   ///
   /// In en, this message translates to:
@@ -542,6 +554,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mark as watched'**
   String get markWatched;
+
+  /// A card's actions in the Continue watching row on home: takes the video off the row (the server forgets where it was left).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Continue watching'**
+  String get removeFromResume;
+
+  /// Snack bar after a video was taken off the Continue watching row.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from Continue watching'**
+  String get removedFromResume;
+
+  /// Snack bar action: puts back what was just undone (a video taken off Continue watching).
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
 
   /// Card panel: open the item's page.
   ///

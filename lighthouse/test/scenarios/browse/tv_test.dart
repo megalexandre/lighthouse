@@ -10,7 +10,12 @@ import './step/the_app_runs_on_a.dart';
 import './step/i_open_the_page_of.dart';
 import './step/i_press_on_the_remote.dart';
 import './step/i_see_home.dart';
+import './step/the_theme_is.dart';
+import './step/there_are_more_libraries.dart';
 import './step/i_go_home.dart';
+import './step/i_put_the_focus_on_more.dart';
+import './step/the_focus_is_on_the_first_library_under_more.dart';
+import './step/the_first_library_under_more_is_open.dart';
 import './step/i_pick_in_the_profile_menu.dart';
 import './step/i_see_settings.dart';
 import './step/i_do_not_see.dart';
@@ -65,6 +70,32 @@ void main() {
       } finally {
         await afterEach(
           '''The remote's Back leaves a page for the one before''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''In Prime, the remote goes into More and opens a library from it''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''In Prime, the remote goes into More and opens a library from it''');
+        await bddSetUp(tester);
+        await theThemeIs(tester, 'Prime');
+        await thereAreMoreLibraries(tester, 12);
+        await iGoHome(tester);
+        await iPutTheFocusOnMore(tester);
+        await iPressOnTheRemote(tester, 'Center');
+        await theFocusIsOnTheFirstLibraryUnderMore(tester);
+        await iPressOnTheRemote(tester, 'Center');
+        await theFirstLibraryUnderMoreIsOpen(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''In Prime, the remote goes into More and opens a library from it''',
           success,
         );
       }

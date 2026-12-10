@@ -20,6 +20,11 @@ _UserConfiguration _$UserConfigurationFromJson(Map<String, dynamic> json) =>
       playDefaultAudioTrack: json['PlayDefaultAudioTrack'] as bool? ?? true,
       enableNextEpisodeAutoPlay:
           json['EnableNextEpisodeAutoPlay'] as bool? ?? true,
+      latestItemsExcludes:
+          (json['LatestItemsExcludes'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const <String>[],
     );
 
 const _$UserConfigurationFieldMap = <String, String>{
@@ -28,6 +33,7 @@ const _$UserConfigurationFieldMap = <String, String>{
   'subtitleMode': 'SubtitleMode',
   'playDefaultAudioTrack': 'PlayDefaultAudioTrack',
   'enableNextEpisodeAutoPlay': 'EnableNextEpisodeAutoPlay',
+  'latestItemsExcludes': 'LatestItemsExcludes',
 };
 
 Map<String, dynamic> _$UserConfigurationToJson(_UserConfiguration instance) =>
@@ -37,6 +43,7 @@ Map<String, dynamic> _$UserConfigurationToJson(_UserConfiguration instance) =>
       'SubtitleMode': _$SubtitlePlaybackModeEnumMap[instance.subtitleMode]!,
       'PlayDefaultAudioTrack': instance.playDefaultAudioTrack,
       'EnableNextEpisodeAutoPlay': instance.enableNextEpisodeAutoPlay,
+      'LatestItemsExcludes': instance.latestItemsExcludes,
     };
 
 const _$SubtitlePlaybackModeEnumMap = {

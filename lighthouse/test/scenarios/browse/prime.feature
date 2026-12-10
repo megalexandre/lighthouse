@@ -1,9 +1,12 @@
 Feature: Prime layout
 
-  The Prime theme floats a bar over the screens, with a tab per library, a
-  search field and a profile menu, and opens home with a carousel: a movie
-  plays from it, a series from its next episode (the first, when not
-  started), and one watched to the end opens its episodes. Long rows page with arrows. Lanterna keeps its plain layout (home.feature).
+  The Prime theme floats a bar over the screens, with a tab per library
+  (those it has no room for, and the playlists and collections, under
+  More), a search field and a profile menu, and opens home with a carousel: a movie
+  plays from it (on from where it was left), a series from its next
+  episode (the first, when not started), and one watched to the end opens
+  its episodes. What the user is in the middle of comes first; an item's
+  logo stands in for its title. Long rows page with arrows. Lanterna keeps its plain layout (home.feature).
 
   Background:
     Given the app is signed in
@@ -16,6 +19,7 @@ Feature: Prime layout
     And the carousel shows {'Test Movie'}
     And the bar is see-through
     And no library tab is on
+    And there is no More
 
   Scenario: The carousel moves by its arrows, its dots, and by itself
     When I go home
@@ -29,11 +33,12 @@ Feature: Prime layout
     When I wait for the carousel to move on
     Then the carousel shows {'Test Movie'}
 
-  Scenario: A series already started plays on from its next episode
+  Scenario: A series already started opens the carousel, and plays on from its next episode
     Given {'Test Show'} was started, with {'Episode 2'} next
     When I go home
-    And I tap the dot {3} of the carousel
-    Then the carousel offers {'Play S1:E2'}
+    Then the carousel shows {'Test Show'}
+    And the carousel's label is {'CONTINUE WATCHING'}
+    And the carousel offers {'Play S1:E2'}
     When I tap the {'play'} button of the carousel
     Then {'Episode 2'} is playing from {0} seconds
 
@@ -55,10 +60,33 @@ Feature: Prime layout
   Scenario: An episode left partway plays on from where it was left
     Given {'Episode 1'} was left at {30} seconds
     When I go home
-    And I tap the dot {3} of the carousel
-    Then the carousel offers {'Play S1:E1'}
+    Then the carousel shows {'Test Show'}
+    And the carousel offers {'Play S1:E1'}
     When I tap the {'play'} button of the carousel
     Then {'Episode 1'} is playing from {30} seconds
+
+  Scenario: A movie started opens the carousel, and resumes
+    Given {'HEVC Movie'} was left at {30} seconds
+    When I go home
+    Then the carousel shows {'HEVC Movie'}
+    And the carousel's label is {'CONTINUE WATCHING'}
+    And the carousel offers {'Resume'}
+    When I tap the {'play'} button of the carousel
+    Then {'HEVC Movie'} is playing from {30} seconds
+
+  Scenario: While the server is asked for a series' next episode, Play waits for its answer
+    Given the server is slow to say which episode is next
+    When I go home
+    And I tap the dot {3} of the carousel
+    Then the carousel offers {'Play'}
+    When I tap the {'play'} button of the carousel
+    And the server says which episode is next
+    Then {'Episode 1'} is playing from {0} seconds
+
+  Scenario: An item with a logo shows it in place of its title
+    Given {'Test Movie'} has a logo
+    When I go home
+    Then the carousel shows the logo of {'Test Movie'}
 
   Scenario: The carousel plays a movie, or opens it
     When I go home
@@ -76,6 +104,27 @@ Feature: Prime layout
     And I see {'Test Movie'}
     When I tap the {'Home'} tab
     Then the carousel shows {'Test Movie'}
+
+  Scenario: Libraries the bar has no room for are under More, which names the one open
+    Given there are {12} more libraries
+    When I go home
+    Then there is a tab for each library
+    And there is no {'Library 12'} tab
+    When I open More
+    Then I see {'Library 12'} under More
+    When I pick {'Library 12'} under More
+    Then the {'Library 12'} tab is on
+    And More shows {'Library 12'}
+
+  Scenario: Playlists and collections are under More, whatever the room
+    Given there are playlists and collections
+    When I go home
+    Then there is a tab for each library
+    And there is no {'Playlists'} tab
+    And there is no {'Collections'} tab
+    When I open More
+    Then I see {'Playlists'} under More
+    And I see {'Collections'} under More
 
   Scenario: The Lighthouse mark goes home
     When I go home

@@ -17,25 +17,72 @@ final userViewsProvider = FutureProvider.autoDispose<List<BaseItemDto>>(
   (ref) => ref.watch(libraryRepositoryProvider).views(),
 );
 
-/// The home carousel's items. A failure leaves the carousel out (the rows
-/// still show); it goes to the log.
+/// How many slides of what the user is in the middle of open the carousel.
+const featuredGoingOn = 2;
+
+/// The home carousel's items: first what the user is in the middle of (a
+/// movie started, the series of an episode started or next up; at most
+/// [featuredGoingOn]), then what was added last; [featuredLimit] in all. A
+/// failure of the latest leaves the carousel out (the rows still show); of
+/// what is going on, only those slides. Both go to the log.
 final featuredProvider = FutureProvider.autoDispose<List<BaseItemDto>>((
   ref,
 ) async {
+  final repository = ref.watch(libraryRepositoryProvider);
+  Future<List<BaseItemDto>> orNone(Future<List<BaseItemDto>> items) async {
+    try {
+      return await items;
+    } on Failure catch (e) {
+      log.warning('home', 'carousel: what is going on not loaded', e);
+      return const [];
+    }
+  }
+
+  // The rows' own lists (home loads them anyway), asked for side by side
+  // with the latest.
+  final resumedSoon = orNone(ref.watch(resumeProvider.future));
+  final nextSoon = orNone(ref.watch(nextUpProvider.future));
+  final List<BaseItemDto> latest;
   try {
-    return await ref.watch(libraryRepositoryProvider).featured();
+    latest = await repository.featured();
   } on Failure catch (e) {
     log.warning('home', 'carousel items not loaded', e);
     rethrow;
   }
+  final resumed = await resumedSoon;
+  final next = await nextSoon;
+  final ids = <String>[];
+  for (final item in [...resumed, ...next]) {
+    final id = switch (item.type) {
+      BaseItemKind.movie => item.id,
+      BaseItemKind.episode => item.seriesId,
+      _ => null,
+    };
+    if (id != null && !ids.contains(id)) ids.add(id);
+    if (ids.length == featuredGoingOn) break;
+  }
+  // The whole item, for its overview and pictures.
+  final goingOn = await orNone(
+    Future.wait([for (final id in ids) repository.item(id)]),
+  );
+  return [
+    ...goingOn,
+    ...latest.where((i) => !ids.contains(i.id)),
+  ].take(featuredLimit).toList();
 });
 
 final resumeProvider = FutureProvider.autoDispose<List<BaseItemDto>>(
   (ref) => ref.watch(libraryRepositoryProvider).resume(),
 );
 
+/// Books partly read. Not those read to the end: the reader marks a book
+/// read on its last page and keeps that place, and the server (which ends
+/// no book's progress by itself, as it does a video's) still lists it.
 final resumeBooksProvider = FutureProvider.autoDispose<List<BaseItemDto>>(
-  (ref) => ref.watch(libraryRepositoryProvider).resumeBooks(),
+  (ref) async => [
+    for (final book in await ref.watch(libraryRepositoryProvider).resumeBooks())
+      if (!(book.userData?.played ?? false)) book,
+  ],
 );
 
 final nextUpProvider = FutureProvider.autoDispose<List<BaseItemDto>>(

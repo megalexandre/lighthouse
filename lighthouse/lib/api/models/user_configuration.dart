@@ -25,9 +25,10 @@ enum SubtitlePlaybackMode {
   smart,
 }
 
-/// The playback part of a user's settings, kept on the server so every
-/// client follows them. The server applies the language preferences
-/// itself when it answers PlaybackInfo (the default audio / subtitle).
+/// The parts of a user's settings the app follows (playback, home), kept on
+/// the server so every client follows them. The server applies the language
+/// preferences itself when it answers PlaybackInfo (the default audio /
+/// subtitle).
 @freezed
 abstract class UserConfiguration with _$UserConfiguration {
   const factory UserConfiguration({
@@ -39,6 +40,11 @@ abstract class UserConfiguration with _$UserConfiguration {
     SubtitlePlaybackMode subtitleMode,
     @Default(true) bool playDefaultAudioTrack,
     @Default(true) bool enableNextEpisodeAutoPlay,
+
+    /// The libraries the user left out of "Latest" (jellyfin-web's
+    /// Settings → Home), by id. The server leaves them out only of a Latest
+    /// asked across libraries; home asks one library at a time.
+    @Default(<String>[]) List<String> latestItemsExcludes,
   }) = _UserConfiguration;
 
   factory UserConfiguration.fromJson(Map<String, dynamic> json) =>

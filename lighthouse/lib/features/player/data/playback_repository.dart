@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../api/books.dart';
 import '../../../api/client_info.dart';
 import '../../../api/models/base_item_dto.dart';
 import '../../../api/models/media_stream.dart';
@@ -12,6 +13,7 @@ import '../../../api/models/user_item_data_dto.dart';
 import '../../../api/playback.dart';
 import '../../../core/failure.dart';
 import '../../../core/platform.dart';
+import '../../../core/ticks.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/data/session.dart';
 import '../../auth/data/session_client.dart';
@@ -44,6 +46,11 @@ abstract interface class PlaybackRepository {
 
   /// Marks [itemId] watched or not, by hand.
   Future<UserItemDataDto> setPlayed(String itemId, {required bool played});
+
+  /// Sets where [itemId] was left, by hand: zero takes it off Continue
+  /// watching (the server lists what has a place kept), and its old place
+  /// puts it back.
+  Future<UserItemDataDto> setPosition(String itemId, Duration position);
 
   /// Tile [index] of [itemId]'s seek-bar thumbnails (see TrickplayInfo):
   /// an encoded image.
@@ -210,6 +217,13 @@ class JellyfinPlaybackRepository implements PlaybackRepository {
       );
 
   @override
+  Future<UserItemDataDto> setPosition(String itemId, Duration position) =>
+      _client.call(
+        (api) =>
+            api.setPosition(_client.userId, itemId, durationToTicks(position)),
+      );
+
+  @override
   Future<Uint8List> trickplayTile(
     String itemId, {
     required String mediaSourceId,
@@ -251,6 +265,10 @@ class SignedOutPlaybackRepository implements PlaybackRepository {
 
   @override
   Future<UserItemDataDto> setPlayed(String itemId, {required bool played}) =>
+      _fail();
+
+  @override
+  Future<UserItemDataDto> setPosition(String itemId, Duration position) =>
       _fail();
 
   @override

@@ -13,22 +13,35 @@ import './step/there_is_no_row.dart';
 import './step/the_carousel_shows.dart';
 import './step/the_bar_is_seethrough.dart';
 import './step/no_library_tab_is_on.dart';
+import './step/there_is_no_more.dart';
 import './step/i_tap_the_arrow_of_the_carousel.dart';
 import './step/i_tap_the_dot_of_the_carousel.dart';
 import './step/the_carousel_offers.dart';
 import './step/i_wait_for_the_carousel_to_move_on.dart';
 import './step/was_started_with_next.dart';
+import './step/the_carousels_label_is.dart';
 import './step/i_tap_the_button_of_the_carousel.dart';
 import './step/is_playing_from_seconds.dart';
 import './step/was_watched_to_the_end.dart';
 import './step/i_see_the_page_of.dart';
 import './step/was_left_at_seconds.dart';
+import './step/the_server_is_slow_to_say_which_episode_is_next.dart';
+import './step/the_server_says_which_episode_is_next.dart';
+import './step/has_a_logo.dart';
+import './step/the_carousel_shows_the_logo_of.dart';
 import './step/i_go_back.dart';
 import './step/the_player_is_open.dart';
 import './step/i_tap_the_tab.dart';
 import './step/the_tab_is_on.dart';
 import './step/the_bar_is_solid.dart';
 import './step/i_see.dart';
+import './step/there_are_more_libraries.dart';
+import './step/there_is_no_tab.dart';
+import './step/i_open_more.dart';
+import './step/i_see_under_more.dart';
+import './step/i_pick_under_more.dart';
+import './step/more_shows.dart';
+import './step/there_are_playlists_and_collections.dart';
 import './step/i_tap_the_lighthouse_mark.dart';
 import './step/i_scroll_home_down.dart';
 import './step/there_is_no_search_field.dart';
@@ -82,6 +95,7 @@ void main() {
         await theCarouselShows(tester, 'Test Movie');
         await theBarIsSeethrough(tester);
         await noLibraryTabIsOn(tester);
+        await thereIsNoMore(tester);
       } catch (_) {
         success = false;
         rethrow;
@@ -119,16 +133,18 @@ void main() {
         );
       }
     });
-    testWidgets('''A series already started plays on from its next episode''',
+    testWidgets(
+        '''A series already started opens the carousel, and plays on from its next episode''',
         (tester) async {
       var success = true;
       try {
         await beforeEach(
-            '''A series already started plays on from its next episode''');
+            '''A series already started opens the carousel, and plays on from its next episode''');
         await bddSetUp(tester);
         await wasStartedWithNext(tester, 'Test Show', 'Episode 2');
         await iGoHome(tester);
-        await iTapTheDotOfTheCarousel(tester, 3);
+        await theCarouselShows(tester, 'Test Show');
+        await theCarouselsLabelIs(tester, 'CONTINUE WATCHING');
         await theCarouselOffers(tester, 'Play S1:E2');
         await iTapTheButtonOfTheCarousel(tester, 'play');
         await isPlayingFromSeconds(tester, 'Episode 2', 0);
@@ -137,7 +153,7 @@ void main() {
         rethrow;
       } finally {
         await afterEach(
-          '''A series already started plays on from its next episode''',
+          '''A series already started opens the carousel, and plays on from its next episode''',
           success,
         );
       }
@@ -194,7 +210,7 @@ void main() {
         await bddSetUp(tester);
         await wasLeftAtSeconds(tester, 'Episode 1', 30);
         await iGoHome(tester);
-        await iTapTheDotOfTheCarousel(tester, 3);
+        await theCarouselShows(tester, 'Test Show');
         await theCarouselOffers(tester, 'Play S1:E1');
         await iTapTheButtonOfTheCarousel(tester, 'play');
         await isPlayingFromSeconds(tester, 'Episode 1', 30);
@@ -204,6 +220,74 @@ void main() {
       } finally {
         await afterEach(
           '''An episode left partway plays on from where it was left''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A movie started opens the carousel, and resumes''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''A movie started opens the carousel, and resumes''');
+        await bddSetUp(tester);
+        await wasLeftAtSeconds(tester, 'HEVC Movie', 30);
+        await iGoHome(tester);
+        await theCarouselShows(tester, 'HEVC Movie');
+        await theCarouselsLabelIs(tester, 'CONTINUE WATCHING');
+        await theCarouselOffers(tester, 'Resume');
+        await iTapTheButtonOfTheCarousel(tester, 'play');
+        await isPlayingFromSeconds(tester, 'HEVC Movie', 30);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A movie started opens the carousel, and resumes''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''While the server is asked for a series' next episode, Play waits for its answer''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''While the server is asked for a series' next episode, Play waits for its answer''');
+        await bddSetUp(tester);
+        await theServerIsSlowToSayWhichEpisodeIsNext(tester);
+        await iGoHome(tester);
+        await iTapTheDotOfTheCarousel(tester, 3);
+        await theCarouselOffers(tester, 'Play');
+        await iTapTheButtonOfTheCarousel(tester, 'play');
+        await theServerSaysWhichEpisodeIsNext(tester);
+        await isPlayingFromSeconds(tester, 'Episode 1', 0);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''While the server is asked for a series' next episode, Play waits for its answer''',
+          success,
+        );
+      }
+    });
+    testWidgets('''An item with a logo shows it in place of its title''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''An item with a logo shows it in place of its title''');
+        await bddSetUp(tester);
+        await hasALogo(tester, 'Test Movie');
+        await iGoHome(tester);
+        await theCarouselShowsTheLogoOf(tester, 'Test Movie');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''An item with a logo shows it in place of its title''',
           success,
         );
       }
@@ -250,6 +334,59 @@ void main() {
       } finally {
         await afterEach(
           '''A tab opens its library under the bar, and Home comes back''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''Libraries the bar has no room for are under More, which names the one open''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Libraries the bar has no room for are under More, which names the one open''');
+        await bddSetUp(tester);
+        await thereAreMoreLibraries(tester, 12);
+        await iGoHome(tester);
+        await thereIsATabForEachLibrary(tester);
+        await thereIsNoTab(tester, 'Library 12');
+        await iOpenMore(tester);
+        await iSeeUnderMore(tester, 'Library 12');
+        await iPickUnderMore(tester, 'Library 12');
+        await theTabIsOn(tester, 'Library 12');
+        await moreShows(tester, 'Library 12');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Libraries the bar has no room for are under More, which names the one open''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''Playlists and collections are under More, whatever the room''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Playlists and collections are under More, whatever the room''');
+        await bddSetUp(tester);
+        await thereArePlaylistsAndCollections(tester);
+        await iGoHome(tester);
+        await thereIsATabForEachLibrary(tester);
+        await thereIsNoTab(tester, 'Playlists');
+        await thereIsNoTab(tester, 'Collections');
+        await iOpenMore(tester);
+        await iSeeUnderMore(tester, 'Playlists');
+        await iSeeUnderMore(tester, 'Collections');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Playlists and collections are under More, whatever the room''',
           success,
         );
       }

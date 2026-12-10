@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
@@ -19,9 +20,10 @@ import '../../auth/application/auth_controller.dart';
 import '../../library/application/library_providers.dart';
 
 /// The top of the browsing screens when the theme asks for it
-/// (`components.topBar: floating`): a mark, the libraries as tabs, search
-/// that opens into a field, and a profile menu (theme mode, Settings, Sign
-/// out). Always dark, whatever the mode.
+/// (`components.topBar: floating`): a mark, the libraries as tabs (those
+/// that do not fit under More; see [splitTabs]), search that opens into a
+/// field, and a profile menu (theme mode, Settings, Sign out). Always dark,
+/// whatever the mode.
 ///
 /// Over the home carousel it is see-through; once the page scrolls
 /// ([solid]) it floats: inset from the sides, rounded below, blurred, with
@@ -59,6 +61,8 @@ class FloatingTopBar extends ConsumerStatefulWidget
   static const homeTab = Key('topBar.home');
   static const mark = Key('topBar.mark');
   static Key tab(String viewId) => Key('topBar.tab.$viewId');
+  static const moreTab = Key('topBar.more');
+  static Key moreItem(String viewId) => Key('topBar.more.$viewId');
   static const searchButton = Key('topBar.search');
   static const searchField = Key('topBar.searchField');
   static const profileButton = Key('topBar.profile');
@@ -137,25 +141,9 @@ class _FloatingTopBarState extends ConsumerState<FloatingTopBar> {
           ),
           SizedBox(width: tokens.space(4)),
           Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _Tab(
-                    key: FloatingTopBar.homeTab,
-                    label: context.l10n.home,
-                    on: widget.activeView == null && widget.title == null,
-                    onTap: () => context.go(Routes.home),
-                  ),
-                  for (final view in views)
-                    _Tab(
-                      key: FloatingTopBar.tab(view.id),
-                      label: view.name,
-                      on: widget.activeView == view.id,
-                      onTap: () => context.go(Routes.library(view.id)),
-                    ),
-                ],
-              ),
+            child: LayoutBuilder(
+              builder: (context, constraints) =>
+                  _tabs(context, views, constraints.maxWidth),
             ),
           ),
           _searchBox(context),
@@ -166,6 +154,44 @@ class _FloatingTopBarState extends ConsumerState<FloatingTopBar> {
     );
 
     return _frame(context, content);
+  }
+
+  /// Home, the libraries that fit in [width], and More with the others.
+  Widget _tabs(BuildContext context, List<BaseItemDto> views, double width) {
+    final l10n = context.l10n;
+    double widthOf(String label, {bool menu = false}) =>
+        _Tab.widthOf(context, label, menu: menu);
+    final (:tabs, :more) = splitTabs(
+      views,
+      width - widthOf(l10n.home),
+      activeView: widget.activeView,
+      tabWidth: widthOf,
+      moreWidth: (label) => widthOf(label ?? l10n.moreLibraries, menu: true),
+    );
+    // Should a width be measured a little short, the tabs scroll rather
+    // than overflow.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          _Tab(
+            key: FloatingTopBar.homeTab,
+            label: l10n.home,
+            on: widget.activeView == null && widget.title == null,
+            onTap: () => context.go(Routes.home),
+          ),
+          for (final view in tabs)
+            _Tab(
+              key: FloatingTopBar.tab(view.id),
+              label: view.name,
+              on: widget.activeView == view.id,
+              onTap: () => context.go(Routes.library(view.id)),
+            ),
+          if (more.isNotEmpty)
+            _More(views: more, activeView: widget.activeView),
+        ],
+      ),
+    );
   }
 
   /// The mark and the page's title: the navigation is the BrowseFrame's.
@@ -386,24 +412,165 @@ class _Mark extends StatelessWidget {
   }
 }
 
+/// Libraries that are lists of what other libraries hold (playlists,
+/// collections) or the server's folders: under More, whatever the room.
+const _underMore = {'playlists', 'boxsets', 'folders'};
+
+/// Which [views] get a tab in [width] and which go under More. Playlists,
+/// collections and folders go under More; so do the libraries from the
+/// first one that no longer fits, so the tabs keep the server's order (the
+/// user's, from jellyfin-web's Settings → Home). [tabWidth] says how wide a
+/// tab is; [moreWidth] how wide More is with the name it shows (that of
+/// [activeView] when it is under More; null: More's own).
+({List<BaseItemDto> tabs, List<BaseItemDto> more}) splitTabs(
+  List<BaseItemDto> views,
+  double width, {
+  required String? activeView,
+  required double Function(String label) tabWidth,
+  required double Function(String? label) moreWidth,
+}) {
+  final kept = [
+    for (final v in views)
+      if (!_underMore.contains(v.collectionType)) v,
+  ];
+  final extra = [
+    for (final v in views)
+      if (_underMore.contains(v.collectionType)) v,
+  ];
+  double total(Iterable<BaseItemDto> tabs) =>
+      tabs.fold(0, (sum, v) => sum + tabWidth(v.name));
+  if (extra.isEmpty && total(kept) <= width) return (tabs: kept, more: []);
+  for (var count = kept.length; count > 0; count--) {
+    final more = [...kept.skip(count), ...extra];
+    final active = more.where((v) => v.id == activeView).firstOrNull;
+    if (total(kept.take(count)) + moreWidth(active?.name) <= width) {
+      return (tabs: kept.take(count).toList(), more: more);
+    }
+  }
+  return (tabs: const [], more: [...kept, ...extra]);
+}
+
+/// The tab that opens a menu of the libraries without a tab. It shows the
+/// name of the one open, when it is among them, and is then on. Opened from
+/// the keyboard or a remote, the focus goes into the menu.
+class _More extends StatefulWidget {
+  const _More({required this.views, required this.activeView});
+
+  final List<BaseItemDto> views;
+  final String? activeView;
+
+  @override
+  State<_More> createState() => _MoreState();
+}
+
+class _MoreState extends State<_More> {
+  final _first = FocusNode(debugLabel: 'topBar.more.first');
+
+  @override
+  void dispose() {
+    _first.dispose();
+    super.dispose();
+  }
+
+  void _focusFirst() {
+    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
+      return;
+    }
+    // The items exist from the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _first.requestFocus();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.views
+        .where((v) => v.id == widget.activeView)
+        .firstOrNull;
+    return MenuAnchor(
+      alignmentOffset: const Offset(0, 8),
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(
+          Theme.of(context).colorScheme.surfaceContainer,
+        ),
+        minimumSize: const WidgetStatePropertyAll(Size(220, 0)),
+      ),
+      onOpen: _focusFirst,
+      menuChildren: [
+        for (final (i, view) in widget.views.indexed)
+          MenuItemButton(
+            key: FloatingTopBar.moreItem(view.id),
+            focusNode: i == 0 ? _first : null,
+            trailingIcon: view.id == widget.activeView
+                ? const Icon(Icons.check)
+                : null,
+            onPressed: () => context.go(Routes.library(view.id)),
+            child: Text(view.name),
+          ),
+      ],
+      builder: (context, controller, _) => _Tab(
+        key: FloatingTopBar.moreTab,
+        label: active?.name ?? context.l10n.moreLibraries,
+        on: active != null,
+        menu: true,
+        onTap: () => controller.isOpen ? controller.close() : controller.open(),
+      ),
+    );
+  }
+}
+
 class _Tab extends StatelessWidget {
   const _Tab({
     super.key,
     required this.label,
     required this.on,
     required this.onTap,
+    this.menu = false,
   });
 
   final String label;
   final bool on;
   final VoidCallback onTap;
 
+  /// It opens a menu: an arrow after the label.
+  final bool menu;
+
+  static const _padding = 14.0;
+  static const _gap = 1.0;
+  static const _arrow = 20.0;
+
+  static TextStyle? _style(BuildContext context) =>
+      Theme.of(context).textTheme.titleMedium
+          ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.2);
+
+  /// How wide a tab with [label] is, at the user's font size.
+  static double widthOf(
+    BuildContext context,
+    String label, {
+    bool menu = false,
+  }) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: _style(context)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final text = painter.width.ceilToDouble();
+    painter.dispose();
+    // A TextButton is 64 wide at least.
+    final button = math.max(
+      64.0,
+      text + 2 * _padding + (menu ? 4 + _arrow : 0),
+    );
+    return button + 2 * _gap;
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final radius = BorderRadius.circular(tokens.radiusMd);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 1),
+      padding: const EdgeInsets.symmetric(horizontal: _gap),
       child: FocusRing(
         borderRadius: radius,
         color: tokens.osdInk,
@@ -411,7 +578,7 @@ class _Tab extends StatelessWidget {
           onPressed: onTap,
           style: ButtonStyle(
             padding: const WidgetStatePropertyAll(
-              EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              EdgeInsets.symmetric(horizontal: _padding, vertical: 10),
             ),
             shape: WidgetStatePropertyAll(
               RoundedRectangleBorder(borderRadius: radius),
@@ -425,12 +592,18 @@ class _Tab extends StatelessWidget {
                   : Colors.transparent,
             ),
             overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-            textStyle: WidgetStatePropertyAll(
-              Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.2),
-            ),
+            textStyle: WidgetStatePropertyAll(_style(context)),
           ),
-          child: Text(label),
+          child: menu
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 4,
+                  children: [
+                    Text(label),
+                    const Icon(Icons.expand_more, size: _arrow),
+                  ],
+                )
+              : Text(label),
         ),
       ),
     );

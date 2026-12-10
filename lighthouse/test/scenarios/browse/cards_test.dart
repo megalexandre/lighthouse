@@ -42,6 +42,12 @@ import './step/i_see_a_button.dart';
 import './step/the_server_is_told_was_not_watched.dart';
 import './step/the_server_cannot_save_what_was_watched_or_read.dart';
 import './step/i_see_a_message.dart';
+import './step/was_left_at_seconds.dart';
+import './step/i_rest_the_mouse_on_in_the_row.dart';
+import './step/the_server_is_told_to_forget_where_was_left.dart';
+import './step/there_is_no_row.dart';
+import './step/i_tap_undo.dart';
+import './step/i_see_in_the_row.dart';
 import './step/the_panel_shows_how_much_is_watched.dart';
 import './step/the_reader_is_open.dart';
 import './step/was_left_on_page.dart';
@@ -439,6 +445,35 @@ void main() {
       } finally {
         await afterEach(
           '''In Prime, marking watched when the server cannot save it says so''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''In Prime, the panel of a card in Continue watching takes it off''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''In Prime, the panel of a card in Continue watching takes it off''');
+        await bddSetUp(tester);
+        await theThemeIs(tester, 'Prime');
+        await wasLeftAtSeconds(tester, 'Test Movie', 30);
+        await iGoHome(tester);
+        await iRestTheMouseOnInTheRow(
+            tester, 'Test Movie', 'Continue watching');
+        await afterAMomentThePanelOpens(tester);
+        await iTapInThePanel(tester, 'remove');
+        await theServerIsToldToForgetWhereWasLeft(tester, 'Test Movie');
+        await thereIsNoRow(tester, 'Continue watching');
+        await iTapUndo(tester);
+        await iSeeInTheRow(tester, 'Test Movie', 'Continue watching');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''In Prime, the panel of a card in Continue watching takes it off''',
           success,
         );
       }

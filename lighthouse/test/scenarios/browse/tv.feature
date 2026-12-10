@@ -15,6 +15,16 @@ Feature: TV
     And I press {'Back'} on the remote
     Then I see home
 
+  Scenario: In Prime, the remote goes into More and opens a library from it
+    Given the theme is {'Prime'}
+    And there are {12} more libraries
+    When I go home
+    And I put the focus on More
+    And I press {'Center'} on the remote
+    Then the focus is on the first library under More
+    When I press {'Center'} on the remote
+    Then the first library under More is open
+
   Scenario: Settings offer no swipes, which are for touch
     When I go home
     And I pick {'Settings'} in the profile menu

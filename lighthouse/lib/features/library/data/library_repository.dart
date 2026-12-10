@@ -73,6 +73,10 @@ abstract interface class LibraryRepository {
   /// no backdrop; null when it has neither.
   Uri? backdropUrl(BaseItemDto item, {required int maxWidth});
 
+  /// [item]'s logo (its name drawn as a picture, on a clear background),
+  /// or null when it has none.
+  Uri? logoUrl(BaseItemDto item, {required int maxWidth});
+
   /// [item]'s own backdrop or, for a season or an episode, its series';
   /// null when there is none (no fallback to the poster: the details page
   /// then goes without).
@@ -300,6 +304,19 @@ class JellyfinLibraryRepository implements LibraryRepository {
   }
 
   @override
+  Uri? logoUrl(BaseItemDto item, {required int maxWidth}) =>
+      switch (item.imageTags['Logo']) {
+        final String tag => itemImageUrl(
+          session.server.url,
+          item.id,
+          ImageType.logo,
+          tag: tag,
+          maxWidth: maxWidth,
+        ),
+        null => null,
+      };
+
+  @override
   Uri? backdropUrl(BaseItemDto item, {required int maxWidth}) =>
       switch (item.backdropImageTags) {
         [final tag, ...] => itemImageUrl(
@@ -410,6 +427,9 @@ class SignedOutLibraryRepository implements LibraryRepository {
 
   @override
   Uri? backdropUrl(BaseItemDto item, {required int maxWidth}) => null;
+
+  @override
+  Uri? logoUrl(BaseItemDto item, {required int maxWidth}) => null;
 
   @override
   Uri? wideBackdropUrl(BaseItemDto item, {required int maxWidth}) => null;

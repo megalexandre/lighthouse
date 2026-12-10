@@ -2,7 +2,8 @@
 enum ImageType {
   primary('Primary'),
   backdrop('Backdrop'),
-  thumb('Thumb');
+  thumb('Thumb'),
+  logo('Logo');
 
   const ImageType(this.jsonValue);
   final String jsonValue;

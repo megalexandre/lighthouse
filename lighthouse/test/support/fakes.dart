@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -30,6 +31,7 @@ import 'package:lighthouse/core/input_kind.dart';
 import 'package:lighthouse/core/storage.dart';
 import 'package:lighthouse/core/theme/appearance.dart';
 import 'package:lighthouse/core/theme/theme_catalog.dart';
+import 'package:lighthouse/core/ticks.dart';
 import 'package:lighthouse/core/window.dart';
 import 'package:lighthouse/features/auth/data/auth_repository.dart';
 import 'package:lighthouse/features/auth/data/session.dart';
@@ -429,6 +431,14 @@ class FakeLibraryRepository implements LibraryRepository {
   @override
   Uri? backdropUrl(BaseItemDto item, {required int maxWidth}) => null;
 
+  /// A logo for each item with one (its 'Logo' image tag); the test
+  /// server answers nothing at that address, as for every image here.
+  @override
+  Uri? logoUrl(BaseItemDto item, {required int maxWidth}) =>
+      item.imageTags.containsKey('Logo')
+      ? Uri.parse('$testUrl/Items/${item.id}/Images/Logo')
+      : null;
+
   @override
   Uri? wideBackdropUrl(BaseItemDto item, {required int maxWidth}) => null;
 
@@ -585,6 +595,21 @@ class FakePlaybackRepository implements PlaybackRepository {
     if (failures['setPlayed'] case final Failure f) throw f;
     this.played[itemId] = played;
     return UserItemDataDto(played: played);
+  }
+
+  /// itemId → place, from [setPosition].
+  final positions = <String, Duration>{};
+
+  /// What the server does with a place set by hand ([TestApp] has it take
+  /// the item off, or put it back on, Continue watching).
+  void Function(String itemId, Duration position)? onPosition;
+
+  @override
+  Future<UserItemDataDto> setPosition(String itemId, Duration position) async {
+    if (failures['setPosition'] case final Failure f) throw f;
+    positions[itemId] = position;
+    onPosition?.call(itemId, position);
+    return UserItemDataDto(playbackPositionTicks: durationToTicks(position));
   }
 }
 
@@ -1349,7 +1374,7 @@ class TestApp {
   final servers = FakeServerRepository();
   final auth = FakeAuthRepository();
   final library = FakeLibraryRepository();
-  final playback = FakePlaybackRepository();
+  late final playback = FakePlaybackRepository()..onPosition = _placeSet;
   final window = FakeAppWindow();
   final floating = FakeFloatingWindow();
   final levels = FakeDeviceLevels();
@@ -1377,6 +1402,25 @@ class TestApp {
 
   /// Every connection check, by the URL in use.
   final pings = <String>[];
+
+  /// What a place cleared by hand took off Continue watching, by id: where
+  /// it was in the list, and the item.
+  final _leftResume = <String, (int, BaseItemDto)>{};
+
+  /// As the server lists Continue watching: what has a place kept. Cleared
+  /// by hand, the item leaves the list; set again, it comes back.
+  void _placeSet(String itemId, Duration position) {
+    final items = library.resumeItems;
+    if (position == Duration.zero) {
+      final at = items.indexWhere((i) => i.id == itemId);
+      if (at < 0) return;
+      _leftResume[itemId] = (at, items[at]);
+      library.resumeItems = [...items]..removeAt(at);
+    } else if (_leftResume.remove(itemId) case (final at, final item)) {
+      library.resumeItems = [...items]
+        ..insert(math.min(at, items.length), item);
+    }
+  }
 
   /// The app's provider container, once pumped.
   ProviderContainer containerOf(WidgetTester tester) =>

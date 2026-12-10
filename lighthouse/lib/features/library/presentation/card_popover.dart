@@ -19,7 +19,8 @@ import 'item_card.dart';
 /// The panel a card opens under the mouse when the theme asks for it
 /// (`components.cardHover: expand`, the streaming variation's card): a
 /// wide picture with the progress, the title, a white Play (or Resume)
-/// button, round "watched" and "details" buttons, the rating, year and
+/// button, round "watched" and "details" buttons (and, in Continue
+/// watching, one that takes the video off it), the rating, year and
 /// length, and three lines of overview.
 ///
 /// It grows out of the card ([origin], the card's picture on screen) and
@@ -33,10 +34,14 @@ class CardPopover extends ConsumerStatefulWidget {
     required this.onEnter,
     required this.onExit,
     required this.onDone,
+    this.leavesResume = false,
   });
 
   final BaseItemDto item;
   final Rect origin;
+
+  /// The card is in Continue watching: the panel can take it off.
+  final bool leavesResume;
 
   /// The pointer came onto / left the panel.
   final VoidCallback onEnter;
@@ -49,6 +54,11 @@ class CardPopover extends ConsumerStatefulWidget {
   static const playButton = Key('card.popover.play');
   static const watchedButton = Key('card.popover.watched');
   static const infoButton = Key('card.popover.info');
+  static const leaveResumeButton = Key('card.popover.leaveResume');
+
+  /// Undo in the snack bar after a video left Continue watching (from the
+  /// panel or a card's actions).
+  static const undoButton = Key('card.leaveResume.undo');
   static const picture = Key('card.popover.picture');
   static const title = Key('card.popover.title');
   static const progress = Key('card.popover.progress');
@@ -341,6 +351,19 @@ class _CardPopoverState extends ConsumerState<CardPopover>
                             ? null
                             : () => unawaited(_toggleWatched(played)),
                       ),
+                      if (widget.leavesResume) ...[
+                        const SizedBox(width: 12),
+                        _Round(
+                          key: CardPopover.leaveResumeButton,
+                          tooltip: context.l10n.removeFromResume,
+                          icon: Icons.playlist_remove,
+                          onPressed: () {
+                            // It reads the context before the panel goes.
+                            unawaited(leaveResume(context, item));
+                            widget.onDone();
+                          },
+                        ),
+                      ],
                       const SizedBox(width: 12),
                       _Round(
                         key: CardPopover.infoButton,
@@ -522,4 +545,40 @@ Future<void> setWatched(
   } on Failure catch (e) {
     messenger?.showSnackBar(SnackBar(content: Text(e.describe(l10n))));
   }
+}
+
+/// Takes [item] off Continue watching. The server lists there what has a
+/// place kept, so the place goes; the snack bar's Undo puts it back. It
+/// reads [context] at once and then works on the app's container, not a
+/// card's ref: the card, and its panel or sheet, are gone by the time Undo
+/// is tapped.
+Future<void> leaveResume(BuildContext context, BaseItemDto item) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final l10n = context.l10n;
+  final container = ProviderScope.containerOf(context, listen: false);
+  final place = resumePosition(item);
+  Future<bool> setPlace(Duration position) async {
+    try {
+      await container
+          .read(playbackRepositoryProvider)
+          .setPosition(item.id, position);
+      container.read(watchStateProvider.notifier).changed();
+      return true;
+    } on Failure catch (e) {
+      messenger?.showSnackBar(SnackBar(content: Text(e.describe(l10n))));
+      return false;
+    }
+  }
+
+  if (!await setPlace(Duration.zero)) return;
+  messenger?.showSnackBar(
+    SnackBar(
+      content: Text(l10n.removedFromResume),
+      action: SnackBarAction(
+        key: CardPopover.undoButton,
+        label: l10n.undo,
+        onPressed: () => unawaited(setPlace(place)),
+      ),
+    ),
+  );
 }

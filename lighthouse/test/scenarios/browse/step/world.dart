@@ -21,6 +21,7 @@ const unreachable = ServerUnreachable(testUrl);
 
 /// The item of the fake library with that name.
 BaseItemDto itemNamed(String name) => [
+  ...app.library.viewItems,
   ...TestItems.views,
   TestItems.booksView,
   ...app.library.movies,
@@ -45,6 +46,9 @@ void changeMovie(String name, BaseItemDto Function(BaseItemDto) change) {
 
 /// The card of the item with that name.
 Finder cardOf(String name) => find.byKey(ItemCard.keyFor(itemNamed(name).id));
+
+/// The library a step found first under the top bar's More.
+String? firstUnderMore;
 
 /// The mouse, once a step has put it on the screen.
 TestGesture? mouse;

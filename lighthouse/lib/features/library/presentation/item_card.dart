@@ -40,13 +40,12 @@ void openItem(BuildContext context, BaseItemDto item) => context.push(
   item.type.isFolder ? Routes.library(item.id) : Routes.item(item.id),
 );
 
-/// Where playing [item] starts: where it was left, unless it was watched
-/// to the end (then from the beginning again).
-Duration resumePosition(BaseItemDto item) {
-  final data = item.userData;
-  if (data?.played ?? false) return Duration.zero;
-  return ticksToDuration(data?.playbackPositionTicks ?? 0);
-}
+/// Where playing [item] starts: where it was left, from the beginning when
+/// it was not started or was watched to the end. The server clears the
+/// place of a video watched to the end, so a watched one with a place is
+/// being watched again, and goes on from there.
+Duration resumePosition(BaseItemDto item) =>
+    ticksToDuration(item.userData?.playbackPositionTicks ?? 0);
 
 /// Goes on with [item] where it was left: plays it, or reads it. Null for
 /// what is not played or read by itself (a series, a folder).
@@ -125,6 +124,7 @@ class ItemCard extends StatefulWidget {
     required this.width,
     this.aspectRatio,
     this.goesOn = false,
+    this.leavesResume = false,
     this.autofocus = false,
   });
 
@@ -142,9 +142,15 @@ class ItemCard extends StatefulWidget {
   /// size, and the least they get.
   static const textHeight = 48.0;
 
-  /// Height of the two text lines under the picture at the user's font size
-  /// (a phone's accessibility setting makes it larger).
-  static double textHeightOf(BuildContext context) {
+  /// Lines the name gets under a picture of [aspectRatio]: two under a
+  /// poster (tall and narrow, so a name of three words is cut), one under
+  /// the rest.
+  static int titleLinesFor(double aspectRatio) => aspectRatio < 1 ? 2 : 1;
+
+  /// Height of the text under the picture at the user's font size (a
+  /// phone's accessibility setting makes it larger): the name in
+  /// [titleLines] and the subtitle.
+  static double textHeightOf(BuildContext context, {int titleLines = 1}) {
     final theme = Theme.of(context);
     final scaler = MediaQuery.textScalerOf(context);
     double line(TextStyle? style) {
@@ -159,11 +165,12 @@ class ItemCard extends StatefulWidget {
       return height;
     }
 
+    final title = line(theme.textTheme.titleSmall);
     final lines =
         context.tokens.space(2) +
-        line(theme.textTheme.titleSmall) +
+        title * titleLines +
         line(theme.textTheme.bodySmall);
-    return math.max(textHeight, lines);
+    return math.max(textHeight + title * (titleLines - 1), lines);
   }
 
   /// Room a row leaves above and below its cards, so a card that grows on
@@ -178,8 +185,13 @@ class ItemCard extends StatefulWidget {
 
   /// A tap plays (or reads) the item from where it was left instead of
   /// opening its page: the card is in a row of what the user is in the
-  /// middle of. The page stays a long press or the hover panel away.
+  /// middle of. The page stays a long press or the hover panel away. Its
+  /// subtitle says how much is left of a video.
   final bool goesOn;
+
+  /// The card is in Continue watching: its panel and actions can take it
+  /// off.
+  final bool leavesResume;
 
   /// It takes the focus when its screen opens (on a TV, [focusOnOpen]).
   final bool autofocus;
@@ -193,7 +205,9 @@ class ItemCard extends StatefulWidget {
     BuildContext context,
     double width,
     double aspectRatio,
-  ) => width / aspectRatio + textHeightOf(context);
+  ) =>
+      width / aspectRatio +
+      textHeightOf(context, titleLines: titleLinesFor(aspectRatio));
 
   @override
   State<ItemCard> createState() => _ItemCardState();
@@ -295,14 +309,14 @@ class _ItemCardState extends State<ItemCard> {
     if (!CardActions.offeredFor(item)) return KeyEventResult.ignored;
     switch (event.logicalKey) {
       case LogicalKeyboardKey.contextMenu when event is KeyDownEvent:
-        unawaited(CardActions.show(context, item));
+        _showActions();
         return KeyEventResult.handled;
       case LogicalKeyboardKey.select:
         switch (event) {
           case KeyDownEvent():
             _holdTimer?.cancel();
             _holdTimer = Timer(kLongPressTimeout, () {
-              if (mounted) unawaited(CardActions.show(context, item));
+              if (mounted) _showActions();
             });
           case KeyUpEvent():
             if (_holdTimer?.isActive ?? false) _activate();
@@ -314,6 +328,10 @@ class _ItemCardState extends State<ItemCard> {
         return KeyEventResult.ignored;
     }
   }
+
+  void _showActions() => unawaited(
+    CardActions.show(context, item, leavesResume: widget.leavesResume),
+  );
 
   /// What a tap on the card does.
   void _activate() {
@@ -358,6 +376,7 @@ class _ItemCardState extends State<ItemCard> {
       radius: radius,
       lifted: _lifted,
       playRoute: _playRoute,
+      showsWatched: !widget.goesOn,
     );
 
     final card = SizedBox(
@@ -384,13 +403,20 @@ class _ItemCardState extends State<ItemCard> {
             onTap: _activate,
             // On touch the long press does what the hover panel does.
             onLongPress: isTouch(context) && CardActions.offeredFor(item)
-                ? () => unawaited(CardActions.show(context, item))
+                ? _showActions
                 : null,
+            // A right click: the same actions, for a mouse without the
+            // hover panel (Lanterna, narrow windows).
+            onSecondaryTap: CardActions.offeredFor(item) ? _showActions : null,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 picture,
-                _Caption(item: item),
+                _Caption(
+                  item: item,
+                  titleLines: ItemCard.titleLinesFor(_aspect),
+                  goesOn: widget.goesOn,
+                ),
               ],
             ),
           ),
@@ -406,6 +432,7 @@ class _ItemCardState extends State<ItemCard> {
         onEnter: () => _closeTimer?.cancel(),
         onExit: _closeSoon,
         onDone: _close,
+        leavesResume: widget.leavesResume,
       ),
       child: MouseRegion(onEnter: _mouseEnter, onExit: _mouseExit, child: card),
     );
@@ -424,6 +451,7 @@ class _Picture extends StatelessWidget {
     required this.radius,
     required this.lifted,
     required this.playRoute,
+    required this.showsWatched,
   });
 
   final BaseItemDto item;
@@ -434,6 +462,11 @@ class _Picture extends StatelessWidget {
 
   /// Where the play disc goes; null: no disc.
   final String? playRoute;
+
+  /// Whether a watched item shows its check. Not in a row of what the user
+  /// is in the middle of: there a watched item is being watched again, and
+  /// the bar tells how far.
+  final bool showsWatched;
 
   @override
   Widget build(BuildContext context) {
@@ -468,7 +501,7 @@ class _Picture extends StatelessWidget {
               ItemImage(item: item, width: width),
               if (playRoute case final route? when lifted)
                 _PlayOverlay(item: item, route: route),
-              if (data?.played ?? false)
+              if (showsWatched && (data?.played ?? false))
                 const Positioned(
                   key: ItemCard.watchedMark,
                   top: 8,
@@ -540,19 +573,27 @@ class _Progress extends StatelessWidget {
   );
 }
 
-/// The two lines under the picture: the name, and the subtitle when the
-/// item has one.
+/// The text under the picture: the name, in up to [titleLines], and the
+/// subtitle when the item has one.
 class _Caption extends StatelessWidget {
-  const _Caption({required this.item});
+  const _Caption({
+    required this.item,
+    required this.titleLines,
+    required this.goesOn,
+  });
 
   final BaseItemDto item;
+  final int titleLines;
+
+  /// See [ItemCard.goesOn].
+  final bool goesOn;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final subtitle = cardSubtitle(item, context.l10n);
+    final subtitle = cardSubtitle(item, context.l10n, goesOn: goesOn);
     return SizedBox(
-      height: ItemCard.textHeightOf(context),
+      height: ItemCard.textHeightOf(context, titleLines: titleLines),
       child: Padding(
         padding: EdgeInsets.only(top: context.tokens.space(2)),
         child: Column(
@@ -560,7 +601,7 @@ class _Caption extends StatelessWidget {
           children: [
             Text(
               item.name,
-              maxLines: 1,
+              maxLines: titleLines,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.titleSmall,
             ),
@@ -615,13 +656,38 @@ class CardSkeleton extends StatelessWidget {
 }
 
 /// "Test Show · S1:E2" for an episode, the artist for an album, how much
-/// is read for a book, the year otherwise.
-String? cardSubtitle(BaseItemDto item, AppLocalizations l10n) =>
+/// is read for a book, the year otherwise. In a row of what the user is in
+/// the middle of ([goesOn]), a video started says how much is left
+/// instead of its year, or after its episode number.
+String? cardSubtitle(
+  BaseItemDto item,
+  AppLocalizations l10n, {
+  bool goesOn = false,
+}) {
+  final left = goesOn ? _timeLeft(item, l10n) : null;
+  return switch (item.type) {
+    BaseItemKind.episode => [
+      ?item.seriesName,
+      ?episodeNumber(item, l10n),
+      ?left,
+    ].join(' · '),
+    BaseItemKind.movie || BaseItemKind.video when left != null => left,
+    _ => _subtitle(item, l10n),
+  };
+}
+
+/// "14m left" for a video started, else null.
+String? _timeLeft(BaseItemDto item, AppLocalizations l10n) {
+  final length = ticksToDuration(item.runTimeTicks ?? 0);
+  final left = length - resumePosition(item);
+  if (resumePosition(item) == Duration.zero || left <= Duration.zero) {
+    return null;
+  }
+  return l10n.timeLeft(formatRuntime(left, l10n));
+}
+
+String? _subtitle(BaseItemDto item, AppLocalizations l10n) =>
     switch (item.type) {
-      BaseItemKind.episode => [
-        ?item.seriesName,
-        ?episodeNumber(item, l10n),
-      ].join(' · '),
       BaseItemKind.musicAlbum || BaseItemKind.audio => item.albumArtist,
       BaseItemKind.book => switch (item.userData) {
         UserItemDataDto(played: true) => l10n.bookRead,

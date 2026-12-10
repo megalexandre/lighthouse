@@ -140,6 +140,18 @@ Feature: Cards
     And I tap {'watched'} in the panel
     Then I see a message {'Cannot reach http://jellyfin.test:8096. Check the address and that the server is running.'}
 
+  Scenario: In Prime, the panel of a card in Continue watching takes it off
+    Given the theme is {'Prime'}
+    And {'Test Movie'} was left at {30} seconds
+    When I go home
+    And I rest the mouse on {'Test Movie'} in the {'Continue watching'} row
+    And after a moment the panel opens
+    And I tap {'remove'} in the panel
+    Then the server is told to forget where {'Test Movie'} was left
+    And there is no {'Continue watching'} row
+    When I tap Undo
+    Then I see {'Test Movie'} in the {'Continue watching'} row
+
   Scenario: In Prime, a started movie's panel shows how much is watched
     Given the theme is {'Prime'}
     And {'Test Movie'} is {40} percent watched

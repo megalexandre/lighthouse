@@ -110,6 +110,10 @@
   "@more": {
     "description": "Tooltip of a row's forward arrow."
   },
+  "moreLibraries": "More",
+  "@moreLibraries": {
+    "description": "Top bar (desktop, TV): the tab whose menu has the libraries without a tab of their own (no room for them, or playlists, collections and folders)."
+  },
   "runtimeHoursMinutes": "{hours}h {minutes}m",
   "@runtimeHoursMinutes": {
     "description": "A length, e.g. 1h 52m.",
@@ -308,6 +312,10 @@
   "@heroSeries": {
     "description": "Carousel label over a series (capitals)."
   },
+  "heroGoingOn": "CONTINUE WATCHING",
+  "@heroGoingOn": {
+    "description": "Carousel label over a movie or series the user is in the middle of (capitals)."
+  },
   "play": "Play",
   "@play": {
     "description": "Play button."
@@ -395,6 +403,18 @@
   "markWatched": "Mark as watched",
   "@markWatched": {
     "description": "Watched toggle, off."
+  },
+  "removeFromResume": "Remove from Continue watching",
+  "@removeFromResume": {
+    "description": "A card's actions in the Continue watching row on home: takes the video off the row (the server forgets where it was left)."
+  },
+  "removedFromResume": "Removed from Continue watching",
+  "@removedFromResume": {
+    "description": "Snack bar after a video was taken off the Continue watching row."
+  },
+  "undo": "Undo",
+  "@undo": {
+    "description": "Snack bar action: puts back what was just undone (a video taken off Continue watching)."
   },
   "details": "Details",
   "@details": {

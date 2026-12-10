@@ -35,9 +35,16 @@ class HeroArrow extends StatelessWidget {
           iconSize: 44,
           color: context.tokens.osdInk,
           icon: Icon(forward ? Icons.chevron_right : Icons.chevron_left),
-          style: const ButtonStyle(
-            fixedSize: WidgetStatePropertyAll(Size(56, 96)),
-            overlayColor: WidgetStatePropertyAll(Colors.transparent),
+          // On a shaded pill: the bare arrow was lost over a light picture.
+          style: ButtonStyle(
+            fixedSize: const WidgetStatePropertyAll(Size(56, 96)),
+            shape: const WidgetStatePropertyAll(StadiumBorder()),
+            backgroundColor: WidgetStateProperty.resolveWith(
+              (s) => context.tokens.mediaShade.withValues(
+                alpha: s.contains(WidgetState.hovered) ? 0.6 : 0.35,
+              ),
+            ),
+            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
           ),
         ),
       ),

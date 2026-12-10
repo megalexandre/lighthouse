@@ -13,13 +13,17 @@ import './step/the_cards_actions_are_open.dart';
 import './step/i_tap_in_the_cards_actions.dart';
 import './step/the_cards_actions_are_closed.dart';
 import './step/the_player_is_open.dart';
+import './step/was_left_at_seconds.dart';
+import './step/i_go_home.dart';
+import './step/i_longpress_in_the_row.dart';
+import './step/the_server_is_told_to_forget_where_was_left.dart';
+import './step/there_is_no_row.dart';
 import './step/was_started_with_next.dart';
 import './step/i_see.dart';
 import './step/is_playing_from_seconds.dart';
 import './step/the_server_is_told_was_watched.dart';
 import './step/i_see_the_page_of.dart';
 import './step/the_theme_is.dart';
-import './step/i_go_home.dart';
 import './step/the_carousel_shows.dart';
 import './step/i_swipe_the_carousel_to_the.dart';
 import './step/i_drag_the_carousel_slowly_a_little_to_the_left.dart';
@@ -67,6 +71,30 @@ void main() {
       } finally {
         await afterEach(
           '''A long press on a card opens its actions, which play''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A long press takes a video off Continue watching''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A long press takes a video off Continue watching''');
+        await bddSetUp(tester);
+        await theAppRunsOnA(tester, 'phone');
+        await wasLeftAtSeconds(tester, 'Test Movie', 30);
+        await iGoHome(tester);
+        await iLongpressInTheRow(tester, 'Test Movie', 'Continue watching');
+        await iTapInTheCardsActions(tester, 'remove');
+        await theServerIsToldToForgetWhereWasLeft(tester, 'Test Movie');
+        await thereIsNoRow(tester, 'Continue watching');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A long press takes a video off Continue watching''',
           success,
         );
       }

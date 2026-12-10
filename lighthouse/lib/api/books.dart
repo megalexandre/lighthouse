@@ -7,7 +7,8 @@ import 'models/update_user_item_data_dto.dart';
 import 'models/user_item_data_dto.dart';
 
 extension BooksApi on JellyfinApi {
-  /// Saves where the user is in a book. The server keeps a book's place as
+  /// Saves where the user is in a book, or was left in a video (zero
+  /// takes it off Continue watching). The server keeps a book's place as
   /// a playback position: 12.4 gives a PDF or a comic a "length" of
   /// 10000 ticks per page (see reader/data/reading_position.dart).
   Future<UserItemDataDto> setPosition(

@@ -7,5 +7,6 @@ Future<void> theServerCannotSaveWhatWasWatchedOrRead(
   WidgetTester tester,
 ) async {
   app.playback.failures['setPlayed'] = unreachable;
+  app.playback.failures['setPosition'] = unreachable;
   app.books.failures['read'] = unreachable;
 }
