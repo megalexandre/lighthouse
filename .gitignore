@@ -9,3 +9,7 @@
 .devcontainer/.env
 # Your API keys (template: .devcontainer/secrets.env.example).
 .devcontainer/secrets.env
+# Samsung TV signing: the author and distributor certificates (.p12) and the
+# profile that points at them, with their passwords. Never in git.
+.devcontainer/tizen-certs/
+*.p12
