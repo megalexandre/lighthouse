@@ -38,19 +38,27 @@ Coming soon:
 - Samsung TV
 - Windows
 
+## Features
+
+- [Getting started](docs/guides/getting-started.md)
+- [Home and browsing](docs/guides/browsing.md)
+- [Video player](docs/guides/player.md)
+- [Series](docs/guides/series.md)
+  - [Episode wheel](docs/guides/episode-wheel.md)
+  - [Pause screen](docs/guides/pause-screen.md)
+- [Books](docs/guides/books.md)
+
 ## Development
 
 - [Why Flutter](docs/guides/why-flutter.md)
-- [Tech specs](docs/guides/tech-stack.md)
+- [Technical overview](docs/guides/technical-overview.md)
+  - [Tech specs](docs/guides/tech-stack.md)
 - [Dev container, run options and tasks](docs/guides/dev-container.md)
-
-## Features
-
-- [Series](docs/guides/series.md)
-- [Episode wheel](docs/guides/episode-wheel.md)
-- [Pause screen](docs/guides/pause-screen.md)
-- [Books](docs/guides/books.md)
+- [Development](docs/guides/development.md)
 - [Translations (i18n)](docs/guides/i18n.md)
+- [The reader screen and its overlays](docs/guides/reader-overlays.md)
+- [Tests](docs/guides/testing.md)
+- [Releasing](docs/guides/releasing.md)
 
 ## Thanks
 

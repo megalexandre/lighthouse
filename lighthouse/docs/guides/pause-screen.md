@@ -12,6 +12,13 @@ what comes next.
 In a movie with chapters, it offers the next chapters instead. Playing again
 closes the screen.
 
+## Behaviour
+
+The behaviour described here is checked by these test scenarios, written
+in plain English (Gherkin):
+
+- [The pause screen](../../test/scenarios/player/pause_screen.feature)
+
 ## Thanks
 
 The screenshots show [Caminandes](https://studio.blender.org/films/), by

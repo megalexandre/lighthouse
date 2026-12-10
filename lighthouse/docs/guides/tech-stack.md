@@ -1,78 +1,149 @@
 # Tech stack
 
-The versions Lighthouse is built and tested with. Each table says where the
-version is pinned: that file is the source of truth, and this page follows
-it. When you bump one, update both.
+What Lighthouse is built with, and why each piece is there. Each one names
+its version and the file that pins it: that file is the source of truth.
+When you bump a version, update this page too.
 
-## Toolchain
+## The app
 
-| What | Version | Pinned in |
-| --- | --- | --- |
-| Flutter (stable) | 3.50.0 | `.devcontainer/Dockerfile` (`FLUTTER_VERSION`), `.github/actions/setup/action.yml` |
-| Dart | 3.14.0 (comes with Flutter) | `pubspec.yaml` (`sdk: ^3.14.0`) |
-| .NET SDK (the server plugin) | 10.0.404 | `.devcontainer/Dockerfile` (`DOTNET_SDK_VERSION`), `.github/actions/setup/action.yml` |
-| Chrome (web tests) | 158.0.8127.88 | `.devcontainer/Dockerfile` (`CHROME_VERSION`), `.github/actions/setup/action.yml` |
-| Node.js (the documentation site) | 24.23.0 (LTS) | `.devcontainer/Dockerfile` (`NODE_VERSION`), `.github/workflows/flutter.yml` (job `docs`) |
-| Docusaurus (the documentation site) | 3.10.2 | `website/package.json` |
-| Base image | Ubuntu 24.04 | `.devcontainer/Dockerfile` |
+**Flutter** 3.50.0 draws the whole interface itself, the same on Linux,
+Android, the browser and TVs. That is what lets one codebase cover every
+screen, with only the input changing: keys and mouse, touch, a remote. It
+is pinned in `.devcontainer/Dockerfile` (`FLUTTER_VERSION`) and
+`.github/actions/setup/action.yml`. See [why Flutter](why-flutter.md).
 
-### Android
+**Dart** 3.14.0 is the language Flutter apps are written in, and comes with
+Flutter. `pubspec.yaml` asks for it (`sdk: ^3.14.0`).
 
-| What | Version | Pinned in |
-| --- | --- | --- |
-| compileSdk / targetSdk | 36 (Flutter's defaults) | `android/app/build.gradle.kts` (`flutter.*`) |
-| minSdk | Flutter's default | `android/app/build.gradle.kts` |
-| NDK | 28.2.13676358 | `.devcontainer/Dockerfile` |
-| Build tools | 36.0.0 | `.devcontainer/Dockerfile` |
-| Java (Gradle) | 17 | `.devcontainer/Dockerfile` |
+**material_ui** 1.11.0 holds the Material widgets (buttons, sliders,
+menus). Since Flutter 3.47 they ship as this package instead of inside the
+SDK.
 
-## Server
+## Talking to Jellyfin
 
-| What | Version | Pinned in |
-| --- | --- | --- |
-| Jellyfin (dev and test servers) | 12.4 | `.devcontainer/docker-compose.yml` |
-| `Jellyfin.Controller` (the plugin's server API) | 12.4.0 | `plugin/Jellyfin.Plugin.Lighthouse.csproj` |
-| Plugin target framework | net10.0 | `plugin/Jellyfin.Plugin.Lighthouse.csproj` |
+Lighthouse calls the server's REST API directly, with no web page in
+between, so it needs its own client for it.
 
-`related-repos/jellyfin` is the server's 13.x source, kept for reference
-only: where it differs from 12.4, 12.4 wins.
+**dio** 5.11.1 makes the HTTP calls. Its interceptors add the sign-in token
+to every request and log each one. The calls themselves are written by hand
+in `lib/api/`.
 
-## Main libraries
+**freezed** 3.2.5 and **json_serializable** 6.15.2 turn the server's JSON
+into Dart objects that cannot be changed by accident. Only the fields the
+app uses are declared. Both generate code with **build_runner** 2.15.1, so
+the models stay short to write.
 
-Versions as resolved in `pubspec.lock`. Why each is there, and why some are
-pinned exactly, is in the comments in `pubspec.yaml`.
+**flutter_secure_storage** 11.2.0 keeps the sign-in session in the system's
+keyring (libsecret on Linux), not in a plain file.
 
-| Area | Package | Version |
-| --- | --- | --- |
-| UI | `material_ui` (Material widgets, outside the SDK since Flutter 3.47) | 1.11.0 |
-| State and DI | `flutter_riverpod` | 3.5.0 |
-| Navigation | `go_router` | 18.1.4 |
-| HTTP (Jellyfin API) | `dio` | 5.11.1 |
-| Models | `freezed` / `freezed_annotation` | 3.2.5 / 3.1.0 |
-| JSON | `json_serializable` / `json_annotation` | 6.15.2 / 4.12.0 |
-| Texts (i18n) | `intl`, `flutter_localizations` | 0.20.3 |
-| Playback (libmpv) | `media_kit` (vendored, patched: `third_party/`) | 1.2.6 |
-| | `media_kit_video` (vendored, patched: `third_party/`) | 2.0.1 |
-| | `media_kit_libs_linux` | 1.2.1 |
-| | `media_kit_libs_android_video` (bundles libmpv and FFmpeg) | 1.3.8 |
-| Android audio | `audio_service` | 0.18.19 |
-| | `audio_session` | 0.2.4 |
-| Books | `pdfrx` (PDF, PDFium) | 2.11.0 |
-| | `archive` (CBZ) | 4.6.0 |
-| | `xml` (EPUB package files) | 7.1.0 |
-| | `html` (EPUB chapters) | 0.15.7 |
-| Voice notes | `record` | 7.1.2 |
-| Storage | `flutter_secure_storage` | 11.2.0 |
-| | `path_provider` | 2.1.6 |
-| Desktop window | `window_manager` | 0.7.0 |
-| Screen on (Android) | `wakelock_plus` | 1.8.2 |
-| Tests | `bdd_widget_test` (Gherkin scenarios) | 3.0.4 |
-| Code generation | `build_runner` | 2.15.1 |
+## Structure
 
-## Native libraries
+**flutter_riverpod** 3.5.0 holds the app's state and hands each screen the
+services it needs. It is there mostly for the tests: any service can be
+swapped for a fake one, so a screen is tested without a server.
 
-| What | Where it comes from |
-| --- | --- |
-| libmpv (Linux) | The system's `libmpv-dev`: Ubuntu 24.04's mpv 0.37. The AppImage carries it, with its source (`tool/build_appimage.sh`). |
-| libmpv and FFmpeg (Android) | Built into `media_kit_libs_android_video`. |
-| PDFium | Prebuilt `chromium/8125` from bblanchon/pdfium-binaries, downloaded at build time by `pdfium_dart` (a dependency of `pdfrx`). |
+**go_router** 18.1.4 maps each screen to an address, and sends you to the
+sign-in screen until you are signed in.
+
+**intl** 0.20.3 and **flutter_localizations** give the app its texts in
+English and Brazilian Portuguese. See [translations](i18n.md).
+
+## Playing video and music
+
+**media_kit** 1.2.6 and **media_kit_video** 2.0.1 bring
+[mpv](https://mpv.io/) into Flutter. mpv plays almost any file as it is, so
+the server rarely has to convert one, and it is the same engine the current
+Jellyfin desktop client uses. Both are copied into `third_party/` with a
+patch, because their browser version broke subtitles and switching audio
+tracks (see `third_party/README.md`).
+
+mpv itself is a native library, so each platform needs its own copy:
+
+- **media_kit_libs_linux** 1.2.1 uses the system's libmpv: Ubuntu 24.04's
+  mpv 0.37. The AppImage carries it, with its source
+  (`tool/build_appimage.sh`).
+- **media_kit_libs_android_video** 1.3.8 brings libmpv and FFmpeg built for
+  Android. It is pinned exactly: a new version is a new mpv.
+
+On Android, three more pieces make it behave like a media app:
+
+- **audio_service** 0.18.19 keeps music playing with the screen off. Without
+  it, Android freezes the app in the background. It also gives the
+  notification and the lock screen's and headphones' buttons.
+- **audio_session** 0.2.4 pauses for a call, for another app that plays,
+  and when the headphones are unplugged. mpv does none of that by itself.
+- **wakelock_plus** 1.8.2 keeps the screen on while a book is open, since
+  reading gives no input for minutes.
+
+All three are pinned exactly, because they carry native code.
+
+## Reading books
+
+- **pdfrx** 2.11.0 draws PDF pages with PDFium, the engine Chrome uses. It
+  downloads a prebuilt PDFium (`chromium/8125`, from bblanchon's
+  pdfium-binaries) at build time.
+- **archive** 4.6.0 opens CBZ comics, which are zip files of images, and
+  EPUB books, which are zip files too.
+- **xml** 7.1.0 reads an EPUB's package files, which must be strict XML.
+- **html** 0.15.7 reads an EPUB's chapters leniently, as browsers do,
+  because real books are often sloppy.
+- **record** 7.1.2 records voice notes from the microphone.
+- **path_provider** 2.1.6 finds where downloaded books are kept.
+
+The page curl is a shader of our own, `shaders/page_curl.frag`.
+
+## The desktop window
+
+**window_manager** 0.7.0 controls the window on Linux: full screen, and the
+small floating window that stays over the others.
+
+## The web version and the server plugin
+
+The browser version is the same Flutter app, built for the web. To serve it
+from the Jellyfin server at `<server>/Lighthouse/`, there is a Jellyfin
+plugin, written in C# because that is what Jellyfin plugins are written in:
+
+- **.NET SDK** 10.0.404 builds it. Pinned in `.devcontainer/Dockerfile`
+  (`DOTNET_SDK_VERSION`) and `.github/actions/setup/action.yml`.
+- **Jellyfin.Controller** 12.4.0 is the server's API the plugin builds
+  against, targeting `net10.0`. Both are in
+  `plugin/Jellyfin.Plugin.Lighthouse.csproj`.
+
+## Android builds
+
+Flutter needs the Android toolchain to build the APK. All of it is
+installed by `.devcontainer/Dockerfile`:
+
+- the **NDK** 28.2.13676358, for the native libraries (mpv, PDFium);
+- **build tools** 36.0.0, and Flutter's default `compileSdk` and
+  `targetSdk` (36) and `minSdk` (`android/app/build.gradle.kts`);
+- **Java** 17, which Gradle runs on.
+
+## Testing
+
+- **Jellyfin** 12.4 runs twice next to the app, in
+  `.devcontainer/docker-compose.yml`: one server to try the app by hand,
+  and one that the tests set up from scratch on every run.
+  `related-repos/jellyfin` holds the server's 13.x source, for reference
+  only: where it differs from 12.4, 12.4 wins.
+- **bdd_widget_test** 3.0.4 turns the `.feature` files, scenarios written
+  in plain English, into tests.
+- **Chrome** 158.0.8127.88 runs the tests of the web version. Pinned in
+  `.devcontainer/Dockerfile` (`CHROME_VERSION`) and
+  `.github/actions/setup/action.yml`.
+
+## This documentation
+
+- **Docusaurus** 3.10.2 turns these guides into the site, reading them
+  where they are (`website/package.json`).
+- **Node.js** 24.23.0 runs Docusaurus. Pinned in `.devcontainer/Dockerfile`
+  (`NODE_VERSION`) and `.github/workflows/flutter.yml` (job `docs`).
+
+## The container
+
+Everything is built and tested in the dev container, on **Ubuntu 24.04**
+(`.devcontainer/Dockerfile`). See [dev container](dev-container.md).
+
+Packages without an exact pin may move to a newer minor version:
+`pubspec.lock` has the versions in use, and `pubspec.yaml` has a comment on
+why each package is there.

@@ -36,6 +36,15 @@ itself is a setting of your user on the server.
 
 ![The Up next card](../images/series/up-next.png)
 
+## Behaviour
+
+The behaviour described here is checked by these test scenarios, written
+in plain English (Gherkin):
+
+- [Playing on](../../test/scenarios/player/playing_on.feature)
+- [Up next](../../test/scenarios/player/up_next.feature)
+- [Play on, in the real app against a Jellyfin server](../../integration_test/features/play_on.feature)
+
 ## Thanks
 
 The screenshots show [Caminandes](https://studio.blender.org/films/), by

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { themes as prismThemes } from 'prism-react-renderer';
+import featureFiles from './plugins/feature-files.mjs';
 import outsideLinks from './plugins/outside-links.mjs';
 
 const lighthouseDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -55,6 +56,8 @@ export default {
           routeBasePath: '/',
           sidebarPath: './sidebars.mjs',
           beforeDefaultRemarkPlugins: [
+            // Before outsideLinks: it reads the .feature files the links name.
+            featureFiles,
             [
               outsideLinks,
               {
@@ -95,7 +98,7 @@ export default {
       prism: {
         theme: prismThemes.github,
         darkTheme: prismThemes.dracula,
-        additionalLanguages: ['bash', 'dart', 'csharp', 'yaml', 'json'],
+        additionalLanguages: ['bash', 'dart', 'csharp', 'yaml', 'json', 'gherkin'],
       },
     }),
 };

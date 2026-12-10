@@ -15,6 +15,13 @@ of episodes over it.
 In a movie with chapters, the same panel lists the chapters, each with its
 picture.
 
+## Behaviour
+
+The behaviour described here is checked by these test scenarios, written
+in plain English (Gherkin):
+
+- [The player's side panel](../../test/scenarios/player/side_panel.feature)
+
 ## Thanks
 
 The screenshots show [Caminandes](https://studio.blender.org/films/), by

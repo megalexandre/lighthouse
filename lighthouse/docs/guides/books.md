@@ -118,6 +118,21 @@ Hold **?** to see each shortcut next to its button.
 How the reader screen is built is in
 [reader overlays](reader-overlays.md).
 
+## Behaviour
+
+The behaviour described here is checked by these test scenarios, written
+in plain English (Gherkin):
+
+- [Reading](../../test/scenarios/reader/reading.feature)
+- [EPUB](../../test/scenarios/reader/epub.feature)
+- [Page layout](../../test/scenarios/reader/layout.feature)
+- [Reader tools](../../test/scenarios/reader/tools.feature)
+- [Highlights and notes](../../test/scenarios/reader/highlights.feature)
+- [Full screen with a mouse](../../test/scenarios/reader/full_screen.feature)
+- [Reading while the server is away](../../test/scenarios/reader/reading_offline.feature)
+- [Reading on a phone](../../test/scenarios/reader/phone.feature)
+- [Reading, in the real app against a Jellyfin server](../../integration_test/features/reading.feature)
+
 ## Thanks
 
 The screenshots show *Alice's Adventures in Wonderland*, by Lewis Carroll,
