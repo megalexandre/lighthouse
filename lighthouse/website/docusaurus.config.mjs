@@ -35,6 +35,10 @@ export default {
   projectName: 'lighthouse',
   trailingSlash: false,
 
+  // docs/images served as they are, at the site's root (/lighthouse/app/...):
+  // a <video> in a page is raw HTML, which Docusaurus does not copy as an asset.
+  staticDirectories: ['static', '../docs/images'],
+
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
   markdown: {

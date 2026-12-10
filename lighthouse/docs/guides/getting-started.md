@@ -16,12 +16,6 @@ chmod +x Lighthouse-*-x86_64.AppImage
 It is a single file that runs on most 64-bit Linux desktops, with nothing
 else to install.
 
-## Android
-
-Download the `.apk` file on your phone or tablet and open it. Android asks
-you to allow installing apps from your browser or file manager the first
-time.
-
 ## In the browser
 
 Install the Lighthouse plugin on your Jellyfin server, and the app opens at
@@ -40,6 +34,16 @@ Install the Lighthouse plugin on your Jellyfin server, and the app opens at
 
 New versions show up as plugin updates. To serve the web app from a web
 server of your own instead, see [releasing](releasing.md#web).
+
+## Android
+
+We'll arrive at the store at some point, but until then
+Download the `.apk` file on your phone or tablet and open it. Android asks
+you to allow installing apps from your browser or file manager the first
+time.
+
+
+
 
 ## Next
 
