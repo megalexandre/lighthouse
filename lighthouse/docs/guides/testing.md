@@ -29,6 +29,13 @@ the Linux build's shader. The plugin's end-to-end test runs last, alone
 them one by one, output as it comes, for a failure that only shows side
 by side.
 
+Coverage: with `LIGHTHOUSE_COVERAGE=1`, the unit and widget tests also
+write `coverage/lcov.info`. CI's job `checks` sets it and sends the file to
+[Codecov](https://app.codecov.io/github/megalexandre/lighthouse), which
+comments on pull requests without failing them. `codecov.yml`, at the
+repository's root, leaves the generated code out. The server and
+integration tests are not measured.
+
 ## The test server
 
 `jellyfin-test` (http://jellyfin-test:8096, in `$JELLYFIN_TEST_URL`) is a

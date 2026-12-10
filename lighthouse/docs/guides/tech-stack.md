@@ -131,6 +131,9 @@ installed by `.devcontainer/Dockerfile`:
 - **Chrome** 158.0.8127.88 runs the tests of the web version. Pinned in
   `.devcontainer/Dockerfile` (`CHROME_VERSION`) and
   `.github/actions/setup/action.yml`.
+- **Codecov** shows the unit and widget tests' coverage, sent by
+  `codecov/codecov-action` v5 in `.github/workflows/flutter.yml` (job
+  `checks`). Free for public repositories.
 
 ## This documentation
 

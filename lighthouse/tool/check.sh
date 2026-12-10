@@ -134,7 +134,11 @@ static_checks() {
 }
 
 unit_tests() {
-  flutter test --exclude-tags server
+  # LIGHTHOUSE_COVERAGE=1 (CI's job "checks", for Codecov) also writes
+  # coverage/lcov.info. Off by default: collecting it slows the run down.
+  local coverage=()
+  [[ -n ${LIGHTHOUSE_COVERAGE:-} ]] && coverage=(--coverage)
+  flutter test --exclude-tags server "${coverage[@]}"
 }
 
 server_up() {

@@ -62,6 +62,20 @@ jobs:
           dotnet: 'true'
           server: 'true'
       - run: tool/check.sh --only static,server
+        env:
+          LIGHTHOUSE_COVERAGE: '1'
+      # The unit and widget tests' coverage (codecov.yml at the repository's
+      # root says what is left out). The token is the repository secret
+      # CODECOV_TOKEN; a pull request from a fork has none, and Codecov
+      # takes a public repository's upload without one. Codecov being down
+      # does not fail the run.
+      - name: Coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: lighthouse/coverage/lcov.info
+          disable_search: true
+          fail_ci_if_error: false
       - name: Generated files are committed and up to date
         run: |
           if [[ -n $(git status --porcelain) ]]; then
