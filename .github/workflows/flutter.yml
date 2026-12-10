@@ -64,6 +64,16 @@ jobs:
       - run: tool/check.sh --only static,server
         env:
           LIGHTHOUSE_COVERAGE: '1'
+      # Before the Codecov step, which downloads its CLI into the working
+      # folder and would show up here as untracked files.
+      - name: Generated files are committed and up to date
+        run: |
+          if [[ -n $(git status --porcelain) ]]; then
+            echo "Generated files differ from the committed ones: run build_runner and gen-l10n, commit." >&2
+            git status --porcelain >&2
+            git diff --stat >&2
+            exit 1
+          fi
       # The unit and widget tests' coverage (codecov.yml at the repository's
       # root says what is left out). The token is the repository secret
       # CODECOV_TOKEN; a pull request from a fork has none, and Codecov
@@ -76,14 +86,6 @@ jobs:
           files: lighthouse/coverage/lcov.info
           disable_search: true
           fail_ci_if_error: false
-      - name: Generated files are committed and up to date
-        run: |
-          if [[ -n $(git status --porcelain) ]]; then
-            echo "Generated files differ from the committed ones: run build_runner and gen-l10n, commit." >&2
-            git status --porcelain >&2
-            git diff --stat >&2
-            exit 1
-          fi
       - name: Server log on failure
         if: failure()
         run: docker logs jellyfin-test | tail -200
