@@ -3,52 +3,107 @@
 Lighthouse reads the books in your Jellyfin libraries, with a page that
 curls as you turn it.
 
-![The reader with two pages side by side](../images/book/book-alice-adventures-in-wondrland.png)
+## Opening a book
+
+Pick a book in your library and press **Read**.
+
+![A book's details, with the Read button](../images/book/details.png)
+
+With two pages side by side, the book opens on its cover, with the number
+of pages and chapters and the estimated reading time.
+
+![The cover, with Start reading and Contents](../images/book/cover.png)
 
 ## Formats
 
 | Format | Search | Highlights and notes |
 | --- | --- | --- |
-| EPUB | Yes | Yes |
+| EPUB | Yes | Yes, with the Lighthouse plugin |
 | PDF | Yes | No |
 | CBZ (comics) | No | No |
 
 CBR is not supported yet.
 
+## Reading
+
+![Two pages of a book, with the controls](../images/book/pages.png)
+
+- **Top left:** back, the book and the current chapter.
+- **Top right:** search, contents, bookmark, appearance, full screen and
+  keyboard shortcuts.
+- **Bottom:** the progress bar, with one segment for each chapter, the time
+  left in the chapter and the page number.
+
+Click or tap the middle of the screen to show or hide the controls.
+
 ## Turning pages
+
+![A page curling as it turns](../images/book/page-curl.png)
 
 | Action | Keyboard | Mouse and touch |
 | --- | --- | --- |
 | Next page | → · Page Down · Space | Click or tap the right edge, or drag the page |
 | Previous page | ← · Page Up | Click or tap the left edge, or drag the page |
-| First or last page | Home · End | The bar at the bottom |
+| First or last page | Home · End | The progress bar |
 | Go to a page or a percentage | G | |
 
-Click or tap the middle of the screen to show or hide the controls.
+## Contents and bookmarks
 
-## Finding your way
+Press **T** to see the chapters and jump to one.
 
-- **Progress bar:** one segment for each chapter. Hover or drag on it to
-  preview a page.
-- **Contents** (T): chapters, bookmarks and notes.
-- **Bookmarks** (B): mark the current page. A ribbon shows on it.
-- **Search** (Ctrl+F or /): results are grouped by chapter. Accents and
-  capital letters are ignored.
+![The contents, with chapters and page numbers](../images/book/contents.png)
 
-## Highlights and notes (EPUB)
+Press **B** to bookmark the current page. A ribbon shows on it, and the
+bookmark is listed beside the contents.
 
-Select some text (on touch, press and hold) to highlight it in yellow, red
-or blue, write a note, record a voice note or copy it.
+![A bookmarked page, with its ribbon](../images/book/bookmark.png)
+
+## Search
+
+Press **Ctrl+F** or **/**. Results are grouped by chapter, and accents and
+capital letters are ignored.
+
+![Search results for "rabbit"](../images/book/search.png)
+
+Pick a result to go to its page. The matches are marked on the page and on
+the progress bar, and the arrows at the top move between them.
+
+![Matches marked on the page and on the progress bar](../images/book/search-matches.png)
+
+## Highlights and notes
+
+For EPUB books, when the server has the Lighthouse plugin. Select some text
+(on touch, press and hold) to highlight it in yellow, red or blue, write a
+note, record a voice note or copy it.
+
+![The menu over a selected word](../images/book/highlight-menu.png)
+
+![A word highlighted in yellow](../images/book/highlight.png)
+
+Your highlights are listed in the **Notes** tab, beside the contents.
+
+![The Notes tab](../images/book/notes.png)
+
+Without the plugin, selected text can only be copied.
 
 ## Appearance
 
-Press A to choose:
+Press **A** to choose the theme, one or two pages and, for EPUB, the font,
+size, line height, letter spacing and alignment.
 
-- the theme: light, sepia or dark;
-- one page, two pages or automatic;
-- for EPUB: font, size, line height, letter spacing and alignment.
+![The appearance panel](../images/book/display.png)
 
-Press F for full screen. Hold ? to see the keyboard shortcuts.
+| Sepia | Dark |
+| --- | --- |
+| ![The sepia theme](../images/book/theme-sepia.png) | ![The dark theme](../images/book/theme-dark.png) |
+
+Press **F** for full screen.
+
+## Keyboard shortcuts
+
+Hold **?** to see each shortcut next to its button.
+
+![The shortcuts shown over the reader](../images/book/shortcuts.png)
 
 ## Sync and offline
 
@@ -56,9 +111,17 @@ Press F for full screen. Hold ? to see the keyboard shortcuts.
   see the same progress.
 - A book is downloaded the first time you open it and kept on the device.
   Progress made while the server is unreachable is sent later.
-- Bookmarks and highlights are kept on the device. With the Lighthouse
-  plugin on the server, they are also shared between your devices.
+- Bookmarks are kept on the device. With the Lighthouse plugin, bookmarks
+  and highlights are also shared between your devices.
 - Voice notes stay on the device where they were recorded.
 
 How the reader screen is built is in
 [reader overlays](reader-overlays.md).
+
+## Thanks
+
+The screenshots show *Alice's Adventures in Wonderland*, by Lewis Carroll,
+with John Tenniel's illustrations, in the edition of the
+[Public Domain Library](https://publicdomainlibrary.org/en/books/alice-s-adventures-in-wonderland).
+Thank you for making such a beautiful edition free for everyone. See
+[credits](credits.md).
