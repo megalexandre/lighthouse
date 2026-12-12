@@ -67,17 +67,7 @@ class ItemScreen extends ConsumerWidget {
               if (_children(item) case final Widget children)
                 Padding(
                   padding: EdgeInsets.fromLTRB(margin, 0, margin, 32),
-                  // A row's info button within reach of its text, however
-                  // wide the window.
-                  child: Align(
-                    alignment: Alignment.topLeft,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: ItemHeader.textWidth + 240 + 32,
-                      ),
-                      child: children,
-                    ),
-                  ),
+                  child: children,
                 ),
               CastRow(item: item),
               if (item.type case BaseItemKind.movie || BaseItemKind.series)
@@ -108,6 +98,7 @@ class ItemScreen extends ConsumerWidget {
   /// Play, Read, watched: whichever [item] has.
   static Widget? _actions(BaseItemDto item) => switch (item.type) {
     BaseItemKind.series => PlayButtons(item: item),
+    BaseItemKind.season when item.seriesId != null => PlayButtons(item: item),
     BaseItemKind.book => ReadButtons(item: item),
     _ when isPlayable(item) => PlayButtons(item: item),
     _ => null,

@@ -270,6 +270,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String get resume => 'Continuar';
 
   @override
+  String episodeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count episódios',
+      one: '1 episódio',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String seasonCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

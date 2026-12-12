@@ -167,6 +167,34 @@ void main() {
     expect((await library.item(item.id)).userData!.played, isFalse);
   });
 
+  test('a season watched by hand marks each of its episodes, and back; '
+      'its page counts them', () async {
+    final views = await library.views();
+    final shows = views.firstWhere((v) => v.collectionType == 'tvshows');
+    final show = (await library.children(
+      shows,
+      startIndex: 0,
+      limit: 10,
+    )).items.firstWhere((s) => s.name == Fixtures.testShow);
+    final season = await library.item(
+      (await library.seasons(show.id)).single.id,
+    );
+    expect(season.childCount, Fixtures.episodeCount);
+
+    Future<List<bool>> played() async => [
+      for (final e in await library.episodes(show.id, season.id))
+        e.userData?.played ?? false,
+    ];
+    expect((await playback.setPlayed(season.id, played: true)).played, isTrue);
+    expect(await played(), everyElement(isTrue));
+    expect((await library.item(season.id)).userData!.played, isTrue);
+    expect(
+      (await playback.setPlayed(season.id, played: false)).played,
+      isFalse,
+    );
+    expect(await played(), everyElement(isFalse));
+  });
+
   test('starting later asks the server from there', () async {
     final plan = await playback.prepare(
       await movie(Fixtures.testMovie),

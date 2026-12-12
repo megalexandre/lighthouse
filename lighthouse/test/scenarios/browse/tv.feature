@@ -79,6 +79,10 @@ Feature: TV
     Then I see the page of {'Test Movie'}
     And the focus is on {'Play'}
 
+  Scenario: A season's page opens on its Play
+    When I open the page of {'Season 1'}
+    Then the focus is on {'Play S1:E1'}
+
   Scenario: Holding the center on a card opens its actions; Back returns
     When I open the {'Movies'} library
     And I hold {'Center'} on the remote

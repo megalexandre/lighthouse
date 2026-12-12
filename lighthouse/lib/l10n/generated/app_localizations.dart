@@ -537,6 +537,12 @@ abstract class AppLocalizations {
   /// **'Resume'**
   String get resume;
 
+  /// How many episodes a season has, among its facts on its page.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 episode} other{{count} episodes}}'**
+  String episodeCount(int count);
+
   /// How many seasons a series has.
   ///
   /// In en, this message translates to:

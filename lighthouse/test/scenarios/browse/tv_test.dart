@@ -247,6 +247,23 @@ void main() {
         );
       }
     });
+    testWidgets('''A season's page opens on its Play''', (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''A season's page opens on its Play''');
+        await bddSetUp(tester);
+        await iOpenThePageOf(tester, 'Season 1');
+        await theFocusIsOn(tester, 'Play S1:E1');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A season's page opens on its Play''',
+          success,
+        );
+      }
+    });
     testWidgets(
         '''Holding the center on a card opens its actions; Back returns''',
         (tester) async {

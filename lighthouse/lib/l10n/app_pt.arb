@@ -73,6 +73,7 @@
   "myMedia": "Minhas mídias",
   "read": "Ler",
   "resume": "Continuar",
+  "episodeCount": "{count, plural, =1{1 episódio} other{{count} episódios}}",
   "seasonCount": "{count, plural, =1{1 temporada} other{{count} temporadas}}",
   "markUnwatched": "Marcar como não assistido",
   "markWatched": "Marcar como assistido",

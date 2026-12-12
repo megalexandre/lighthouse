@@ -387,6 +387,15 @@
   "@resume": {
     "description": "Card panel: play from where it stopped."
   },
+  "episodeCount": "{count, plural, =1{1 episode} other{{count} episodes}}",
+  "@episodeCount": {
+    "description": "How many episodes a season has, among its facts on its page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "seasonCount": "{count, plural, =1{1 season} other{{count} seasons}}",
   "@seasonCount": {
     "description": "How many seasons a series has.",

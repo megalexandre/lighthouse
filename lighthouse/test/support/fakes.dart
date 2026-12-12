@@ -187,6 +187,7 @@ abstract final class TestItems {
     name: 'Season 1',
     type: BaseItemKind.season,
     indexNumber: 1,
+    childCount: 3,
     seriesId: 'series-1',
     seriesName: 'Test Show',
   );

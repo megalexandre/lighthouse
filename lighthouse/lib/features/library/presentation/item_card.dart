@@ -698,8 +698,11 @@ String? _subtitle(BaseItemDto item, AppLocalizations l10n) =>
       _ => item.productionYear?.toString(),
     };
 
-/// "S1:E2", or null when the numbers are unknown.
+/// "S1:E2", or null when the numbers are unknown or [item] is no episode:
+/// a season's or a track's number is no episode's ("E2" under a season's
+/// name).
 String? episodeNumber(BaseItemDto item, AppLocalizations l10n) {
+  if (item.type != BaseItemKind.episode) return null;
   final (season, episode) = (item.parentIndexNumber, item.indexNumber);
   if (episode == null) return null;
   return season == null

@@ -98,6 +98,24 @@ final continueSeriesProvider = FutureProvider.autoDispose
           ref.watch(libraryRepositoryProvider).nextUpOf(seriesId),
     );
 
+/// The episode a season plays from: the series' next one when it is in
+/// this season, so the season and the series agree; else the season's
+/// first episode not watched to the end (its first for a season not
+/// started, though the series goes on in another). Null for a season
+/// watched to the end.
+final continueSeasonProvider = FutureProvider.autoDispose
+    .family<BaseItemDto?, ({String seriesId, String seasonId})>((
+      ref,
+      season,
+    ) async {
+      final next = await ref.watch(
+        continueSeriesProvider(season.seriesId).future,
+      );
+      if (next != null && next.seasonId == season.seasonId) return next;
+      final episodes = await ref.watch(episodesProvider(season).future);
+      return episodes.where((e) => !(e.userData?.played ?? false)).firstOrNull;
+    });
+
 /// Recently added, by library id.
 final latestProvider = FutureProvider.autoDispose
     .family<List<BaseItemDto>, String>(

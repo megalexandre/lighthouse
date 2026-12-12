@@ -865,6 +865,17 @@ Achados no código, que no Android quebram sem erro visível:
   - Série: "Reproduzir T1:E2" (`continueSeriesProvider`) e marcar como vista. Os episódios ficam na própria página,
     com as temporadas em chips; abre na temporada do próximo episódio, que leva o selo "Próximo" na miniatura. A
     página da temporada continua existindo (busca, biblioteca).
+  - Temporada: as mesmas ações da série (`PlayButtons`). "Reproduzir T2:E4" toca o próximo episódio da série quando
+    ele é desta temporada, senão o primeiro episódio dela não visto até o fim (`continueSeasonProvider`); vista até
+    o fim, só o botão de assistida, que no 12.4 marca e desmarca cada episódio (`/UserPlayedItems/{temporada}`,
+    `test/server/playback_test.dart`). Na TV a página abre com o foco no Reproduzir, como a da série. Os fatos
+    contam os episódios ("23 episódios", `ChildCount`); o número da temporada não vira mais "E2"
+    (`episodeNumber` só numera episódios: faixas de música também ganhavam "E1").
+  - Lista de episódios (série e temporada): em duas colunas quando a lista tem 1200 px ou mais (`WindowSize.large`),
+    lendo de lado (1 2, depois 3 4), para a janela larga não ficar com a metade direita vazia; abaixo disso, uma
+    coluna de até 1152 px. As setas seguem a grade sem regra própria (↓ a de baixo, → o botão de informação, depois
+    o episódio ao lado). No celular a miniatura encolhe (144 px) com o nome ao lado e a sinopse embaixo
+    (`_EpisodeGrid`, `_EpisodeTile.compact`; `test/features/item/episode_layout_test.dart`).
   - Elenco (`People` do tipo Actor/GuestStar, foto redonda ou iniciais) e "Mais como este" (`/Items/{id}/Similar`,
     filmes e séries).
   - Cenários em `test/scenarios/browse/item.feature`.

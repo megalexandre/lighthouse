@@ -339,5 +339,85 @@ void main() {
         );
       }
     });
+    testWidgets('''A season not started plays its first episode''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''A season not started plays its first episode''');
+        await bddSetUp(tester);
+        await iOpenThePageOf(tester, 'season-1');
+        await iTapTheButton(tester, 'play');
+        await isPlaying(tester, 'episode-1');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A season not started plays its first episode''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A season plays on from its first episode not watched''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A season plays on from its first episode not watched''');
+        await bddSetUp(tester);
+        await hasBeenWatched(tester, 'episode-1');
+        await iOpenThePageOf(tester, 'season-1');
+        await iTapTheButton(tester, 'play');
+        await isPlaying(tester, 'episode-2');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A season plays on from its first episode not watched''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A season watched to the end has no Play button''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''A season watched to the end has no Play button''');
+        await bddSetUp(tester);
+        await hasBeenWatched(tester, 'episode-1');
+        await hasBeenWatched(tester, 'episode-2');
+        await hasBeenWatched(tester, 'episode-3');
+        await iOpenThePageOf(tester, 'season-1');
+        await thereIsNoButton(tester, 'play');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A season watched to the end has no Play button''',
+          success,
+        );
+      }
+    });
+    testWidgets('''Marking a season as watched tells the server''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''Marking a season as watched tells the server''');
+        await bddSetUp(tester);
+        await iOpenThePageOf(tester, 'season-1');
+        await iTapTheButton(tester, 'watched');
+        await theServerIsToldWasWatched(tester, 'season-1');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Marking a season as watched tells the server''',
+          success,
+        );
+      }
+    });
   });
 }
