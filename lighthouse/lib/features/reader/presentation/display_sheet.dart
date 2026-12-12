@@ -9,6 +9,7 @@ import '../../../widgets/focus_traversal.dart';
 import '../../../widgets/picker_button.dart';
 import '../application/reader_preferences.dart';
 import '../data/page_sounds.dart';
+import '../data/reader_fonts.dart';
 import 'reader_screen.dart';
 
 /// The display options: the theme, the page layout and the page sound, for
@@ -243,11 +244,29 @@ class _Section extends StatelessWidget {
 }
 
 /// The faces, each name in its own face.
-class _FontMenu extends StatelessWidget {
+class _FontMenu extends ConsumerStatefulWidget {
   const _FontMenu({required this.font, required this.onChanged});
 
   final ReaderFont font;
   final ValueChanged<ReaderFont> onChanged;
+
+  @override
+  ConsumerState<_FontMenu> createState() => _FontMenuState();
+}
+
+class _FontMenuState extends ConsumerState<_FontMenu> {
+  @override
+  void initState() {
+    super.initState();
+    // Faces loaded on first use: the names redraw in them once they are.
+    final fonts = ref.read(readerFontsProvider);
+    for (final f in ReaderFont.values) {
+      unawaited(fonts.load(f.family));
+    }
+  }
+
+  ReaderFont get font => widget.font;
+  ValueChanged<ReaderFont> get onChanged => widget.onChanged;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(

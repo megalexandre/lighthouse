@@ -55,8 +55,9 @@ enum ReaderFont {
 
   const ReaderFont(this.family);
 
-  /// The family in pubspec.yaml; also its name in the menu (a proper name,
-  /// the same in every language).
+  /// The family (pubspec.yaml, or data/reader_fonts.dart for those loaded
+  /// on first use); also its name in the menu (a proper name, the same in
+  /// every language).
   final String family;
 }
 

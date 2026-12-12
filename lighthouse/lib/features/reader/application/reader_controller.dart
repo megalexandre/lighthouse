@@ -17,6 +17,7 @@ import '../data/book_source.dart';
 import '../data/bookmark.dart';
 import '../data/epub/epub_layout.dart';
 import '../data/highlight.dart';
+import '../data/reader_fonts.dart';
 import '../data/reading_position.dart';
 import '../data/voice_note.dart';
 import 'pending_reading.dart';
@@ -118,6 +119,7 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
   late final PendingReading _pending = ref.read(
     pendingReadingProvider.notifier,
   );
+  late final ReaderFonts _fonts = ref.read(readerFontsProvider);
 
   @override
   Future<ReaderSession> build() async {
@@ -140,6 +142,8 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
     } on Object catch (e) {
       log.warning('reader', 'preferences not read', e);
     }
+    // While the rest is read; the first layout waits for it.
+    if (document.reflowable) unawaited(_fonts.load(_typography.fontFamily));
     // A new size or typeface: the pages are cut again.
     ref.listen(readerPreferencesProvider, (_, next) {
       final typography = next.value?.typography;
@@ -317,9 +321,12 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
   /// Cuts the pages again, between frames (a long book takes a while):
   /// the old ones stay, and can be turned, until the new ones are ready.
   Future<void> _relayout() async {
+    if (_size == null || _session == null) return;
+    // Cut in a face not loaded yet, the pages would be cut again once it is.
+    await _fonts.load(_typography.fontFamily);
     final size = _size;
     final document = _session?.document;
-    if (document == null || size == null) return;
+    if (document == null || size == null || !ref.mounted) return;
     var fraction = 0.0;
     final watch = Stopwatch()..start();
     final changed = await document.layoutGradually(

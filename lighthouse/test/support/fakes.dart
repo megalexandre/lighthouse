@@ -51,6 +51,7 @@ import 'package:lighthouse/features/reader/data/bookmark.dart';
 import 'package:lighthouse/features/reader/data/epub/epub_document.dart';
 import 'package:lighthouse/features/reader/data/highlight.dart';
 import 'package:lighthouse/features/reader/data/page_sounds.dart';
+import 'package:lighthouse/features/reader/data/reader_fonts.dart';
 import 'package:lighthouse/features/reader/data/voice_note.dart';
 import 'package:lighthouse/features/server/application/connection_controller.dart';
 import 'package:lighthouse/features/server/data/page_server.dart';
@@ -1143,6 +1144,18 @@ class FakeNotePlayer implements NotePlayer {
   void finish() => _playing.value = null;
 }
 
+/// Every reader face ready at once, without reading the assets: widget
+/// tests draw every family in the test font anyway.
+class LoadedReaderFonts extends ReaderFonts {
+  final asked = <String>[];
+
+  @override
+  Future<void> load(String family) {
+    asked.add(family);
+    return Future.value();
+  }
+}
+
 /// Page sounds that play nothing and remember what was asked.
 class FakePageSounds implements PageSounds {
   bool warm = false;
@@ -1467,6 +1480,7 @@ class TestApp {
     settingsRepositoryProvider.overrideWithValue(settings),
     bookRepositoryProvider.overrideWithValue(books),
     bookOpenerProvider.overrideWithValue(openBookForTests),
+    readerFontsProvider.overrideWithValue(LoadedReaderFonts()),
     noteRecorderProvider.overrideWithValue(noteRecorder),
     notePlayerProvider.overrideWithValue(notePlayer),
     pageSoundsProvider.overrideWithValue(pageSounds),
