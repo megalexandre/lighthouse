@@ -30,6 +30,24 @@ tool/dev_server.sh
 flutter run -d linux --dart-define=JELLYFIN_SERVER=$JELLYFIN_URL
 ```
 
+### Web load time
+
+The "Web" launch configs run a debug build: thousands of separate JS
+files (~200 MB), slow to load and nothing like what users get. To measure a
+load with the cache off (Ctrl+F5) in headless Chrome:
+
+```sh
+tool/web_load_time.sh                               # release build, served locally
+tool/web_load_time.sh --no-build                    # the build/web already there
+tool/web_load_time.sh --url http://localhost:8090   # a server that is up (debug)
+tool/web_load_time.sh --no-build --mbps 20          # over a 20 Mbit/s link
+```
+
+It prints first byte, DOMContentLoaded, load and Flutter's first frame per
+run, then the slowest requests, the bytes by kind, other hosts and the app's
+log lines with their times. The local server costs nothing and sends no gzip:
+`--mbps` shows what the bytes cost on a real link.
+
 ## Logs
 
 The app logs to `~/.local/share/lighthouse/logs/app.log` (under
