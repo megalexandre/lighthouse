@@ -22,6 +22,7 @@ import '../data/reading_position.dart';
 import '../data/voice_note.dart';
 import 'pending_reading.dart';
 import 'reader_preferences.dart';
+import 'reading_direction.dart';
 
 /// Opens a downloaded book (tests swap in their own documents).
 final bookOpenerProvider =
@@ -130,12 +131,22 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
     final pending = _pending;
     final unsent = ref.read(pendingReadingProvider)[itemId];
     final open = ref.read(bookOpenerProvider);
+    // Read while the book downloads: a manga opens turning the right way,
+    // not the other for a frame.
+    final directions = ref
+        .read(readingDirectionsProvider.future)
+        .then<void>(
+          (_) {},
+          onError: (Object e) =>
+              log.warning('reader', 'reading directions not read', e),
+        );
     final item = await ref.read(libraryRepositoryProvider).item(itemId);
     final document = await open(await books.source(item));
     if (!ref.mounted) {
       await document.dispose();
       throw const NotReadable('a book closed while opening');
     }
+    await directions;
     try {
       _typography = (await ref.read(readerPreferencesProvider.future))
           .typography;

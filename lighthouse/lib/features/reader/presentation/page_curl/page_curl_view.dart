@@ -39,6 +39,11 @@ typedef LeftImageBuilder = Future<ui.Image?> Function(
 /// middle, and it turns over onto the left one: its back is the next
 /// spread's left page. Dragging on the left page brings the previous one
 /// back over.
+///
+/// [rightToLeft] (a manga): all of that in a mirror. The page lifts from
+/// its left edge and turns to the right; with two pages the cover is alone
+/// on the left and each spread's first page on the right. The pages
+/// themselves read as they are: each is mirrored back.
 class PageCurlView extends ConsumerStatefulWidget {
   const PageCurlView({
     super.key,
@@ -55,6 +60,7 @@ class PageCurlView extends ConsumerStatefulWidget {
     this.onDragMove,
     this.onDragEnd,
     this.onTurn,
+    this.rightToLeft = false,
   }) : assert(
          (leftBuilder == null) == (leftImage == null),
          'two pages need both the left page and its image',
@@ -94,6 +100,9 @@ class PageCurlView extends ConsumerStatefulWidget {
   /// A turn begins that will finish on the next or previous page: a
   /// release past the middle (or a flick), a key, a tap, the wheel.
   final VoidCallback? onTurn;
+
+  /// Pages turn from right to left, as a manga's do.
+  final bool rightToLeft;
 
   @override
   PageCurlViewState createState() => PageCurlViewState();
@@ -174,7 +183,8 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
   @override
   void didUpdateWidget(PageCurlView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.layoutVersion != oldWidget.layoutVersion) {
+    if (widget.layoutVersion != oldWidget.layoutVersion ||
+        widget.rightToLeft != oldWidget.rightToLeft) {
       _settle.stop();
       _settleTo = null;
       _turn = null;
@@ -242,20 +252,25 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     final size = _size;
     final version = widget.layoutVersion;
     final ratio = MediaQuery.devicePixelRatioOf(context);
+    final mirror = widget.rightToLeft;
     unawaited(
-      widget.sheetImage(index, _sheet, ratio).then((image) {
-        _loading.remove(index);
-        if (!mounted ||
-            _imagesSize != size ||
-            widget.layoutVersion != version) {
-          image.dispose();
-          return;
-        }
-        setState(() {
-          _images.remove(index)?.dispose();
-          _images[index] = image;
-        });
-      }, onError: (Object _) => _loading.remove(index)),
+      widget
+          .sheetImage(index, _sheet, ratio)
+          .then<ui.Image>((image) => mirror ? _flipped(image) : image)
+          .then((image) {
+            _loading.remove(index);
+            if (!mounted ||
+                _imagesSize != size ||
+                widget.layoutVersion != version ||
+                widget.rightToLeft != mirror) {
+              image.dispose();
+              return;
+            }
+            setState(() {
+              _images.remove(index)?.dispose();
+              _images[index] = image;
+            });
+          }, onError: (Object _) => _loading.remove(index)),
     );
   }
 
@@ -270,20 +285,26 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     final size = _size;
     final version = widget.layoutVersion;
     final ratio = MediaQuery.devicePixelRatioOf(context);
+    final mirror = widget.rightToLeft;
     unawaited(
-      leftImage(index, _sheet, ratio).then((image) {
-        _loadingLefts.remove(index);
-        if (!mounted ||
-            _imagesSize != size ||
-            widget.layoutVersion != version) {
-          image?.dispose();
-          return;
-        }
-        setState(() {
-          _lefts.remove(index)?.dispose();
-          _lefts[index] = image;
-        });
-      }, onError: (Object _) => _loadingLefts.remove(index)),
+      leftImage(index, _sheet, ratio)
+          .then<ui.Image?>(
+            (image) => mirror && image != null ? _flipped(image) : image,
+          )
+          .then((image) {
+            _loadingLefts.remove(index);
+            if (!mounted ||
+                _imagesSize != size ||
+                widget.layoutVersion != version ||
+                widget.rightToLeft != mirror) {
+              image?.dispose();
+              return;
+            }
+            setState(() {
+              _lefts.remove(index)?.dispose();
+              _lefts[index] = image;
+            });
+          }, onError: (Object _) => _loadingLefts.remove(index)),
     );
   }
 
@@ -494,7 +515,7 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
             if (mounted) _prefetch();
           });
         }
-        return RawGestureDetector(
+        final detector = RawGestureDetector(
           behavior: HitTestBehavior.translucent,
           gestures: {
             FilteredPan: GestureRecognizerFactoryWithHandlers<FilteredPan>(
@@ -516,8 +537,34 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
           },
           child: _sheets(program, size),
         );
+        // Mirrored as a whole, the drags too: hit tests go through the
+        // flip, so a drag from the left edge lifts the sheet.
+        return widget.rightToLeft
+            ? Transform.flip(flipX: true, child: detector)
+            : detector;
       },
     );
+  }
+
+  /// [page] as the reader sees it: mirrored back inside the mirrored view.
+  Widget _live(Widget page) =>
+      widget.rightToLeft ? Transform.flip(flipX: true, child: page) : page;
+
+  /// The pictures are drawn into the mirrored view as they are: each one
+  /// is mirrored first, so it shows the right way round.
+  static Future<ui.Image> _flipped(ui.Image image) async {
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder)
+      ..translate(image.width.toDouble(), 0)
+      ..scale(-1, 1)
+      ..drawImage(image, Offset.zero, Paint());
+    final picture = recorder.endRecording();
+    try {
+      return await picture.toImage(image.width, image.height);
+    } finally {
+      picture.dispose();
+      image.dispose();
+    }
   }
 
   // --- Hand-off --------------------------------------------------------------
@@ -597,12 +644,12 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
   /// Spread [index] at rest: its page, or its two side by side.
   Widget _atRest(int index) {
     final left = widget.leftBuilder;
-    if (left == null) return widget.sheetBuilder(index);
+    if (left == null) return _live(widget.sheetBuilder(index));
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: left(index)),
-        Expanded(child: widget.sheetBuilder(index)),
+        Expanded(child: _live(left(index))),
+        Expanded(child: _live(widget.sheetBuilder(index))),
       ],
     );
   }
@@ -652,10 +699,10 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     final fold = Stack(
       fit: StackFit.expand,
       children: [
-        widget.sheetBuilder(turn.under),
+        _live(widget.sheetBuilder(turn.under)),
         ClipPath(
           clipper: _FlatPartClipper(curl),
-          child: widget.sheetBuilder(turn.sheet),
+          child: _live(widget.sheetBuilder(turn.sheet)),
         ),
       ],
     );
@@ -664,7 +711,7 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: left(turn.sheet)),
+        Expanded(child: _live(left(turn.sheet))),
         Expanded(child: fold),
       ],
     );

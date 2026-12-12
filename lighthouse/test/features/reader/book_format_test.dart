@@ -84,6 +84,28 @@ void main() {
     );
   });
 
+  test('a comic whose ComicInfo.xml says so reads right to left', () {
+    ZipBook comic([String? info]) {
+      final zip = Archive()
+        ..add(ArchiveFile.bytes('p1.png', Uint8List.fromList([1])));
+      if (info != null) zip.add(ArchiveFile.string('ComicInfo.xml', info));
+      return readZipBook(Uint8List.fromList(ZipEncoder().encode(zip)));
+    }
+
+    String info(String manga) =>
+        '<?xml version="1.0"?><ComicInfo><Title>x</Title>'
+        '<Manga>$manga</Manga></ComicInfo>';
+
+    expect(comic(info('YesAndRightToLeft')).rightToLeft, isTrue);
+    // Manga, but nothing said of the order of its pages.
+    expect(comic(info('Yes')).rightToLeft, isFalse);
+    expect(comic(info('No')).rightToLeft, isFalse);
+    expect(comic().rightToLeft, isFalse);
+    expect(comic('<not xml').rightToLeft, isFalse);
+    // Not a page: ComicInfo.xml is no image.
+    expect(comic(info('YesAndRightToLeft')).pages, hasLength(1));
+  });
+
   test('images stored uncompressed get buffers of their own', () {
     // A view into the zip would be decoded as the whole zip by a browser
     // without ImageDecoder (plain http): a blank page.

@@ -1449,6 +1449,36 @@ abstract class AppLocalizations {
   /// **'Two pages'**
   String get layoutDouble;
 
+  /// Reader display options: title of the choice between pages that turn as in a western comic or as in a manga; kept for each book.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading direction'**
+  String get readingDirection;
+
+  /// Reading direction: pages read from left to right, as in western books and comics.
+  ///
+  /// In en, this message translates to:
+  /// **'Western'**
+  String get directionWestern;
+
+  /// Reading direction: pages read from right to left, as in a Japanese manga.
+  ///
+  /// In en, this message translates to:
+  /// **'Manga'**
+  String get directionManga;
+
+  /// Tooltip of the western reading direction.
+  ///
+  /// In en, this message translates to:
+  /// **'Left to right'**
+  String get directionLeftToRight;
+
+  /// Tooltip of the manga reading direction.
+  ///
+  /// In en, this message translates to:
+  /// **'Right to left'**
+  String get directionRightToLeft;
+
   /// Reader theme.
   ///
   /// In en, this message translates to:

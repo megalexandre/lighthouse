@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:xml/xml.dart';
 
 import 'epub/epub_book.dart';
 
@@ -44,8 +45,15 @@ HeadFormat headFormat(Uint8List head) {
 /// What a zip book holds: [BookFormat.epub] with its content ([epub]; null
 /// when it cannot be read), [BookFormat.comic] with its page images in
 /// reading order, or [BookFormat.unknown] (no images, or not a readable
-/// zip). Plain data, so it can come back from an isolate.
-typedef ZipBook = ({BookFormat format, List<Uint8List> pages, EpubBook? epub});
+/// zip). [rightToLeft]: a comic that says it is read from right to left
+/// (see [comicReadsRightToLeft]). Plain data, so it can come back from an
+/// isolate.
+typedef ZipBook = ({
+  BookFormat format,
+  List<Uint8List> pages,
+  EpubBook? epub,
+  bool rightToLeft,
+});
 
 ZipBook readZipBook(Uint8List bytes) => readingZipBook(bytes).last!;
 
@@ -71,7 +79,12 @@ Future<ZipBook> readZipBookGradually(
 /// read, then the book (always one: [BookFormat.unknown] when not a
 /// readable zip).
 Iterable<ZipBook?> readingZipBook(Uint8List bytes) sync* {
-  const none = (format: BookFormat.unknown, pages: <Uint8List>[], epub: null);
+  const none = (
+    format: BookFormat.unknown,
+    pages: <Uint8List>[],
+    epub: null,
+    rightToLeft: false,
+  );
   final Archive zip;
   final bool isEpub;
   try {
@@ -101,7 +114,12 @@ Iterable<ZipBook?> readingZipBook(Uint8List bytes) sync* {
         epub = step;
       }
     }
-    yield (format: BookFormat.epub, pages: <Uint8List>[], epub: epub);
+    yield (
+      format: BookFormat.epub,
+      pages: <Uint8List>[],
+      epub: epub,
+      rightToLeft: false,
+    );
     return;
   }
   final pages = <Uint8List>[];
@@ -116,7 +134,31 @@ Iterable<ZipBook?> readingZipBook(Uint8List bytes) sync* {
   }
   yield pages.isEmpty
       ? none
-      : (format: BookFormat.comic, pages: pages, epub: null);
+      : (
+          format: BookFormat.comic,
+          pages: pages,
+          epub: null,
+          rightToLeft: comicReadsRightToLeft(zip),
+        );
+}
+
+/// Whether a comic says it is a manga read from right to left: its
+/// ComicInfo.xml (the ComicRack metadata most tools write) has
+/// `<Manga>YesAndRightToLeft</Manga>`. Plain "Yes" only says manga, not
+/// the order of its pages. Anything unreadable: left to right.
+bool comicReadsRightToLeft(Archive zip) {
+  final info = zip.files
+      .where((f) => f.isFile && f.name.toLowerCase() == 'comicinfo.xml')
+      .firstOrNull;
+  if (info == null) return false;
+  try {
+    final manga = XmlDocument.parse(
+      utf8.decode(info.content, allowMalformed: true),
+    ).findAllElements('Manga').firstOrNull;
+    return manga?.innerText.trim().toLowerCase() == 'yesandrighttoleft';
+  } on Object {
+    return false;
+  }
 }
 
 bool _startsWith(Uint8List bytes, String prefix) {

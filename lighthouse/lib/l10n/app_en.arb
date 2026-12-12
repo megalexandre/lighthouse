@@ -1104,6 +1104,26 @@
   "@layoutDouble": {
     "description": "Reader page layout: side by side, as an open book."
   },
+  "readingDirection": "Reading direction",
+  "@readingDirection": {
+    "description": "Reader display options: title of the choice between pages that turn as in a western comic or as in a manga; kept for each book."
+  },
+  "directionWestern": "Western",
+  "@directionWestern": {
+    "description": "Reading direction: pages read from left to right, as in western books and comics."
+  },
+  "directionManga": "Manga",
+  "@directionManga": {
+    "description": "Reading direction: pages read from right to left, as in a Japanese manga."
+  },
+  "directionLeftToRight": "Left to right",
+  "@directionLeftToRight": {
+    "description": "Tooltip of the western reading direction."
+  },
+  "directionRightToLeft": "Right to left",
+  "@directionRightToLeft": {
+    "description": "Tooltip of the manga reading direction."
+  },
   "readerLight": "Light",
   "@readerLight": {
     "description": "Reader theme."

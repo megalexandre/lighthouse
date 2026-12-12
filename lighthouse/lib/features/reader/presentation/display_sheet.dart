@@ -8,17 +8,30 @@ import '../../../l10n/l10n.dart';
 import '../../../widgets/focus_traversal.dart';
 import '../../../widgets/picker_button.dart';
 import '../application/reader_preferences.dart';
+import '../application/reading_direction.dart';
 import '../data/page_sounds.dart';
 import '../data/reader_fonts.dart';
 import 'reader_screen.dart';
 
 /// The display options: the theme, the page layout and the page sound, for
 /// any book; how the type is set (face, size, line height, letter spacing,
-/// alignment), for an EPUB. One titled section each.
+/// alignment), for an EPUB; the reading direction, for a book of fixed
+/// pages (a comic, a PDF). One titled section each.
 class DisplaySheet extends ConsumerWidget {
-  const DisplaySheet({super.key, required this.reflowable});
+  const DisplaySheet({
+    super.key,
+    required this.reflowable,
+    required this.itemId,
+    this.bookRightToLeft = false,
+  });
 
   final bool reflowable;
+
+  /// The book open, whose reading direction the sheet sets.
+  final String itemId;
+
+  /// The direction the book says it reads in, until one is chosen.
+  final bool bookRightToLeft;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -205,6 +218,49 @@ class DisplaySheet extends ConsumerWidget {
                     update((p) => p.copyWith(layout: s.single)),
               ),
             ),
+            if (!reflowable)
+              _Section(
+                title: l10n.readingDirection,
+                child: SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final (rightToLeft, icon, label, tooltip) in [
+                      (
+                        false,
+                        Icons.format_textdirection_l_to_r,
+                        l10n.directionWestern,
+                        l10n.directionLeftToRight,
+                      ),
+                      (
+                        true,
+                        Icons.format_textdirection_r_to_l,
+                        l10n.directionManga,
+                        l10n.directionRightToLeft,
+                      ),
+                    ])
+                      ButtonSegment(
+                        value: rightToLeft,
+                        icon: Icon(icon),
+                        tooltip: tooltip,
+                        label: Text(
+                          label,
+                          key: ReaderScreen.directionChoice(
+                            rightToLeft: rightToLeft,
+                          ),
+                        ),
+                      ),
+                  ],
+                  selected: {
+                    ref.watch(readingDirectionsProvider).value?[itemId] ??
+                        bookRightToLeft,
+                  },
+                  onSelectionChanged: (s) => unawaited(
+                    ref
+                        .read(readingDirectionsProvider.notifier)
+                        .set(itemId, rightToLeft: s.single),
+                  ),
+                ),
+              ),
             if (ref.watch(pageSoundsAvailableProvider))
               _Section(
                 title: l10n.pageSoundSection,

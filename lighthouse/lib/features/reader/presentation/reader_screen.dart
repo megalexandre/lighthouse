@@ -20,6 +20,7 @@ import '../../../widgets/loading_ring.dart';
 import '../application/chapters.dart';
 import '../application/reader_controller.dart';
 import '../application/reader_preferences.dart';
+import '../application/reading_direction.dart';
 import '../data/book_document.dart';
 import '../data/highlight.dart';
 import '../data/page_sounds.dart';
@@ -102,6 +103,8 @@ class ReaderScreen extends ConsumerStatefulWidget {
       Key('reader.justify.$justify');
   static Key layoutChoice(PageLayout layout) =>
       Key('reader.layout.${layout.name}');
+  static Key directionChoice({required bool rightToLeft}) =>
+      Key('reader.direction.${rightToLeft ? 'manga' : 'western'}');
   static const notesTab = Key('reader.notesTab');
   static const highlightMenu = Key('reader.highlightMenu');
   static Key highlightColor(HighlightColor color) =>
@@ -489,6 +492,26 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   void _next() => _curl.currentState?.turnNext();
   void _previous() => _curl.currentState?.turnPrevious();
 
+  /// The book is read from right to left (a manga), as last built: the
+  /// next page is the one on the left.
+  bool _rightToLeft = false;
+
+  /// The page toward the left of the screen: the previous one, or in a
+  /// book read from right to left the next.
+  void _towardLeft() => _rightToLeft ? _next() : _previous();
+  void _towardRight() => _rightToLeft ? _previous() : _next();
+
+  /// Book [session]'s direction: as the user chose it for this book, or
+  /// as the book says. Never for an EPUB, whose lines run left to right.
+  bool _readsRightToLeft(ReaderSession session) {
+    final document = session.document;
+    if (document.reflowable) return false;
+    return _directions?[widget.itemId] ?? document.rightToLeft;
+  }
+
+  /// The directions chosen per book, as last built.
+  Map<String, bool>? _directions;
+
   /// Wheel travel not yet turned into a page, in logical pixels.
   double _wheel = 0;
 
@@ -507,7 +530,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   static const _swipeStep = 60.0;
 
   /// Two fingers on a touchpad turn one page per swipe, as they would move
-  /// the page: left or up the next, right or down the previous. (Its
+  /// the page: left or up the next, right or down the previous (right the
+  /// next in a book read from right to left). (Its
   /// scrolls are not wheel turns: Flutter hands them over as a pan.)
   void _onSwipe(PointerPanZoomUpdateEvent event) {
     if (_swipeTurned) return;
@@ -515,7 +539,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final along = pan.dx.abs() > pan.dy.abs() ? pan.dx : pan.dy;
     if (along.abs() < _swipeStep) return;
     _swipeTurned = true;
-    along < 0 ? _next() : _previous();
+    // Sideways, the page moves with the fingers: in a book read from right
+    // to left, a swipe to the right brings the next.
+    final sideways = pan.dx.abs() > pan.dy.abs();
+    (along < 0) != (sideways && _rightToLeft) ? _next() : _previous();
   }
 
   /// The wheel turns pages: down (or right) the next, up the previous.
@@ -616,12 +643,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     }
     // Ctrl with another key is the app's, or the system's.
     if (control) return KeyEventResult.ignored;
-    if (key == LogicalKeyboardKey.arrowRight ||
-        key == LogicalKeyboardKey.pageDown ||
+    // The arrows go the way they point; Page Down and the space bar always
+    // to the next page.
+    if (key == LogicalKeyboardKey.arrowRight) {
+      _towardRight();
+    } else if (key == LogicalKeyboardKey.arrowLeft) {
+      _towardLeft();
+    } else if (key == LogicalKeyboardKey.pageDown ||
         key == LogicalKeyboardKey.space) {
       _next();
-    } else if (key == LogicalKeyboardKey.arrowLeft ||
-        key == LogicalKeyboardKey.pageUp) {
+    } else if (key == LogicalKeyboardKey.pageUp) {
       _previous();
     } else if (key == LogicalKeyboardKey.home) {
       _controller.goTo(0);
@@ -676,6 +707,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   Widget build(BuildContext context) {
     final provider = readerControllerProvider(widget.itemId);
     final session = ref.watch(provider);
+    _directions = ref.watch(readingDirectionsProvider).value;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -778,7 +810,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 IgnorePointer(
                   key: ReaderScreen.ribbon,
                   child: CustomPaint(
-                    painter: _RibbonPainter(context.tokens.accent2, left: left),
+                    painter: _RibbonPainter(
+                      context.tokens.accent2,
+                      left: _ribbonLeft(left: left),
+                    ),
                   ),
                 ),
             ],
@@ -809,8 +844,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     colors,
     _imageMarks(session),
     session.isBookmarked(page) ? context.tokens.accent2 : null,
-    left,
+    _ribbonLeft(left: left),
   );
+
+  /// Whether the ribbon of a page hangs near its left corner: the outer
+  /// one, away from the spine. A book read from right to left is shown in
+  /// a mirror, its pages each the right way round, so the page built as
+  /// the right one is on the left, and the other way.
+  bool _ribbonLeft({required bool left}) => left != _rightToLeft;
 
   final _left = GlobalKey();
   final _right = GlobalKey();
@@ -1216,7 +1257,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       // The page stays as it is, to see each choice on it.
       barrierColor: Colors.transparent,
       constraints: const BoxConstraints(maxWidth: 480),
-      builder: (_) => DisplaySheet(reflowable: session.document.reflowable),
+      builder: (_) => DisplaySheet(
+        reflowable: session.document.reflowable,
+        itemId: widget.itemId,
+        bookRightToLeft: session.document.rightToLeft,
+      ),
     );
     _refocus();
   }
@@ -1281,6 +1326,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final document = session.document;
+          final rightToLeft = _rightToLeft = _readsRightToLeft(session);
           final paged = _paged(context);
           // The page over the whole screen, the bars coming over it: always
           // on touch and a TV (its overscan kept clear as the system's
@@ -1369,6 +1415,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   onDragMove: _sounds?.rub,
                   onDragEnd: _sounds?.stopRubbing,
                   onTurn: _sounds?.turn,
+                  rightToLeft: rightToLeft,
                   sheetBuilder: (index) => KeyedSubtree(
                     key: index == spread ? ReaderScreen.pages : null,
                     child: KeyedSubtree(
@@ -1503,9 +1550,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     }
                     final x = details.localPosition.dx / constraints.maxWidth;
                     if (x < ReaderScreen.edge) {
-                      _previous();
+                      _towardLeft();
                     } else if (x > 1 - ReaderScreen.edge) {
-                      _next();
+                      _towardRight();
                     } else {
                       _showChrome(!_chromeVisible);
                     }
@@ -1547,6 +1594,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       excluding: !chromeShown,
                       child: ReaderChrome(
                         session: session,
+                        rightToLeft: rightToLeft,
                         chapters: chapters,
                         shown: session.pageCount == 0
                             ? null
