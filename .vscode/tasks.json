@@ -1,13 +1,24 @@
 {
   // Tasks for lighthouse/. Run with "Tasks: Run Task", or as a
-  // preLaunchTask from launch.json. The picker sorts them by name, so the
-  // name's prefix groups them: Android, Build, Dev server, Test.
-  // Ctrl+Shift+B lists the Build ones; "Tasks: Run Test Task" the Test ones
-  // (the full check is the default).
+  // preLaunchTask from launch.json (which names "Dev server: prepare" and
+  // the "Android: start ..." ones: rename them there too).
+  //
+  // The picker sorts them by name, so the name's prefix groups them:
+  //   Build       the packages, one per platform, and code generation
+  //               (Ctrl+Shift+B lists them)
+  //   Test        checks and tests ("Tasks: Run Test Task"; the full check
+  //               is the default)
+  //   Dev server  the Jellyfin the app is run against by hand
+  //   Android     the phone and TV emulators
+  //   Samsung TV  the Tizen emulator, installing the .wgt, the certificate
+  //   Docs site   the documentation site, served locally
+  //
+  // Each task has a terminal of its own, cleared on every run.
   "version": "2.0.0",
   "options": { "cwd": "${workspaceFolder}/lighthouse" },
+  "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
   "tasks": [
-    // Build
+    // ---- Build ---------------------------------------------------------
     {
       // The release app: build/linux/x64/release/bundle/lighthouse.
       "label": "Build: Linux release",
@@ -15,8 +26,7 @@
       // Waits for any other Flutter Linux build (see tool/with_build_lock.sh).
       "command": "tool/with_build_lock.sh flutter build linux --release",
       "group": "build",
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "problemMatcher": []
     },
     {
       // Build, then pack it as build/Lighthouse-<version>-x86_64.AppImage
@@ -25,8 +35,7 @@
       "type": "shell",
       "command": "tool/build_appimage.sh",
       "group": "build",
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "problemMatcher": []
     },
     {
       // The phone and TV app (arm64): build/app/outputs/flutter-apk/app-release.apk,
@@ -36,8 +45,7 @@
       "type": "shell",
       "command": "flutter build apk --release --target-platform android-arm64",
       "group": "build",
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "problemMatcher": []
     },
     {
       // The web app, served at a site's root: build/Lighthouse-<version>-web.zip
@@ -46,8 +54,7 @@
       "type": "shell",
       "command": "tool/build_web.sh",
       "group": "build",
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "problemMatcher": []
     },
     {
       // The Jellyfin plugin that serves the web app at <server>/Lighthouse/:
@@ -57,8 +64,17 @@
       "type": "shell",
       "command": "tool/build_plugin.sh",
       "group": "build",
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "problemMatcher": []
+    },
+    {
+      // The Samsung TV app: the web build in build/Lighthouse-<version>.wgt,
+      // signed with your Samsung certificate (.devcontainer/tizen-certs/;
+      // see lighthouse/tool/build_tizen.sh). Needs Tizen Studio, in the image.
+      "label": "Build: Samsung TV (.wgt)",
+      "type": "shell",
+      "command": "tool/build_tizen.sh",
+      "group": "build",
+      "problemMatcher": []
     },
     {
       // Regenerates the freezed / json_serializable files after a model
@@ -67,20 +83,18 @@
       "type": "shell",
       "command": "dart run build_runner build --delete-conflicting-outputs",
       "group": "build",
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "problemMatcher": []
     },
 
-    // Test
+    // ---- Test ----------------------------------------------------------
     {
       // Everything, as CI: format, analyze, unit / widget, server,
-      // integration (Linux and web) and plugin tests (see lighthouse/tool/check.sh).
+      // integration (Linux and web), plugin and docs (see lighthouse/tool/check.sh).
       "label": "Test: check (all)",
       "type": "shell",
       "command": "tool/check.sh",
       "group": { "kind": "test", "isDefault": true },
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "problemMatcher": []
     },
     {
       // Format, analysis and the tests that need no server.
@@ -88,8 +102,17 @@
       "type": "shell",
       "command": "tool/check.sh --fast",
       "group": "test",
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "problemMatcher": []
+    },
+    {
+      // Some of check.sh's groups only, as CI's parallel jobs run them;
+      // asks which.
+      "label": "Test: check (some groups)",
+      "type": "shell",
+      "command": "tool/check.sh",
+      "args": ["--only", "${input:checkGroups}"],
+      "group": "test",
+      "problemMatcher": []
     },
     {
       // Unit and widget tests only: fast, no server needed.
@@ -97,8 +120,15 @@
       "type": "shell",
       "command": "flutter test --exclude-tags server",
       "group": "test",
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "problemMatcher": []
+    },
+    {
+      // The API client against the test server ($JELLYFIN_TEST_URL).
+      "label": "Test: server (API client)",
+      "type": "shell",
+      "command": "flutter test --tags server test/server",
+      "group": "test",
+      "problemMatcher": []
     },
     {
       // Integration tests on the release-like (AOT) build, headless.
@@ -106,8 +136,34 @@
       "type": "shell",
       "command": "tool/profile_test.sh",
       "group": "test",
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "problemMatcher": []
+    },
+    {
+      // The web integration tests (integration_test/web_*_test.dart) in
+      // Chrome (see lighthouse/tool/web_test.sh).
+      "label": "Test: integration (web)",
+      "type": "shell",
+      "command": "tool/web_test.sh",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      // The plugin end to end: builds it, installs it on the test server
+      // and restarts that server (see lighthouse/tool/plugin_test.sh).
+      "label": "Test: Jellyfin plugin (end to end)",
+      "type": "shell",
+      "command": "tool/plugin_test.sh",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      // How long the web app takes to load with the cache off, in headless
+      // Chrome (see lighthouse/tool/web_load_time.sh).
+      "label": "Test: web load time",
+      "type": "shell",
+      "command": "tool/web_load_time.sh",
+      "group": "test",
+      "problemMatcher": []
     },
     {
       // Behaviour scenarios (test/**/*.feature): makes their tests from the
@@ -116,8 +172,7 @@
       "type": "shell",
       "command": "tool/scenarios.sh",
       "group": "test",
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "problemMatcher": []
     },
     {
       // The feature open in the editor (its .feature, its _test.dart or one
@@ -127,8 +182,7 @@
       "command": "tool/scenarios.sh",
       "args": ["${file}", "${input:scenarioName}"],
       "group": "test",
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "problemMatcher": []
     },
     {
       // Keeps the tests in step with the .feature files while you write
@@ -138,11 +192,10 @@
       "type": "shell",
       "command": "dart run build_runner watch --delete-conflicting-outputs",
       "isBackground": true,
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "problemMatcher": []
     },
 
-    // Dev server
+    // ---- Dev server ----------------------------------------------------
     {
       // Waits for the dev server and finishes its setup if it was never
       // done (user dev / dev, libraries over /media). Changes nothing on an
@@ -151,26 +204,26 @@
       "type": "shell",
       "command": "tool/dev_server.sh",
       "problemMatcher": [],
-      "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
+      "presentation": { "reveal": "silent" }
     },
 
-    // Android: the emulators in the container (lighthouse/tool/emulator.sh),
-    // the phone on emulator-5554 and the TV on emulator-5556; both can run.
+    // ---- Android -------------------------------------------------------
+    // The emulators in the container (lighthouse/tool/emulator.sh), the
+    // phone on emulator-5554 and the TV on emulator-5556; both can run.
     // Start returns once it has booted, at once when it is already up; its
     // terminal shows, as a failure (no X11 access, no KVM) says why there.
     {
       "label": "Android: start emulator",
       "type": "shell",
       "command": "tool/emulator.sh",
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "problemMatcher": []
     },
     {
       "label": "Android: stop emulator",
       "type": "shell",
       "command": "tool/emulator.sh stop",
       "problemMatcher": [],
-      "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
+      "presentation": { "reveal": "silent" }
     },
     {
       "label": "Android: start emulator and dev server",
@@ -181,19 +234,83 @@
       "label": "Android: start TV emulator",
       "type": "shell",
       "command": "tool/emulator.sh --tv",
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "problemMatcher": []
     },
     {
       "label": "Android: stop TV emulator",
       "type": "shell",
       "command": "tool/emulator.sh stop --tv",
       "problemMatcher": [],
-      "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true }
+      "presentation": { "reveal": "silent" }
     },
     {
       "label": "Android: start TV emulator and dev server",
       "dependsOn": ["Android: start TV emulator", "Dev server: prepare"],
+      "problemMatcher": []
+    },
+
+    // ---- Samsung TV ----------------------------------------------------
+    // The Tizen 7.0 emulator in the container (lighthouse/tool/tizen_emulator.sh).
+    // Start returns once it is up, at once when it already is. From it the
+    // dev server answers at http://jellyfin:8096.
+    {
+      "label": "Samsung TV: start emulator",
+      "type": "shell",
+      "command": "tool/tizen_emulator.sh",
+      "problemMatcher": []
+    },
+    {
+      "label": "Samsung TV: stop emulator",
+      "type": "shell",
+      "command": "tool/tizen_emulator.sh stop",
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent" }
+    },
+    {
+      // Installs the .wgt that "Build: Samsung TV (.wgt)" made, and opens it.
+      "label": "Samsung TV: install and open",
+      "type": "shell",
+      "command": "tool/tizen_emulator.sh install",
+      "problemMatcher": []
+    },
+    {
+      // A change on the TV in one go: package, emulator, install, open.
+      "label": "Samsung TV: build, install and open",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Build: Samsung TV (.wgt)",
+        "Samsung TV: start emulator",
+        "Samsung TV: install and open"
+      ],
+      "problemMatcher": []
+    },
+    {
+      // Opens the app again with Chrome's web inspector at localhost:9222.
+      "label": "Samsung TV: open with web inspector",
+      "type": "shell",
+      "command": "tool/tizen_emulator.sh debug",
+      "problemMatcher": []
+    },
+    {
+      // Tizen Studio's Certificate Manager, to make (or renew) the Samsung
+      // certificate the .wgt is signed with: once, and for each new TV
+      // (.devcontainer/README.md, "Samsung TV"). Needs the host's X11.
+      "label": "Samsung TV: certificate manager",
+      "type": "shell",
+      "command": "tool/tizen_certificate.sh",
+      "problemMatcher": []
+    },
+
+    // ---- Docs site -----------------------------------------------------
+    {
+      // The documentation site (Docusaurus) at http://localhost:3000, with
+      // live reload. Stays running: stop it with the trash icon of its
+      // terminal.
+      "label": "Docs site: start",
+      "type": "shell",
+      "command": "npm install && npm start",
+      "options": { "cwd": "${workspaceFolder}/lighthouse/website" },
+      "isBackground": true,
       "problemMatcher": []
     }
   ],
@@ -203,6 +320,12 @@
       "type": "promptString",
       "description": "Scenarios whose name has (empty: all of the feature)",
       "default": ""
+    },
+    {
+      "id": "checkGroups",
+      "type": "promptString",
+      "description": "check.sh groups, comma-separated: static, server, linux, web, plugin, docs",
+      "default": "linux,web"
     }
   ]
 }
