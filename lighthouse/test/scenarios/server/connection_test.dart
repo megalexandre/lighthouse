@@ -15,6 +15,7 @@ import './step/i_wait.dart';
 import './step/the_server_is_back.dart';
 import './step/i_see_the_libraries.dart';
 import './step/i_tap_retry_now.dart';
+import './step/one_call_gets_no_answer_while_the_server_is_there.dart';
 
 void main() {
   setUpAll(() async {
@@ -82,6 +83,27 @@ void main() {
       } finally {
         await afterEach(
           '''Retry now does not wait for the next try''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''One call gets no answer while the server is there: no banner''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''One call gets no answer while the server is there: no banner''');
+        await bddSetUp(tester);
+        await oneCallGetsNoAnswerWhileTheServerIsThere(tester);
+        await iDoNotSeeTheConnectionBanner(tester);
+        await iSeeTheLibraries(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''One call gets no answer while the server is there: no banner''',
           success,
         );
       }

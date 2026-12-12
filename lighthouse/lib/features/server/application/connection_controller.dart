@@ -57,6 +57,10 @@ class ConnectionController extends Notifier<ConnectionStatus> {
   /// When the server last answered a call.
   DateTime? _lastAnswer;
 
+  /// The probe that decides whether a call that got no answer means the
+  /// server is gone ([_confirm]); one at a time.
+  Future<void>? _checking;
+
   @override
   ConnectionStatus build() {
     ref.onDispose(() => _timer?.cancel());
@@ -64,10 +68,11 @@ class ConnectionController extends Notifier<ConnectionStatus> {
   }
 
   /// Every API call says how it went: [reachable] false only when nothing
-  /// answered at all. A call that fails when the server has answered
-  /// others since it was sent ([sentAt]) says nothing about the server:
-  /// one stuck connection (a slow TLS handshake, a socket the network
-  /// dropped) while the rest go through. Without [sentAt], it is gone.
+  /// answered at all (after the call's own retries). A call that fails
+  /// when the server has answered others since it was sent ([sentAt]) says
+  /// nothing about the server: one stuck connection (a slow TLS handshake,
+  /// a socket the network dropped) while the rest go through. Otherwise
+  /// the server is probed ([_confirm]) before the app counts it as gone.
   void report({required bool reachable, DateTime? sentAt}) {
     if (!ref.mounted) return; // a call that ended after the app scope
     if (reachable) {
@@ -79,10 +84,34 @@ class ConnectionController extends Notifier<ConnectionStatus> {
         log.info('connection', 'one call failed while others got through');
         return;
       }
-      log.warning('connection', 'server unreachable, retrying');
-      state = const ConnectionStatus.offline(attempts: 0);
-      _schedule();
+      _checking ??= _confirm().whenComplete(() => _checking = null);
     }
+  }
+
+  /// On a shaky network one call can fail while the server is there (the
+  /// web client goes on working): the banner waits until a probe finds
+  /// nothing either.
+  Future<void> _confirm() async {
+    final server = ref.read(authControllerProvider).value?.server;
+    if (server == null) return;
+    final asked = DateTime.now();
+    log.info('connection', 'a call got no answer, checking the server');
+    final found = await ref.read(serverLocatorProvider)(server);
+    if (!ref.mounted || !state.reachable) return;
+    final answered = _lastAnswer;
+    if (found != null || (answered != null && !answered.isBefore(asked))) {
+      log.info('connection', 'the server answers: not an outage');
+      if (found != null && found.url != server.url) {
+        await ref.read(authControllerProvider.notifier).moved(found);
+        if (!ref.mounted) return;
+      }
+      // What failed with that call (a stop report, a reading place) goes.
+      sendPending(ref);
+      return;
+    }
+    log.warning('connection', 'server unreachable, retrying');
+    state = const ConnectionStatus.offline(attempts: 0);
+    _schedule();
   }
 
   /// "Retry now": a try right away, without waiting for the timer.

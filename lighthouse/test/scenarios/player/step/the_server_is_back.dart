@@ -6,13 +6,17 @@ import 'world.dart';
 
 /// Usage: When the server is back
 ///
-/// It answers again, and the app finds out (an API call that fails, then
-/// one that goes through).
+/// It answers again, and the app finds out (an API call found nothing and
+/// the probe agreed, then a call goes through).
 Future<void> theServerIsBack(WidgetTester tester) async {
-  app.playback.stopFailure = null;
-  app.containerOf(tester).read(connectionProvider.notifier)
-    ..report(reachable: false)
-    ..report(reachable: true);
+  final connection = app.containerOf(tester).read(connectionProvider.notifier);
+  app.serverUp = false;
+  connection.report(reachable: false);
+  await tester.pump();
+  app
+    ..playback.stopFailure = null
+    ..serverUp = true;
+  connection.report(reachable: true);
   await tester.pumpAndSettle();
   expect(app.containerOf(tester).read(pendingReportsProvider), isEmpty);
 }

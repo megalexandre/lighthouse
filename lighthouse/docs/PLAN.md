@@ -177,6 +177,22 @@ Pronto: testes de contrato + login (certo/senha errada/servidor fora); integraç
   externo muitas vezes não responde (sem hairpin NAT). Ao abrir o app e quando a conexão cai, `locateServer`
   testa todos e fica com o primeiro, na ordem, que responder com o mesmo Id: em casa volta para o local. O
   token vale em qualquer endereço, porque é o mesmo servidor.
+- Rede instável: o banner de "servidor fora" aparecia numa rede em que o Jellyfin web funcionava, porque uma
+  única chamada sem resposta já punha o app offline. Agora são três defesas, em todas as plataformas:
+  - `RetryInterceptor` repete uma requisição que não chegou ao servidor: conexão recusada ou derrubada (socket
+    velho do pool, reset, DNS), até 2 vezes (300 ms, 1 s); timeout de conexão, 1 vez (no web, nenhuma).
+    Só GET/HEAD e POSTs marcados `retryable` (`PlaybackInfo`, progresso de reprodução); login, início e fim
+    de reprodução e marcar visto nunca. As sondas (`probe`) não repetem.
+  - `ConnectionController` só mostra o banner depois que uma sonda (`locateServer`) também não acha o
+    servidor; se ela acha, ou outra chamada responde nesse meio tempo, nada muda na tela.
+  - No web, `connectTimeout` é de 30 s: no `dio_web_adapter` ele conta até chegarem os headers (inclui o
+    tempo do servidor e a fila do navegador), então 10 s transformava resposta lenta em "servidor fora".
+  - Linux e Android (dart:io): um só pool de conexões para o app (`httpAdapterProvider`; antes, um por
+    repositório), com conexão ociosa mantida por 60 s (o padrão do dio é 3 s) e cache de DNS próprio
+    (`DnsCache`, via `HttpClient.connectionFactory`): a resposta vale 5 min; depois disso, se o DNS falha
+    ou demora mais de 3 s, usa a última. Os logs mostravam chamadas de 5 s e timeouts de 10 s, que são o
+    timeout do resolvedor. No web não há equivalente, nem precisa: o navegador já tem pool, HTTP/2 e cache
+    de DNS (limite de plataforma).
 
 **F2 — Navegação**
 `/UserViews`, `/Items` paginado (rolagem infinita), `/Items/{id}`, séries → temporadas → episódios,

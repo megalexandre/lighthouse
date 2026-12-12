@@ -1,6 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/client_info.dart';
+import '../../../api/http_adapter.dart';
 import '../../../api/jellyfin_api.dart';
 import '../../../api/sessions.dart';
 import '../../../api/users.dart';
@@ -20,16 +22,24 @@ abstract interface class AuthRepository {
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => JellyfinAuthRepository(() => ref.read(clientInfoProvider.future)),
+  (ref) => JellyfinAuthRepository(
+    () => ref.read(clientInfoProvider.future),
+    adapter: ref.read(httpAdapterProvider),
+  ),
 );
 
 class JellyfinAuthRepository implements AuthRepository {
-  JellyfinAuthRepository(this._client);
+  JellyfinAuthRepository(this._client, {this._adapter});
 
   final Future<ClientInfo> Function() _client;
+  final HttpClientAdapter? _adapter;
 
-  Future<JellyfinApi> _api(String url, {String? token}) async =>
-      JellyfinApi(baseUrl: url, client: await _client(), token: token);
+  Future<JellyfinApi> _api(String url, {String? token}) async => JellyfinApi(
+    baseUrl: url,
+    client: await _client(),
+    token: token,
+    adapter: _adapter,
+  );
 
   @override
   Future<Session> login(

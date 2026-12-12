@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../api/annotations.dart';
 import '../../../api/books.dart';
 import '../../../api/client_info.dart';
+import '../../../api/http_adapter.dart';
 import '../../../api/models/base_item_dto.dart';
 import '../../../api/playback.dart';
 import '../../../core/browser.dart';
@@ -118,6 +119,7 @@ final bookRepositoryProvider = Provider<BookRepository>((ref) {
       ref.read(readerStoreProvider),
       onUnauthorized: auth.sessionExpired,
       onReachability: connection.report,
+      adapter: ref.read(httpAdapterProvider),
     );
   }
   final cache = ref.read(bookCacheDirectoryProvider.future);
@@ -128,6 +130,7 @@ final bookRepositoryProvider = Provider<BookRepository>((ref) {
     ref.read(readerStoreProvider),
     onUnauthorized: auth.sessionExpired,
     onReachability: connection.report,
+    adapter: ref.read(httpAdapterProvider),
   );
 });
 

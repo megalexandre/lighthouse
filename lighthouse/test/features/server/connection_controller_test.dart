@@ -51,25 +51,32 @@ void main() {
         final connection = c.read(connectionProvider.notifier);
 
         connection.report(reachable: false);
+        expect(
+          c.read(connectionProvider).reachable,
+          isTrue,
+          reason: 'not before a probe agrees',
+        );
+        clock.flushMicrotasks();
+        expect(app.pings, [testUrl]);
         expect(c.read(connectionProvider).reachable, isFalse);
         clock.elapse(const Duration(seconds: 1));
-        expect(app.pings, [testUrl]);
-        clock.elapse(const Duration(seconds: 1));
-        expect(app.pings, hasLength(1)); // next after 2 s
-        clock.elapse(const Duration(seconds: 1));
         expect(app.pings, hasLength(2));
+        clock.elapse(const Duration(seconds: 1));
+        expect(app.pings, hasLength(2)); // next after 2 s
+        clock.elapse(const Duration(seconds: 1));
+        expect(app.pings, hasLength(3));
         expect(c.read(connectionProvider).attempts, 2);
 
         app.serverUp = true;
         clock.elapse(const Duration(seconds: 4));
-        expect(app.pings, hasLength(3));
+        expect(app.pings, hasLength(4));
         expect(c.read(connectionProvider).reachable, isTrue);
         clock.flushMicrotasks();
         expect(views, greaterThan(0), reason: 'the home rows reload');
 
         // No more tries once back.
         clock.elapse(const Duration(minutes: 1));
-        expect(app.pings, hasLength(3));
+        expect(app.pings, hasLength(4));
       });
     });
 
@@ -82,11 +89,12 @@ void main() {
           url: 'https://jellyfin.example.com',
           addresses: ['fedora.local', 'jellyfin.example.com'],
         );
+        c.read(connectionProvider.notifier).report(reachable: false);
+        clock.flushMicrotasks();
+        expect(c.read(connectionProvider).reachable, isFalse);
         app
           ..serverUp = true
           ..serverMovedTo = away;
-
-        c.read(connectionProvider.notifier).report(reachable: false);
         clock.elapse(const Duration(seconds: 1));
         clock.flushMicrotasks();
 
@@ -101,13 +109,67 @@ void main() {
     test('an answer from any call ends it, without waiting', () {
       fakeAsync((clock) {
         final c = start();
+        c.read(authControllerProvider.future);
+        clock.flushMicrotasks();
         final connection = c.read(connectionProvider.notifier)
-          ..report(reachable: false)
-          ..report(reachable: true);
+          ..report(reachable: false);
+        clock.flushMicrotasks();
+        expect(c.read(connectionProvider).reachable, isFalse);
+        connection.report(reachable: true);
         expect(c.read(connectionProvider).reachable, isTrue);
         clock.elapse(const Duration(minutes: 1));
-        expect(app.pings, isEmpty);
-        expect(connection, isNotNull);
+        expect(app.pings, hasLength(1), reason: 'only the first probe');
+      });
+    });
+
+    test('a call gets no answer but the server does: no banner', () {
+      fakeAsync((clock) {
+        final c = start();
+        c.read(authControllerProvider.future);
+        clock.flushMicrotasks();
+        var views = 0;
+        c.listen(userViewsProvider, (_, _) => views++);
+        clock.flushMicrotasks();
+        views = 0;
+        app.serverUp = true;
+
+        c.read(connectionProvider.notifier).report(reachable: false);
+        clock.flushMicrotasks();
+
+        expect(app.pings, [testUrl]);
+        expect(c.read(connectionProvider).reachable, isTrue);
+        expect(views, 0, reason: 'nothing to reload');
+        clock.elapse(const Duration(minutes: 1));
+        expect(app.pings, hasLength(1));
+      });
+    });
+
+    test('the probe finds nothing, but a call answered meanwhile', () {
+      fakeAsync((clock) {
+        final c = start();
+        c.read(authControllerProvider.future);
+        clock.flushMicrotasks();
+        c.read(connectionProvider.notifier)
+          ..report(reachable: false)
+          ..report(reachable: true);
+        clock.flushMicrotasks();
+        expect(app.pings, hasLength(1));
+        expect(c.read(connectionProvider).reachable, isTrue);
+      });
+    });
+
+    test('many calls failing at once: one probe', () {
+      fakeAsync((clock) {
+        final c = start();
+        c.read(authControllerProvider.future);
+        clock.flushMicrotasks();
+        c.read(connectionProvider.notifier)
+          ..report(reachable: false)
+          ..report(reachable: false)
+          ..report(reachable: false);
+        clock.flushMicrotasks();
+        expect(app.pings, hasLength(1));
+        expect(c.read(connectionProvider).reachable, isFalse);
       });
     });
 
@@ -127,12 +189,15 @@ void main() {
     test('a call failing after the last answer: offline', () {
       fakeAsync((clock) {
         final c = start();
+        c.read(authControllerProvider.future);
+        clock.flushMicrotasks();
         c.read(connectionProvider.notifier)
           ..report(reachable: true)
           ..report(
             reachable: false,
             sentAt: DateTime.now().add(const Duration(milliseconds: 1)),
           );
+        clock.flushMicrotasks();
         expect(c.read(connectionProvider).reachable, isFalse);
       });
     });
@@ -142,13 +207,35 @@ void main() {
         final c = start();
         c.read(authControllerProvider.future);
         clock.flushMicrotasks();
-        app.serverUp = true;
-        c.read(connectionProvider.notifier)
-          ..report(reachable: false)
-          ..retryNow();
+        final connection = c.read(connectionProvider.notifier)
+          ..report(reachable: false);
         clock.flushMicrotasks();
-        expect(app.pings, hasLength(1));
+        expect(c.read(connectionProvider).reachable, isFalse);
+        app.serverUp = true;
+        connection.retryNow();
+        clock.flushMicrotasks();
+        expect(app.pings, hasLength(2));
         expect(c.read(connectionProvider).reachable, isTrue);
+      });
+    });
+
+    test('a stop report that failed while the server was there: sent', () {
+      fakeAsync((clock) {
+        final c = start();
+        c.read(authControllerProvider.future);
+        clock.flushMicrotasks();
+        const kept = PlaybackStopInfo(
+          itemId: 'movie-1',
+          mediaSourceId: 'movie-1',
+          positionTicks: 42,
+        );
+        app.serverUp = true;
+        c.read(connectionProvider.notifier).report(reachable: false);
+        c.read(pendingReportsProvider.notifier).add(kept);
+        clock.flushMicrotasks();
+        expect(c.read(connectionProvider).reachable, isTrue);
+        expect(app.playback.stopped, [kept]);
+        expect(c.read(pendingReportsProvider), isEmpty);
       });
     });
 
