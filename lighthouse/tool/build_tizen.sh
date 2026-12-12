@@ -13,7 +13,9 @@
 #   - <base href="./">: the TV opens index.html from a folder of its own
 #     (file://), so everything loads relative to the page;
 #   - CanvasKit's multi-surface rasterizer: the default one shows each frame
-#     in a "bitmaprenderer" canvas, which the TV emulator shows black.
+#     in a "bitmaprenderer" canvas, which the TV emulator shows black;
+#   - web/tizen.js, loaded before Flutter: the remote's keys under the names
+#     Flutter knows (it is in every web build, unused but here).
 #
 # Signing. Samsung TVs, and the TV emulator, install only a package signed
 # with a Samsung certificate, made in Tizen Studio's Certificate Manager with
@@ -81,6 +83,10 @@ cp -r build/web "$staging"
 # Source maps: nobody debugs from the TV with them, and they are ~10 % of it.
 find "$staging" -name '*.map' -delete
 sed -i 's|<base href="/">|<base href="./">|' "$staging/index.html"
+bootstrap='<script src="flutter_bootstrap.js" async></script>'
+[[ $(grep -cF "$bootstrap" "$staging/index.html") == 1 ]] ||
+  fail "index.html no longer loads flutter_bootstrap.js as $bootstrap: put tizen.js before it by hand."
+sed -i "s|$bootstrap|<script src=\"tizen.js\"></script>\n  $bootstrap|" "$staging/index.html"
 loader='_flutter.loader.load({'
 [[ $(grep -cF "$loader" "$staging/flutter_bootstrap.js") == 1 ]] ||
   fail "flutter_bootstrap.js no longer calls $loader once: check the rasterizer option by hand."

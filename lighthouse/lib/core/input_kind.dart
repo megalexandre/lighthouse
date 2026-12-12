@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'log.dart';
 import 'platform.dart';
+import 'tizen.dart';
 
 /// What drives the app. It decides the interaction (hover, gestures, focus,
 /// the size of what is grabbed); the window's size ([WindowSize]) decides
@@ -100,9 +101,10 @@ class TvSafeArea extends StatelessWidget {
 }
 
 /// Asks MainActivity.kt ("lighthouse/device") whether Android runs in TV
-/// mode (`UI_MODE_TYPE_TELEVISION`). Elsewhere, or if it cannot tell (logged),
-/// not a TV.
+/// mode (`UI_MODE_TYPE_TELEVISION`); in a browser, a Samsung TV's engine
+/// ([onTizen]) is one. Elsewhere, or if it cannot tell (logged), not a TV.
 Future<bool> isTelevision() async {
+  if (onWeb) return onTizen;
   if (!onAndroid) return false;
   try {
     return await const MethodChannel('lighthouse/device')

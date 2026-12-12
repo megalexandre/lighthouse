@@ -146,14 +146,23 @@ FROM ubuntu:24.04 AS tizen
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl python3 zip unzip \
         libglib2.0-0t64 libcurl3t64-gnutls libkf5itemmodels5 libkf5kiowidgets5 libkchart2 \
+        # What the TV emulator's packages ask for: as root the package
+        # manager would apt-get them itself, as dev it only fails.
+        libxi6 libpixman-1-0 acl libsdl1.2debian bridge-utils openvpn libv4l-0t64 \
+        # ...and the web app tools, to unpack their RPMs.
+        rpm2cpio cpio \
     && rm -rf /var/lib/apt/lists/*
 
 COPY tizen_studio.sh /usr/local/bin/tizen_studio.sh
 RUN tizen_studio.sh shims
+# The installer refuses to run as root (it checks whoami), so a "dev" user
+# installs it. Its uid is fixed only so the cache mount can belong to it: the
+# dev image copies the files with its own dev's ids (--chown).
+RUN useradd --uid 2000 --create-home --home-dir /home/dev dev
+USER dev
 ENV HOME=/home/dev
-RUN --mount=type=cache,target=/var/cache/tizen \
-    mkdir -p /home/dev \
-    && TIZEN_DOWNLOADS=/var/cache/tizen tizen_studio.sh install /home/dev/tizen-studio /home/dev/tizen-studio-data
+RUN --mount=type=cache,target=/var/cache/tizen,uid=2000,gid=2000 \
+    TIZEN_DOWNLOADS=/var/cache/tizen tizen_studio.sh install /home/dev/tizen-studio /home/dev/tizen-studio-data
 
 # --- Stage 7: the dev image -------------------------------------------------
 FROM ubuntu:24.04
@@ -218,6 +227,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         libnss3 libgbm1 libasound2t64 fonts-liberation \
         # The .NET SDK (stage 5) needs ICU for its globalization
         libicu74 \
+        # The Samsung TV emulator (stage 6) is a QEMU that links these; acl
+        # for its setfacl. Stage 6 also has bridge-utils and openvpn, which
+        # only its bridged networking uses.
+        libxi6 libpixman-1-0 libsdl1.2debian libv4l-0t64 acl \
         # Generates the test media in lighthouse/fixtures (tool/gen_fixtures.sh)
         ffmpeg \
         # AppImage packing (lighthouse/tool/build_appimage.sh):

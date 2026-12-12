@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 /// What a key does in the player.
 enum PlayerAction {
   playPause,
+
+  /// A remote's Play ([playerActionFor]).
+  play,
   pause,
   stop,
   back,
@@ -137,8 +140,20 @@ const playerKeyBindings = <(SingleActivator, PlayerAction)>[
   ),
 ];
 
-/// The action [event] triggers, or null.
-PlayerAction? playerActionFor(KeyEvent event, HardwareKeyboard keyboard) {
+/// The action [event] triggers, or null. On a TV's [remote] Play only
+/// plays: it has a Pause of its own beside it (a Samsung remote has both).
+/// A keyboard's one play / pause key comes as Play on Linux, so there it
+/// toggles.
+PlayerAction? playerActionFor(
+  KeyEvent event,
+  HardwareKeyboard keyboard, {
+  bool remote = false,
+}) {
+  if (remote &&
+      const SingleActivator(LogicalKeyboardKey.mediaPlay)
+          .accepts(event, keyboard)) {
+    return PlayerAction.play;
+  }
   for (final (activator, action) in playerKeyBindings) {
     if (activator.accepts(event, keyboard)) return action;
   }

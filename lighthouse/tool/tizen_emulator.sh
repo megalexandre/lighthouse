@@ -97,8 +97,14 @@ install_app() {
 debug() {
   need_serial
   sdb -s "$s" shell 0 kill "$package" > /dev/null 2>&1 || true
-  local port
-  port=$(sdb -s "$s" shell 0 debug "$app_id" | grep -oE 'port: [0-9]+' | grep -oE '[0-9]+' || true)
+  local port='' try
+  # Just after the emulator boots, sdb answers before the TV's app manager
+  # does, and the app does not open: try again for a while.
+  for try in $(seq 15); do
+    port=$(sdb -s "$s" shell 0 debug "$app_id" | grep -oE 'port: [0-9]+' | grep -oE '[0-9]+' || true)
+    [[ -n $port ]] && break
+    if ((try < 15)); then sleep 2; fi
+  done
   [[ -n $port ]] || fail "The app did not open with the inspector (is it installed? tool/tizen_emulator.sh install)."
   sdb -s "$s" forward --remove "tcp:$inspector_port" > /dev/null 2>&1 || true
   sdb -s "$s" forward "tcp:$inspector_port" "tcp:$port" > /dev/null

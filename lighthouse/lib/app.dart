@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/input_kind.dart';
 import 'core/theme/appearance.dart';
+import 'core/tizen.dart';
 import 'features/server/presentation/connection_banner.dart';
 import 'l10n/l10n.dart';
 import 'router.dart';
 import 'widgets/focus_traversal.dart';
 import 'widgets/remote_input.dart';
+import 'widgets/tizen_remote.dart';
 
 /// Retry policy of the app's ProviderScope: none. Riverpod would otherwise
 /// retry a failing request up to 10 times with growing delays, showing a
@@ -32,12 +34,19 @@ class LighthouseApp extends ConsumerWidget {
       darkTheme: theme.dark,
       themeMode: theme.mode,
       routerConfig: ref.watch(routerProvider),
+      // A TV's remote in a browser: the browser's own shortcuts would
+      // have the arrows scroll.
+      shortcuts: ref.watch(tizenTvProvider) != null ? remoteShortcuts : null,
       builder: (_, child) => InputKindScope(
         television: ref.watch(televisionProvider),
         child: TvSafeArea(
           child: AppFocusTraversal(
             child: RemoteInput(
-              child: ConnectionBanner(child: child ?? const SizedBox.shrink()),
+              child: TizenRemote(
+                child: ConnectionBanner(
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
             ),
           ),
         ),

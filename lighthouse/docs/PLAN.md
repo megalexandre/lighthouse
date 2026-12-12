@@ -1320,7 +1320,7 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     abre essa biblioteca.
 - **Plataforma:** o que o web não faz, por limite real: janela flutuante, temas numa pasta, log em arquivo.
 
-**S — Samsung TV (Tizen) (S1 feita; S2 a S4 planejadas)**
+**S — Samsung TV (Tizen) (S1 feita; S2 em andamento; S3 e S4 planejadas)**
 O app web (W) embarcado num app Tizen (`.wgt`), para as TVs Samsung. Não é o Flutter para Tizen (`flutter-tizen`,
 outro embedder e outra toolchain): é o mesmo build web, com o que a TV pede por cima, como a TV fez com o Android.
 
@@ -1384,13 +1384,79 @@ Etapas (como na A e na TV, primeiro o maior risco):
     (o `tizen_certificate.sh` põe um que abre o Chrome dos testes web).
   - O `tool/check.sh` não monta o `.wgt`: pede o certificado de quem roda (S4 decide o do CI).
   - Na TV o campo com `autofocus` abre o teclado da TV na hora, cobrindo meia tela: a S2 resolve (é uma TV).
-- **S2, controle remoto da Samsung (no Chrome do dev container, como a TV1):** é TV no Tizen; o voltar da Samsung
-  (`keyCode` 10009) faz o mesmo que o voltar do Android (`handlePopRoute`), e na tela inicial fecha o app
-  (`tizen.application.getCurrentApplication().exit()`); teclas de mídia registradas (`tizen.tvinputdevice
-  .registerKey`: play, pausa, play/pausa, parar, avançar, voltar rápido, próxima, anterior) e lidas como as do
-  Android; nome do dispositivo no servidor ("Samsung TV"); sem Fullscreen API (o app já ocupa a tela).
-  Testes no Chrome com um `window.tizen` falso e as teclas da Samsung; cenários de TV que já existem rodando
-  "num Tizen".
+- **S2, controle remoto da Samsung (em andamento, em `feat/samsung-tv`; falta o emulador):** é TV no Tizen; o
+  voltar da Samsung faz o mesmo que o voltar do Android, e na tela inicial fecha o app; teclas de mídia registradas e
+  lidas como as do Android; nome do dispositivo no servidor ("Samsung TV"); sem Fullscreen API. Testes no Chrome com
+  um `window.tizen` falso e as teclas da Samsung; cenários de TV que já existem rodando "num Tizen".
+  - **Feito (conferido no emulador):**
+    - É TV: `lib/core/tizen.dart` (`TizenTv`, `tizenTv`, `onTizen`, `tizenTvProvider`; `tizen_web.dart` vê
+      `window.tizen`, `tizen_stub.dart` fora do navegador). `isTelevision()` no navegador é `onTizen`, então vale
+      tudo da TV1 (`remote`, overscan, foco ao abrir, destaque do foco). O log mostra "on a TV: driven by its remote".
+    - Nome "Samsung TV" (`client_info.dart`); sem microfone (`hasMicrophone`: a TV não dá o dela aos apps); janela
+      `TvAppWindow` (`window.dart`): sem Fullscreen API, só guarda o pedido.
+    - Atalhos: no navegador o Flutter usa os da web, em que as setas rolam e só o Enter aperta (só botões). Numa
+      Samsung TV (`tizenTvProvider`), o app usa os do Android (`remoteShortcuts` em `lib/widgets/tizen_remote.dart`,
+      no `MaterialApp.shortcuts`): setas movem o foco, Select aperta.
+    - **Teclas (achado):** o motor da TV manda nomes que o Flutter não conhece (medido no emulador com
+      `ecp-cli keycode`, os códigos do controle em `emulator-resources/skins/.../controller/*/layout.xml`: voltar 1,
+      OK 28, play 200, pausa 201, play/pausa 244, avançar 208, voltar rápido 168, parar 166):
+      voltar `XF86Back`/10009 (com `code` Escape), play `XF86AudioPlay`/415, pausa `XF86AudioPause`/19, play/pausa
+      `XF86PlayBack`/10252, avançar `XF86AudioNext`/417, voltar rápido `XF86AudioRewind`/412, parar
+      `XF86AudioStop`/413; o centro é `Enter`/13; o "Go" do teclado da TV é `Select`/65376. As teclas de mídia só
+      chegam depois do `tizen.tvinputdevice.registerKey`. Com o teclado da TV aberto, o centro e as setas ficam com
+      ele (a página recebe só `229` e `input`), e o voltar fecha o teclado (a página recebe `Cancel`/65385, não o
+      10009). O evento `softkeyboardchange` não vem no 7.0.
+    - **Tradução antes do Flutter (achado):** o motor web do Flutter escuta as teclas no `window` (captura) desde
+      antes do `main()`, então traduzir em Dart chega tarde: ele já reagiu à tecla crua (o "Go" como Select reabria
+      o teclado). A tradução é o `web/tizen.js`, que o `build_tizen.sh` carrega antes do `flutter_bootstrap.js`
+      (o arquivo vai em todo build web, mas só o da TV o carrega): pede as teclas de mídia, reenvia cada uma com o
+      nome padrão (MediaPlay...), o voltar como `BrowserBack`, e troca centro e "Go": Enter vira Select (o centro do
+      app: aperta e, num campo, abre o teclado) e o Select do teclado vira Enter com `keyCode` 13 (o que faz o
+      campo se enviar). Um teclado USB na TV conta como o controle (Enter vira centro).
+    - Voltar: `TizenRemote` (`lib/widgets/tizen_remote.dart`, no `builder` do app) lê `BrowserBack` no
+      `HardwareKeyboard` e chama `routerDelegate.popRoute()` (o mesmo que o voltar do Android alcança, com os
+      `PopScope`); se nada sai, `tizen.application.getCurrentApplication().exit()`. Não usa `handlePopRoute`: na
+      web, sem nada a sair, ele chama `SystemNavigator.pop`, que volta o histórico do navegador e deixa o router
+      sem entradas.
+    - No emulador: o campo com foco ao abrir não abre mais o teclado da TV (`inputmode="none"` do `RemoteInput`
+      é respeitado, depois de uma instalação limpa); o centro no campo abre; o "Go" envia o formulário (o
+      endereço foi enviado ao servidor); o voltar com o teclado aberto só fecha o teclado; o voltar na tela
+      Conectar fecha o app (volta ao Smart Hub).
+  - **Em investigação:** reaberto pelo `tizen_emulator.sh debug` (depois de o app ter fechado com o teclado
+    usado), o teclado da TV aparecia já aberto na tela Conectar. Pode ser o teclado do sistema que ficou de antes
+    ou o foco automático: conferir com um log desde o carregamento (`Page.addScriptToEvaluateOnNewDocument` com
+    `focusin`/`resize`) numa abertura limpa.
+  - **Feito (nos testes):**
+    - Play e pausa separados: o controle da Samsung tem play, pausa e parar. Num controle (`remote`) o play só toca
+      (`PlayerAction.play`); no teclado ele segue alternando, porque no Linux a tecla única de play/pausa de um
+      teclado chega como play (`playerActionFor`).
+    - Dispositivo "Samsung TV" nos testes (`TestDevice.samsungTv`: o tamanho da TV, `remote`, Linux, e um
+      `FakeTizenTv` no `tizenTvProvider` que conta os `exit`); nele o `pressOnTheRemote` manda as teclas como o
+      navegador da TV, o voltar como `browserBack` (o `TizenRemote`, não o `handlePopRoute`). Cenários
+      `samsung_tv.feature` em `browse/` (o voltar sai da página e de Configurações e, na home, fecha o app; setas,
+      centro), `player/` (play e pausa separados, parar e voltar guardam o ponto, voltar fecha as configurações) e
+      `reader/`.
+    - No Chrome, `integration_test/web_tizen_test.dart`: o `tizen.js` numa página própria (um iframe, com um
+      `window.tizen` falso, para os ouvintes que ele deixa não pegarem os outros testes da mesma execução) dá os
+      nomes padrão às teclas com os `keyCode` da Samsung e pede as de mídia; e o motor web do Flutter lê esses nomes
+      como as teclas que o app espera (`browserBack`, `mediaPlay`..., `select`).
+    - `tool/tizen_emulator.sh debug` tenta de novo por 30 s: logo depois de ligar o emulador, o `sdb` responde antes
+      do gerenciador de apps.
+  - **Falta (pede o Tizen Studio: "Rebuild Container" nesta branch, o estágio `tizen` do `Dockerfile`):**
+    - **Primeiro, a escala:** o app web de uma TV Samsung tem 1920×1080 px CSS com `devicePixelRatio` 1 (a
+      conferir no inspetor: `innerWidth`, `devicePixelRatio`), o dobro dos 960×540 dp da Android TV, para os quais
+      o layout de TV e a margem de overscan (`tvOverscan`, 5 % de 540) foram feitos: tudo sairia com metade do
+      tamanho. Se for assim, na Samsung o app desenha numa tela lógica de 960×540, ampliada 2× (na raiz, um
+      `MediaQuery` com o tamanho dividido e a imagem ampliada; não um `devicePixelRatio` falso, que faria o
+      CanvasKit desenhar em 4K).
+    - `navigator.platform` começa com "Linux" (o Flutter web toma a plataforma dele; os testes supõem Linux).
+    - No emulador: entrar (usuário e senha pelo teclado da TV), navegar com as setas, abrir e tocar um filme,
+      play, pausa, avançar e voltar rápido, parar, voltar até a home e fechar; o centro segurado (o `ecp-cli
+      keycode 28 press`/`release`) como toque longo no card (o Tizen repete a tecla?). Os cenários de segurar o
+      centro e da tecla de menu ficam só na Android TV até lá.
+    - Descanso de tela: na TV o leitor parado por minutos pode cair no descanso (`staysOn` não faz nada no
+      `TvAppWindow`); `webapis.appcommon.setScreenSaver` pede o `webapis.js` da Samsung. Conferir na S4.
+    - Atualizar este plano, `docs/guides/tech-stack.md` se preciso, e `tool/check.sh` verde.
 - **S3, reprodução no Tizen:** o perfil de dispositivo do Tizen (direct play do que o motor toca), conferido no
   emulador e depois na TV; legendas e troca de faixa como na W2.
 - **S4, na TV de verdade e entrega:** instalar pelo `sdb` com o certificado Samsung (`tool/build_tizen.sh --sign

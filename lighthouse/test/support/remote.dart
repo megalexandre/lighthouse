@@ -14,6 +14,10 @@ const remoteKeys = {
   // Android's DPAD_CENTER.
   'Center': LogicalKeyboardKey.select,
   'Play/Pause': LogicalKeyboardKey.mediaPlayPause,
+  // Apart, as on a Samsung remote.
+  'Play': LogicalKeyboardKey.mediaPlay,
+  'Pause': LogicalKeyboardKey.mediaPause,
+  'Stop': LogicalKeyboardKey.mediaStop,
   'Fast forward': LogicalKeyboardKey.mediaFastForward,
   'Rewind': LogicalKeyboardKey.mediaRewind,
   // Android's KEYCODE_MENU, on many remotes.
@@ -22,19 +26,30 @@ const remoteKeys = {
 
 /// Presses [key] on the remote: one of [remoteKeys], sent as Android sends
 /// it, or 'Back', which Android hands the app as a route pop (as it does
-/// a phone's Back).
-Future<void> pressOnTheRemote(WidgetTester tester, String key) async {
-  if (key == 'Back') {
+/// a phone's Back). On a Samsung TV ([samsung]) each one comes as a
+/// browser's key, under the name web/tizen.js gives it: Back too, as
+/// BrowserBack.
+Future<void> pressOnTheRemote(
+  WidgetTester tester,
+  String key, {
+  bool samsung = false,
+}) async {
+  if (samsung) {
+    final logical = key == 'Back'
+        ? LogicalKeyboardKey.browserBack
+        : _remoteKey(key);
+    await tester.sendKeyEvent(logical, platform: 'web');
+  } else if (key == 'Back') {
     await tester.binding.handlePopRoute();
   } else {
-    final logical = remoteKeys[key];
-    if (logical == null) {
-      throw ArgumentError.value(key, 'key', 'not on the remote');
-    }
-    await tester.sendKeyEvent(logical, platform: 'android');
+    await tester.sendKeyEvent(_remoteKey(key), platform: 'android');
   }
   await tester.pumpAndSettle();
 }
+
+LogicalKeyboardKey _remoteKey(String key) =>
+    remoteKeys[key] ??
+    (throw ArgumentError.value(key, 'key', 'not on the remote'));
 
 /// Holds [key] on the remote ([remoteKeys]) [long] (by default as long as
 /// a long press), then lets it go. Meanwhile it repeats, as Android sends

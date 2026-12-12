@@ -9,6 +9,7 @@ void main() {
     WidgetTester tester,
     LogicalKeyboardKey key, [
     List<LogicalKeyboardKey> modifiers = const [],
+    bool remote = false,
   ]) async {
     PlayerAction? action;
     await tester.pumpWidget(
@@ -16,7 +17,11 @@ void main() {
         autofocus: true,
         onKeyEvent: (_, event) {
           if (event is KeyDownEvent) {
-            action ??= playerActionFor(event, HardwareKeyboard.instance);
+            action ??= playerActionFor(
+              event,
+              HardwareKeyboard.instance,
+              remote: remote,
+            );
           }
           return KeyEventResult.handled;
         },
@@ -74,4 +79,25 @@ void main() {
       expect(await press(tester, key, modifiers), expected);
     });
   }
+
+  // Linux reports a keyboard's one play / pause key as Play.
+  testWidgets('a keyboard\'s Play plays or pauses', (tester) async {
+    expect(
+      await press(tester, LogicalKeyboardKey.mediaPlay),
+      PlayerAction.playPause,
+    );
+  });
+
+  testWidgets('a remote\'s Play only plays: Pause is a key of its own', (
+    tester,
+  ) async {
+    expect(
+      await press(tester, LogicalKeyboardKey.mediaPlay, const [], true),
+      PlayerAction.play,
+    );
+    expect(
+      await press(tester, LogicalKeyboardKey.mediaPause, const [], true),
+      PlayerAction.pause,
+    );
+  });
 }
