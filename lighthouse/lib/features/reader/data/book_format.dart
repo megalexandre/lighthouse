@@ -107,7 +107,7 @@ Iterable<ZipBook?> readingZipBook(Uint8List bytes) sync* {
   final pages = <Uint8List>[];
   try {
     for (final f in comicPages(zip)) {
-      pages.add(f.content);
+      pages.add(imageBytes(f));
       yield null;
     }
   } on Object {
@@ -125,6 +125,19 @@ bool _startsWith(Uint8List bytes, String prefix) {
     if (bytes[i] != prefix.codeUnitAt(i)) return false;
   }
   return true;
+}
+
+/// [file]'s bytes, in a buffer of their own. A file stored uncompressed
+/// (most comics' JPEGs) comes out of the zip as a view into the whole zip,
+/// and a browser without ImageDecoder (Chrome on plain http, not
+/// localhost) decodes an image from its view's whole buffer: the zip, not
+/// the page, and the page stays blank.
+Uint8List imageBytes(ArchiveFile file) {
+  final bytes = file.content;
+  return bytes.offsetInBytes == 0 &&
+          bytes.lengthInBytes == bytes.buffer.lengthInBytes
+      ? bytes
+      : Uint8List.fromList(bytes);
 }
 
 const _imageExtensions = {'.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp'};
