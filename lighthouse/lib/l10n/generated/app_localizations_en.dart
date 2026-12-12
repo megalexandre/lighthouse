@@ -825,6 +825,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get layoutDouble => 'Two pages';
 
   @override
+  String get readingDirection => 'Reading direction';
+
+  @override
+  String get directionWestern => 'Western';
+
+  @override
+  String get directionManga => 'Manga';
+
+  @override
+  String get directionLeftToRight => 'Left to right';
+
+  @override
+  String get directionRightToLeft => 'Right to left';
+
+  @override
   String get readerLight => 'Light';
 
   @override

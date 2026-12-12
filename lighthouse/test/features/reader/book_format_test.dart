@@ -84,6 +84,70 @@ void main() {
     );
   });
 
+  test('a comic whose ComicInfo.xml says so reads right to left', () {
+    ZipBook comic([String? info]) {
+      final zip = Archive()
+        ..add(ArchiveFile.bytes('p1.png', Uint8List.fromList([1])));
+      if (info != null) zip.add(ArchiveFile.string('ComicInfo.xml', info));
+      return readZipBook(Uint8List.fromList(ZipEncoder().encode(zip)));
+    }
+
+    String info(String manga) =>
+        '<?xml version="1.0"?><ComicInfo><Title>x</Title>'
+        '<Manga>$manga</Manga></ComicInfo>';
+
+    expect(comic(info('YesAndRightToLeft')).rightToLeft, isTrue);
+    // Manga, but nothing said of the order of its pages.
+    expect(comic(info('Yes')).rightToLeft, isFalse);
+    expect(comic(info('No')).rightToLeft, isFalse);
+    expect(comic().rightToLeft, isFalse);
+    expect(comic('<not xml').rightToLeft, isFalse);
+    // Not a page: ComicInfo.xml is no image.
+    expect(comic(info('YesAndRightToLeft')).pages, hasLength(1));
+  });
+
+  test('images stored uncompressed get buffers of their own', () {
+    // A view into the zip would be decoded as the whole zip by a browser
+    // without ImageDecoder (plain http): a blank page.
+    Uint8List stored(Archive zip) {
+      for (final f in zip.files) {
+        f.compression = CompressionType.none;
+      }
+      return Uint8List.fromList(ZipEncoder().encode(zip));
+    }
+
+    bool own(Uint8List b) =>
+        b.offsetInBytes == 0 && b.lengthInBytes == b.buffer.lengthInBytes;
+
+    final comic = readZipBook(
+      stored(
+        Archive()
+          ..add(ArchiveFile.bytes('p1.png', Uint8List.fromList([1, 2])))
+          ..add(ArchiveFile.bytes('p2.png', Uint8List.fromList([3, 4]))),
+      ),
+    );
+    expect(comic.pages.map((p) => p.toList()), [
+      [1, 2],
+      [3, 4],
+    ]);
+    expect(comic.pages.every(own), isTrue);
+
+    final epub = readZipBook(
+      stored(
+        buildEpub(
+          ['<p>x</p><p><img src="../img.png"/></p>'],
+          files: {
+            'img.png': [5, 6],
+            'cover.png': [7, 8],
+          },
+          cover: 'cover.png',
+        ),
+      ),
+    ).epub!;
+    expect(epub.images.keys, containsAll(['OEBPS/img.png', 'OEBPS/cover.png']));
+    expect(epub.images.values.every(own), isTrue);
+  });
+
   test('read between frames (a browser): the same book as at once', () async {
     String describe(ZipBook b) => [
       b.format.name,

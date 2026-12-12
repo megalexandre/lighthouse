@@ -59,6 +59,11 @@ class EpubBookDocument implements BookDocument {
   @override
   bool get reflowable => true;
 
+  /// Its text is laid out left to right, whatever its spine says: pages
+  /// turning the other way would go against the lines.
+  @override
+  bool get rightToLeft => false;
+
   @override
   int get pageCount => _layout?.pages.length ?? 0;
 

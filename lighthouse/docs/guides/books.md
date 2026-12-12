@@ -47,6 +47,16 @@ Click or tap the middle of the screen to show or hide the controls.
 | First or last page | Home · End | The progress bar |
 | Go to a page or a percentage | G | |
 
+### Manga: right to left
+
+For a comic or a PDF, the appearance panel (**A**) has a **Reading
+direction**: **Western** (left to right) or **Manga** (right to left). In a
+manga the page lifts from its left edge, and ← (or the left edge, or the
+bar's left button) goes to the next page. The progress bar starts on the
+right, and with two pages the cover is alone on the left. Each book keeps
+its own choice on this device. A CBZ whose `ComicInfo.xml` says
+`<Manga>YesAndRightToLeft</Manga>` opens as a manga by itself.
+
 ## Contents and bookmarks
 
 Press **T** to see the chapters and jump to one.
@@ -88,8 +98,9 @@ Without the plugin, selected text can only be copied.
 
 ## Appearance
 
-Press **A** to choose the theme, one or two pages and, for EPUB, the font,
-size, line height, letter spacing and alignment.
+Press **A** to choose the theme, one or two pages, for a comic or a PDF
+the reading direction, and for EPUB the font, size, line height, letter
+spacing and alignment.
 
 ![The appearance panel](../images/book/display.png)
 

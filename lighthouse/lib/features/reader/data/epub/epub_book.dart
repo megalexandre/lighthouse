@@ -6,6 +6,8 @@ import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html;
 import 'package:xml/xml.dart';
 
+import '../book_format.dart';
+
 /// An EPUB's content, ready to lay out: its chapters in reading order, each
 /// a list of blocks, and the images they show. Plain data, so it can be
 /// built in another isolate and sent back.
@@ -119,7 +121,7 @@ class EpubBook {
             !drawableImage(typeOf[block.path], block.path)) {
           continue;
         }
-        images[block.path] = file.content;
+        images[block.path] = imageBytes(file);
         yield null;
       }
       // Images missing from the zip are left out; anchors move with the
@@ -163,7 +165,11 @@ class EpubBook {
     if (cover != null &&
         drawableImage(cover.type, cover.path) &&
         chapters.first.blocks.first is! ImageBlock) {
-      if (images[cover.path] ?? zip.findFile(cover.path)?.content
+      if (images[cover.path] ??
+              switch (zip.findFile(cover.path)) {
+                final file? => imageBytes(file),
+                null => null,
+              }
           case final Uint8List bytes) {
         images[cover.path] = bytes;
         chapters.insert(

@@ -252,6 +252,20 @@ bordas, teclado), progresso no servidor.
   a janela é mais larga que alta e cada página fica com pelo menos 420 px), **Uma página** ou **Duas páginas**.
   Chegar à última abertura marca o livro como lido. Cenários em `test/scenarios/reader/layout.feature`; os outros
   cenários do leitor e os de integração fixam uma página, porque as janelas de teste são largas.
+- **Sentido de leitura, mangá (feito):** nas opções de exibição de um livro de páginas (quadrinho, PDF), **Ocidental**
+  (esquerda → direita) ou **Mangá** (direita → esquerda). A escolha é **por livro**, não preferência geral: uma
+  biblioteca mistura mangás e quadrinhos ocidentais (`application/reading_direction.dart`, um mapa id → sentido numa
+  só entrada do `readerStore`; fica neste aparelho, não vai ao servidor). Sem escolha, vale o que o livro diz: um CBZ
+  com `<Manga>YesAndRightToLeft</Manga>` no `ComicInfo.xml` abre como mangá (`Yes` sozinho não diz a ordem das
+  páginas). O EPUB não tem a opção: o texto é diagramado da esquerda para a direita. Implementação: o
+  `PageCurlView` inteiro num espelho (`Transform.flip`, que espelha também os toques: arrastar da borda esquerda
+  levanta a folha), cada página viva e cada imagem da curva espelhada de volta; com isso a capa fica sozinha à
+  esquerda e a primeira página de cada abertura à direita sem mexer em `Spreads` nem no shader. Seleção, links e
+  marcações acham a página pelo `RenderBox` dela e seguem o espelho sozinhos. Fora da folha: ← e → vão para onde
+  apontam (Page Down e espaço sempre para a próxima), os toques nas bordas idem, o swipe lateral do touchpad também;
+  a régua começa na direita e o botão da esquerda é o de próxima página; a fita do marcador fica no canto de fora.
+  Vale igual em todas as plataformas (teclado, toque, controle remoto, que usa as mesmas setas). Cenários em
+  `test/scenarios/reader/direction.feature`; golden `view_manga_lift`.
 - **L3 (feita):** sumário, links internos, fonte, temas e marcadores.
   - Sumário: no EPUB vem do nav (EPUB 3) ou do NCX (EPUB 2); sem nenhum dos dois, são os capítulos que começam
     com título. No PDF vem do outline do PDFium; quadrinhos não têm. Os itens e os marcadores são frações do livro

@@ -159,6 +159,10 @@ abstract interface class BookDocument {
   /// changes. A PDF or a comic has its pages ([FixedPages]).
   bool get reflowable;
 
+  /// Whether the book itself says it is read from right to left (a
+  /// manga's ComicInfo.xml): how it opens until the user picks otherwise.
+  bool get rightToLeft;
+
   /// Cuts the book into pages of [size] (logical pixels), its type set as
   /// [typography] says and out of the border [keepClear]. True when the
   /// pages changed.
@@ -213,6 +217,9 @@ abstract interface class BookDocument {
 mixin FixedPages implements BookDocument {
   @override
   bool get reflowable => false;
+
+  @override
+  bool get rightToLeft => false;
 
   @override
   bool layout(
@@ -310,7 +317,10 @@ Future<BookDocument> openBook(BookSource source) async {
           kIsWeb ? readZipBookGradually(bytes) : compute(readZipBook, bytes),
       };
       return switch (zip.format) {
-        BookFormat.comic => ComicBookDocument(zip.pages),
+        BookFormat.comic => ComicBookDocument(
+          zip.pages,
+          rightToLeft: zip.rightToLeft,
+        ),
         BookFormat.epub => switch (zip.epub) {
           final EpubBook book => EpubBookDocument(book),
           null => throw const NotReadable('this EPUB file'),
@@ -334,9 +344,12 @@ Future<Uint8List> _readHead(File file) async {
 /// A comic: each page is an image in the zip.
 class ComicBookDocument with FixedPages implements BookDocument {
   /// The page images, encoded (PNG, JPEG...), in reading order.
-  ComicBookDocument(this._pages);
+  ComicBookDocument(this._pages, {this.rightToLeft = false});
 
   final List<Uint8List> _pages;
+
+  @override
+  final bool rightToLeft;
 
   @override
   int get pageCount => _pages.length;

@@ -826,6 +826,21 @@ class AppLocalizationsPt extends AppLocalizations {
   String get layoutDouble => 'Duas páginas';
 
   @override
+  String get readingDirection => 'Sentido de leitura';
+
+  @override
+  String get directionWestern => 'Ocidental';
+
+  @override
+  String get directionManga => 'Mangá';
+
+  @override
+  String get directionLeftToRight => 'Da esquerda para a direita';
+
+  @override
+  String get directionRightToLeft => 'Da direita para a esquerda';
+
+  @override
   String get readerLight => 'Claro';
 
   @override

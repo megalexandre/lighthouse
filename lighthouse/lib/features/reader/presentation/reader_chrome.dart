@@ -43,9 +43,14 @@ class ReaderChrome extends StatelessWidget {
     this.thumbnail,
     this.onBusy,
     this.rulerFocus,
+    this.rightToLeft = false,
   });
 
   final ReaderSession session;
+
+  /// The book is read from right to left (a manga): the ruler starts on the
+  /// right, and the button on the left goes to the next page.
+  final bool rightToLeft;
 
   /// The book cut at its contents' top level (see [chaptersOf]).
   final List<Chapter> chapters;
@@ -176,6 +181,7 @@ class ReaderChrome extends StatelessWidget {
                         onBusy: onBusy,
                         hints: hints,
                         focusNode: rulerFocus,
+                        rightToLeft: rightToLeft,
                       ),
                     ),
                   ),
@@ -500,12 +506,14 @@ class _RulerIsland extends StatelessWidget {
     required this.onBusy,
     required this.hints,
     this.focusNode,
+    this.rightToLeft = false,
   });
 
   final ReaderSession session;
   final List<Chapter> chapters;
   final int current;
   final (int, int)? shown;
+  final bool rightToLeft;
   final double read;
   final ValueChanged<int> onSeek;
   final VoidCallback onPrevious;
@@ -549,26 +557,31 @@ class _RulerIsland extends StatelessWidget {
     // A remote turns pages on the page itself, and the ruler takes its
     // arrows: these are a mouse's and a finger's.
     final pageButtons = inputKind(context) != InputKind.remote;
+    // Each points the way it goes: in a book read from right to left, the
+    // one on the left goes to the next page.
+    Widget pageButton({required bool next, required bool onLeft}) => _Hinted(
+      shown: hints,
+      above: true,
+      keys: onLeft ? '←' : '→',
+      child: ExcludeFocus(
+        excluding: !pageButtons,
+        child: IconButton(
+          key: next ? ReaderScreen.nextButton : ReaderScreen.previousButton,
+          color: tokens.osdInk,
+          tooltip: next ? l10n.nextPage : l10n.previousPage,
+          icon: Icon(onLeft ? Icons.chevron_left : Icons.chevron_right),
+          onPressed: next
+              ? (session.page < count - 1 ? onNext : null)
+              : (session.page > 0 ? onPrevious : null),
+        ),
+      ),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           children: [
-            _Hinted(
-              shown: hints,
-              above: true,
-              keys: '←',
-              child: ExcludeFocus(
-                excluding: !pageButtons,
-                child: IconButton(
-                  key: ReaderScreen.previousButton,
-                  color: tokens.osdInk,
-                  tooltip: l10n.previousPage,
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: session.page > 0 ? onPrevious : null,
-                ),
-              ),
-            ),
+            pageButton(next: rightToLeft, onLeft: true),
             Expanded(
               child: count > 1
                   ? _Hinted(
@@ -585,25 +598,12 @@ class _RulerIsland extends StatelessWidget {
                         thumbnail: thumbnail,
                         onBusy: onBusy,
                         focusNode: focusNode,
+                        rightToLeft: rightToLeft,
                       ),
                     )
                   : const SizedBox.shrink(),
             ),
-            _Hinted(
-              shown: hints,
-              above: true,
-              keys: '→',
-              child: ExcludeFocus(
-                excluding: !pageButtons,
-                child: IconButton(
-                  key: ReaderScreen.nextButton,
-                  color: tokens.osdInk,
-                  tooltip: l10n.nextPage,
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: session.page < count - 1 ? onNext : null,
-                ),
-              ),
-            ),
+            pageButton(next: !rightToLeft, onLeft: false),
           ],
         ),
         Padding(
@@ -662,9 +662,13 @@ class _Ruler extends StatefulWidget {
     required this.thumbnail,
     required this.onBusy,
     this.focusNode,
+    this.rightToLeft = false,
   });
 
   final FocusNode? focusNode;
+
+  /// The book starts at the ruler's right end.
+  final bool rightToLeft;
 
   final ReaderSession session;
   final List<Chapter> chapters;
@@ -738,9 +742,15 @@ class _RulerState extends State<_Ruler> {
     return Size(_thumbWidth, _thumbWidth / aspect);
   }
 
+  /// How far into the book [dx] (from the ruler's left end) is, 0 to 1.
+  double _along(double dx, double width) {
+    final x = (dx / width).clamp(0.0, 1.0);
+    return widget.rightToLeft ? 1 - x : x;
+  }
+
   void _point(double dx, double width) {
     if (width <= 0) return;
-    final at = (dx / width).clamp(0.0, 1.0);
+    final at = _along(dx, width);
     setState(() => _at = at);
     final page = _pageAt(at);
     final thumbnail = widget.thumbnail;
@@ -789,9 +799,11 @@ class _RulerState extends State<_Ruler> {
 
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
     if (event is KeyUpEvent || _count <= 1) return KeyEventResult.ignored;
+    // The way the arrow points along the ruler.
+    final forward = widget.rightToLeft ? -1 : 1;
     final by = switch (event.logicalKey) {
-      LogicalKeyboardKey.arrowLeft => -1,
-      LogicalKeyboardKey.arrowRight => 1,
+      LogicalKeyboardKey.arrowLeft => -forward,
+      LogicalKeyboardKey.arrowRight => forward,
       _ => null,
     };
     if (by == null) return KeyEventResult.ignored;
@@ -828,7 +840,8 @@ class _RulerState extends State<_Ruler> {
           child: GestureDetector(
             key: ReaderScreen.slider,
             behavior: HitTestBehavior.opaque,
-            onTapUp: (d) => widget.onSeek(_pageAt(d.localPosition.dx / width)),
+            onTapUp: (d) =>
+                widget.onSeek(_pageAt(_along(d.localPosition.dx, width))),
             onHorizontalDragStart: (d) {
               _dragging = true;
               widget.onBusy?.call(true);
@@ -864,16 +877,20 @@ class _RulerState extends State<_Ruler> {
                           fill: tokens.osdAccent,
                           ink: tokens.osdInk,
                           mark: tokens.accent2,
+                          rightToLeft: widget.rightToLeft,
                         ),
                       ),
                     ),
                     if (at != null && page != null)
                       Positioned(
                         bottom: _height + 12,
-                        left: (at * width - _previewWidth / 2).clamp(
-                          -40.0,
-                          math.max(-40.0, width - _previewWidth + 40),
-                        ),
+                        left:
+                            ((widget.rightToLeft ? 1 - at : at) * width -
+                                    _previewWidth / 2)
+                                .clamp(
+                                  -40.0,
+                                  math.max(-40.0, width - _previewWidth + 40),
+                                ),
                         width: _previewWidth,
                         child: IgnorePointer(
                           child: _Preview(
@@ -980,8 +997,10 @@ class _RulerPainter extends CustomPainter {
     required this.fill,
     required this.ink,
     required this.mark,
+    this.rightToLeft = false,
   });
 
+  final bool rightToLeft;
   final List<Chapter> chapters;
   final int current;
   final double read;
@@ -998,6 +1017,13 @@ class _RulerPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Drawn from the start of the book; in a mirror when it starts on the
+    // right.
+    if (rightToLeft) {
+      canvas
+        ..translate(size.width, 0)
+        ..scale(-1, 1);
+    }
     final middle = size.height / 2;
     final paint = Paint();
     for (var i = 0; i < chapters.length; i++) {
@@ -1045,6 +1071,7 @@ class _RulerPainter extends CustomPainter {
   @override
   bool shouldRepaint(_RulerPainter old) =>
       old.read != read ||
+      old.rightToLeft != rightToLeft ||
       old.at != at ||
       old.current != current ||
       old.chapters != chapters ||

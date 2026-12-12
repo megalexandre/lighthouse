@@ -97,7 +97,11 @@ pages, not the controls whose keys they show.
 - The sheets are drawn by `PageCurlView`: a page curls under the finger or
   the mouse, with the shader in `shaders/page_curl.frag`.
 - With two pages, the cover sits alone on the right (`spreads.dart`), as
-  in a printed book. An EPUB's cover is its first page: the image its
+  in a printed book. A manga (right to left, chosen per book in
+  `reading_direction.dart`, or by its `ComicInfo.xml`) is the same view in
+  a mirror (`PageCurlView.rightToLeft`), each page and picture mirrored
+  back: its cover is alone on the left. Overlays placed through the pages'
+  `RenderBox`es (`globalToLocal`) follow the mirror without knowing it. An EPUB's cover is its first page: the image its
   manifest names (`properties="cover-image"`, or EPUB 2's
   `<meta name="cover">`) when the book does not open on it already. The
   cover page is often an SVG wrapper

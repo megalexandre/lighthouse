@@ -26,13 +26,39 @@ void main() {
     );
   }
 
+  /// A sheet that shows which way it faces: a bar at its top left, short
+  /// lines from the left, [number] dots at its foot.
+  ui.Image marked(Size size, int number) {
+    final r = ui.PictureRecorder();
+    final canvas = Canvas(r)..drawColor(const Color(0xFFFFFFFF), BlendMode.src);
+    final ink = Paint()..color = const Color(0xFF333333);
+    canvas.drawRect(
+      Rect.fromLTWH(24, 28, size.width * 0.5, 16),
+      Paint()..color = const Color(0xFFAA5CC3),
+    );
+    for (var i = 0; i < 20; i++) {
+      final width = size.width * (i % 3 == 2 ? 0.4 : 0.8);
+      canvas.drawRect(Rect.fromLTWH(24, 70 + i * 22.0, width, 6), ink);
+    }
+    for (var i = 0; i <= number; i++) {
+      canvas.drawCircle(Offset(30.0 + i * 12, size.height - 30), 4, ink);
+    }
+    return r.endRecording().toImageSync(
+      size.width.round(),
+      size.height.round(),
+    );
+  }
+
   /// The view, 400 × 600; with [twoPages] a spread twice as wide, each
-  /// spread but the first (the cover) with a left page.
+  /// spread but the first (the cover) with a left page. [pictures]: sheet
+  /// images that show which way they face, else blank.
   Future<void> pump(
     WidgetTester tester, {
     int page = 1,
     bool reduceMotion = false,
     bool twoPages = false,
+    bool rightToLeft = false,
+    bool pictures = false,
   }) async {
     turned = [];
     key = GlobalKey();
@@ -65,7 +91,9 @@ void main() {
                       color: const Color(0xFFFFFFFF),
                       child: Center(child: Text('Sheet $i')),
                     ),
-                    sheetImage: (i, size, ratio) async => blank(size),
+                    rightToLeft: rightToLeft,
+                    sheetImage: (i, size, ratio) async =>
+                        pictures ? marked(size, i) : blank(size),
                     leftBuilder: !twoPages
                         ? null
                         : (i) => i == 0
@@ -345,6 +373,77 @@ void main() {
       expect(p.back, isNotNull);
       await tester.pumpAndSettle();
       expect(turned, [1]);
+    });
+  });
+
+  group('right to left (a manga)', () {
+    /// Whether [finder]'s text is drawn the right way round on screen.
+    bool readable(WidgetTester tester, Finder finder) =>
+        tester.renderObject(finder).getTransformTo(null).entry(0, 0) > 0;
+
+    testWidgets('a drag from the left edge to the right turns to the next', (
+      tester,
+    ) async {
+      await pump(tester, rightToLeft: true);
+      await tester.timedDragFrom(
+        const Offset(20, 300),
+        const Offset(300, 0),
+        const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+      expect(turned, [2]);
+      expect(readable(tester, find.text('Sheet 2')), isTrue);
+    });
+
+    testWidgets('from the right half: the previous page comes back', (
+      tester,
+    ) async {
+      await pump(tester, rightToLeft: true);
+      await tester.timedDragFrom(
+        const Offset(360, 300),
+        const Offset(-300, 0),
+        const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+      expect(turned, [0]);
+    });
+
+    testWidgets('two pages: the first on the right, both the right way round', (
+      tester,
+    ) async {
+      await pump(tester, twoPages: true, rightToLeft: true);
+      expect(
+        tester.getCenter(find.text('Left 1')).dx,
+        greaterThan(tester.getCenter(find.text('Sheet 1')).dx),
+      );
+      expect(readable(tester, find.text('Left 1')), isTrue);
+      expect(readable(tester, find.text('Sheet 1')), isTrue);
+      await tester.timedDragFrom(
+        const Offset(20, 300),
+        const Offset(500, 0),
+        const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+      expect(turned, [2]);
+    });
+
+    // The picture lifted from the left edge, its bar and lines still
+    // starting on its left: mirrored back inside the mirrored view.
+    testWidgets('the page lifts from its left edge, the right way round', (
+      tester,
+    ) async {
+      await pump(tester, rightToLeft: true, pictures: true);
+      final gesture = await tester.startGesture(const Offset(20, 300));
+      await gesture.moveBy(const Offset(40, 0));
+      await gesture.moveBy(const Offset(140, 10));
+      await tester.pump();
+      expect(curlPainter(), findsOneWidget);
+      await expectLater(
+        find.byType(PageCurlView),
+        matchesGoldenFile('goldens/view_manga_lift.png'),
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
     });
   });
 }
