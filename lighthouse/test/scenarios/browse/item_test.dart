@@ -21,11 +21,11 @@ import './step/i_tap_retry.dart';
 import './step/i_open_the_details_of_episode.dart';
 import './step/i_open_the_series.dart';
 import './step/was_left_at_seconds.dart';
-import './step/the_episode_is_marked_as_next.dart';
 import './step/i_open.dart';
 import './step/is_playing_from_seconds.dart';
 import './step/has_a_second_season_with.dart';
 import './step/is_next_up.dart';
+import './step/the_episode_is_marked_as_next.dart';
 import './step/i_do_not_see.dart';
 import './step/i_pick_the_season.dart';
 import './step/was_watched.dart';
@@ -198,6 +198,70 @@ void main() {
       } finally {
         await afterEach(
           '''A season lists its episodes''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''A season counts its episodes, and its number is no episode's''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A season counts its episodes, and its number is no episode's''');
+        await bddSetUp(tester);
+        await iOpenThePageOf(tester, 'Season 1');
+        await iSee(tester, '3 episodes');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A season counts its episodes, and its number is no episode's''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A season plays its next episode, from where it was left''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A season plays its next episode, from where it was left''');
+        await bddSetUp(tester);
+        await wasLeftAtSeconds(tester, 'Episode 2', 30);
+        await iOpenThePageOf(tester, 'Season 1');
+        await iOpen(tester, 'Play S1:E2');
+        await isPlayingFromSeconds(tester, 'Episode 2', 30);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A season plays its next episode, from where it was left''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''A season plays its own episodes when the series goes on in another''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A season plays its own episodes when the series goes on in another''');
+        await bddSetUp(tester);
+        await hasASecondSeasonWith(tester, 'Test Show', 'Episode 4');
+        await isNextUp(tester, 'Episode 4');
+        await iOpenThePageOf(tester, 'Season 1');
+        await iOpen(tester, 'Play S1:E1');
+        await isPlayingFromSeconds(tester, 'Episode 1', 0);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A season plays its own episodes when the series goes on in another''',
           success,
         );
       }

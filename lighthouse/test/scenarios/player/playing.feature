@@ -101,3 +101,26 @@ Feature: Playing
     Given {'episode-1'} has been watched
     When I open the page of {'series-1'}
     Then there is no {'play'} button
+
+  Scenario: A season not started plays its first episode
+    When I open the page of {'season-1'}
+    And I tap the {'play'} button
+    Then {'episode-1'} is playing
+
+  Scenario: A season plays on from its first episode not watched
+    Given {'episode-1'} has been watched
+    When I open the page of {'season-1'}
+    And I tap the {'play'} button
+    Then {'episode-2'} is playing
+
+  Scenario: A season watched to the end has no Play button
+    Given {'episode-1'} has been watched
+    And {'episode-2'} has been watched
+    And {'episode-3'} has been watched
+    When I open the page of {'season-1'}
+    Then there is no {'play'} button
+
+  Scenario: Marking a season as watched tells the server
+    When I open the page of {'season-1'}
+    And I tap the {'watched'} button
+    Then the server is told {'season-1'} was watched

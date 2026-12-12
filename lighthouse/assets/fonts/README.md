@@ -18,7 +18,9 @@ Source: https://github.com/rsms/inter, release v4.1, Inter-4.1.zip
 `extras/ttf/`. License: SIL Open Font License 1.1 (Inter-OFL.txt).
 
 The book reader's other faces (reader Display options), each Regular, Italic,
-Bold and Bold Italic:
+Bold and Bold Italic. Plain assets, not in pubspec.yaml's `fonts:`: the web
+downloads every face there before the app starts, so the reader loads these
+when an EPUB first asks (lib/features/reader/data/reader_fonts.dart):
 
 - Literata, a serif made for reading on screens. Source:
   https://github.com/googlefonts/literata, release 3.103, 3.103.zip

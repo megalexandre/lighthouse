@@ -592,14 +592,20 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     if (_menu != null && _arrows.contains(event.logicalKey)) {
       return KeyEventResult.ignored;
     }
-    if (inputKind(context) == InputKind.remote) {
+    final remote = inputKind(context) == InputKind.remote;
+    if (remote) {
       if (_onRemote(event) case final result?) return result;
     }
-    final action = playerActionFor(event, HardwareKeyboard.instance);
+    final action = playerActionFor(
+      event,
+      HardwareKeyboard.instance,
+      remote: remote,
+    );
     if (action == null) return KeyEventResult.ignored;
     final c = widget.controller;
     final done = switch (action) {
       PlayerAction.playPause => engine.playOrPause(),
+      PlayerAction.play => engine.play(),
       PlayerAction.pause => engine.pause(),
       PlayerAction.stop => Future.sync(widget.onBack),
       PlayerAction.back => Future.sync(

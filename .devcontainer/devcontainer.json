@@ -58,27 +58,18 @@
         // Test coverage line by line in the editor, from the lcov.info that
         // `flutter test --coverage` writes (lighthouse/coverage/).
         "ryanluker.vscode-coverage-gutters",
-        
+
+        // The GitHub Actions runs (status, logs, re-run, starting a
+        // release with workflow_dispatch) and checking the workflow files.
+        "github.vscode-github-actions",
+
         // Claude Code. Its login and sessions live in the claude-config
         // volume (see docker-compose.yml), so they survive rebuilds.
         "anthropic.claude-code"
       ],
       "settings": {
         "dart.flutterSdkPath": "/opt/flutter",
-        // Same theme as the host, tinted Jellyfin purple, so you can
-        // tell at a glance that this window is inside the container.
-        "workbench.colorCustomizations": {
-          "titleBar.activeBackground": "#3b2347",
-          "titleBar.activeForeground": "#e8dcef",
-          "titleBar.inactiveBackground": "#2a1a33",
-          "titleBar.inactiveForeground": "#a898b0",
-          "activityBar.background": "#2a1a33",
-          "activityBar.activeBorder": "#aa5cc3",
-          "statusBar.background": "#5e3370",
-          "statusBar.foreground": "#ffffff",
-          "statusBarItem.remoteBackground": "#aa5cc3",
-          "statusBarItem.remoteForeground": "#ffffff"
-        }
+        "workbench.colorTheme": "Monokai"
       }
     }
   }

@@ -26,8 +26,9 @@ class EpubTypography {
   /// Line height, as a multiple of [fontSize].
   final double lineHeight;
 
-  /// A bundled family (pubspec.yaml), or a generic one ("serif") that the
-  /// system (fontconfig) resolves.
+  /// A bundled family (pubspec.yaml; ReaderFonts loads the reader's own
+  /// before a layout), or a generic one ("serif") that the system
+  /// (fontconfig) resolves.
   final String fontFamily;
 
   /// Extra space between letters, in logical pixels.

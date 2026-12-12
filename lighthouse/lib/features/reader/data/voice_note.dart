@@ -13,6 +13,7 @@ import '../../../core/browser.dart';
 import '../../../core/log.dart';
 import '../../../core/platform.dart';
 import '../../../core/storage.dart';
+import '../../../core/tizen.dart';
 
 /// The microphone could not record: no permission, or nothing to record
 /// with (on Linux, no `parecord`: PulseAudio or PipeWire's pulse layer).
@@ -98,8 +99,10 @@ final voiceNoteRemoverProvider = Provider<Future<void> Function(String name)>(
 final microphoneProvider = Provider<bool>((_) => true);
 
 /// Asks Android whether the device has a microphone (most TVs have none).
+/// A Samsung TV gives its apps none (its remote's voice is the TV's own).
 /// Elsewhere there is taken to be one: the recorder says when it cannot.
 Future<bool> hasMicrophone() async {
+  if (onTizen) return false;
   if (!onAndroid) return true;
   try {
     return await const MethodChannel('lighthouse/device')

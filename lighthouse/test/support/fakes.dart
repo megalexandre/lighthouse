@@ -32,6 +32,7 @@ import 'package:lighthouse/core/storage.dart';
 import 'package:lighthouse/core/theme/appearance.dart';
 import 'package:lighthouse/core/theme/theme_catalog.dart';
 import 'package:lighthouse/core/ticks.dart';
+import 'package:lighthouse/core/tizen.dart';
 import 'package:lighthouse/core/window.dart';
 import 'package:lighthouse/features/auth/data/auth_repository.dart';
 import 'package:lighthouse/features/auth/data/session.dart';
@@ -51,6 +52,7 @@ import 'package:lighthouse/features/reader/data/bookmark.dart';
 import 'package:lighthouse/features/reader/data/epub/epub_document.dart';
 import 'package:lighthouse/features/reader/data/highlight.dart';
 import 'package:lighthouse/features/reader/data/page_sounds.dart';
+import 'package:lighthouse/features/reader/data/reader_fonts.dart';
 import 'package:lighthouse/features/reader/data/voice_note.dart';
 import 'package:lighthouse/features/server/application/connection_controller.dart';
 import 'package:lighthouse/features/server/data/page_server.dart';
@@ -186,6 +188,7 @@ abstract final class TestItems {
     name: 'Season 1',
     type: BaseItemKind.season,
     indexNumber: 1,
+    childCount: 3,
     seriesId: 'series-1',
     seriesName: 'Test Show',
   );
@@ -1143,6 +1146,18 @@ class FakeNotePlayer implements NotePlayer {
   void finish() => _playing.value = null;
 }
 
+/// Every reader face ready at once, without reading the assets: widget
+/// tests draw every family in the test font anyway.
+class LoadedReaderFonts extends ReaderFonts {
+  final asked = <String>[];
+
+  @override
+  Future<void> load(String family) {
+    asked.add(family);
+    return Future.value();
+  }
+}
+
 /// Page sounds that play nothing and remember what was asked.
 class FakePageSounds implements PageSounds {
   bool warm = false;
@@ -1467,6 +1482,7 @@ class TestApp {
     settingsRepositoryProvider.overrideWithValue(settings),
     bookRepositoryProvider.overrideWithValue(books),
     bookOpenerProvider.overrideWithValue(openBookForTests),
+    readerFontsProvider.overrideWithValue(LoadedReaderFonts()),
     noteRecorderProvider.overrideWithValue(noteRecorder),
     notePlayerProvider.overrideWithValue(notePlayer),
     pageSoundsProvider.overrideWithValue(pageSounds),
@@ -1485,6 +1501,7 @@ class TestApp {
     pageServerProvider.overrideWithValue(pageServer),
     televisionProvider.overrideWithValue(television),
     microphoneProvider.overrideWithValue(microphone),
+    tizenTvProvider.overrideWithValue(tizen),
   ];
 
   ProviderContainer container() =>
@@ -1496,6 +1513,9 @@ class TestApp {
   /// Whether the device has a microphone (a TV, as most, has none).
   bool microphone = true;
 
+  /// The Samsung TV the app runs on ([TestDevice.samsungTv]), or null.
+  FakeTizenTv? tizen;
+
   /// The device [open] opens on, once a scenario's `the app runs on a
   /// {'phone'}` has set one ([runOn]); null, the desktop.
   TestDevice? device;
@@ -1506,6 +1526,7 @@ class TestApp {
     this.device = device;
     television = device.input == InputKind.remote;
     microphone = !television;
+    tizen = device.samsung ? FakeTizenTv() : null;
     floating.android = true;
     appFiles.values['appearance'] = '{"chosenTheme":"$prime"}';
   }
@@ -1519,7 +1540,7 @@ class TestApp {
   }) async {
     if (device case final device?) {
       if (device.input == InputKind.remote) {
-        useTv(tester);
+        useTv(tester, samsung: device.samsung);
       } else {
         usePhone(tester, sideways: device.sideways);
       }
@@ -1616,13 +1637,23 @@ enum TestDevice {
   tabletSideways('tablet on its side', Size(1280, 800)),
 
   /// Driven by its remote ([useTv]).
-  tv('TV', TestWindows.tv, input: InputKind.remote);
+  tv('TV', TestWindows.tv, input: InputKind.remote),
+
+  /// The web app in a Tizen app ([TestApp.tizen]), driven by its remote:
+  /// its Back is a key, not Android's route pop (`pressOnTheRemote`).
+  samsungTv(
+    'Samsung TV',
+    TestWindows.tv,
+    input: InputKind.remote,
+    samsung: true,
+  );
 
   const TestDevice(
     this.called,
     this.window, {
     this.sideways = false,
     this.input = InputKind.touch,
+    this.samsung = false,
   });
 
   /// The device a step names: 'phone', 'phone on its side'...
@@ -1637,6 +1668,18 @@ enum TestDevice {
 
   /// Held sideways: the camera's notch is on the left ([PhoneInsets]).
   final bool sideways;
+
+  /// A Samsung TV (Tizen) rather than an Android one.
+  final bool samsung;
+}
+
+/// A Samsung TV ([TestDevice.samsungTv]) that counts how often the app
+/// closed itself.
+class FakeTizenTv implements TizenTv {
+  int exits = 0;
+
+  @override
+  void exit() => exits++;
 }
 
 /// What a phone's system takes from the window, in [TestPhone]: the
@@ -1671,9 +1714,13 @@ void usePhone(
 /// [TestWindows.tv], with nothing of it taken by the system (the app keeps
 /// its own overscan margin, [tvOverscan]), and Android. The remote comes
 /// from [TestApp.television] ([TestApp.openOnTv], [TestApp.runOn]).
-void useTv(WidgetTester tester) {
+/// On a Samsung TV ([samsung]) Flutter's web engine finds Linux in the TV's
+/// browser.
+void useTv(WidgetTester tester, {bool samsung = false}) {
   useWindow(tester, TestWindows.tv);
-  debugDefaultTargetPlatformOverride = TargetPlatform.android;
+  debugDefaultTargetPlatformOverride = samsung
+      ? TargetPlatform.linux
+      : TargetPlatform.android;
   addTearDown(() => debugDefaultTargetPlatformOverride = null);
 }
 

@@ -17,8 +17,9 @@ import '../../reader/data/book_repository.dart';
 import 'item_screen.dart';
 
 /// Play (or Resume + Start over when partly watched), and watched / not.
-/// A series plays its next episode (Play S1:E2, from where it was left);
-/// watched to the end, it has only the watched button.
+/// A series or a season plays its next episode (Play S1:E2, from where it
+/// was left); watched to the end, it has only the watched button, which
+/// marks (or unmarks) each of its episodes.
 class PlayButtons extends ConsumerStatefulWidget {
   const PlayButtons({super.key, required this.item});
 
@@ -60,13 +61,16 @@ class _PlayButtonsState extends ConsumerState<PlayButtons> {
     final played = data?.played ?? false;
     final position = ticksToDuration(data?.playbackPositionTicks ?? 0);
     final resumable = !played && position > Duration.zero;
-    final series = item.type == BaseItemKind.series;
-    final continued = series
-        ? ref.watch(continueSeriesProvider(item.id))
-        : null;
+    final continued = switch ((item.type, item.seriesId)) {
+      (BaseItemKind.series, _) => ref.watch(continueSeriesProvider(item.id)),
+      (BaseItemKind.season, final String seriesId) => ref.watch(
+        continueSeasonProvider((seriesId: seriesId, seasonId: item.id)),
+      ),
+      _ => null,
+    };
     final next = continued?.value;
     // On a TV the page opens with the focus on the main button; a series
-    // watched to the end has none, and "watched" takes it.
+    // or a season watched to the end has none, and "watched" takes it.
     final focus = focusOnOpen(context);
     final noMain = continued != null && continued.hasValue && next == null;
 
@@ -78,7 +82,7 @@ class _PlayButtonsState extends ConsumerState<PlayButtons> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           // One primary button: Resume when there is a place, else Play.
-          if (series) ...[
+          if (continued != null) ...[
             if (next != null)
               AppButton(
                 key: ItemScreen.playButton,

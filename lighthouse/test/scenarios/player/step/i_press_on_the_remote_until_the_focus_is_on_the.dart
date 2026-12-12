@@ -13,7 +13,7 @@ Future<void> iPressOnTheRemoteUntilTheFocusIsOnThe(
   String name,
 ) async {
   for (var i = 0; i < 10 && !focusIsOn(name); i++) {
-    await pressOnTheRemote(tester, key);
+    await pressOnTheRemote(tester, key, samsung: app.device?.samsung ?? false);
   }
   expect(focusIsOn(name), isTrue, reason: 'focused: ${focusedLabels()}');
 }

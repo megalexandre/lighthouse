@@ -119,6 +119,19 @@ installed by `.devcontainer/Dockerfile`:
   `targetSdk` (36) and `minSdk` (`android/app/build.gradle.kts`);
 - **Java** 17, which Gradle runs on.
 
+## Samsung TV builds
+
+The Samsung TV app is the web build in a Tizen package (`.wgt`), not
+Flutter's own Tizen port. The Tizen tools are only for building, signing
+and the emulator; none of it goes into the app:
+
+- **Tizen Studio** 6.1 (its command line: `tizen`, `sdb`), pinned in
+  `.devcontainer/tizen_studio.sh` (`TIZEN_STUDIO_VERSION`);
+- the **TV emulator**, Samsung's TV extension 7.0.1 (Tizen 7.0, Chromium
+  94), pinned in the same script (`TV_SNAPSHOT`);
+- the oldest Tizen the app is for, **6.5** (TVs from 2022), in
+  `tizen/config.xml` (`required_version`).
+
 ## Testing
 
 - **Jellyfin** 12.4 runs twice next to the app, in

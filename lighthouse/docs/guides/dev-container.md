@@ -87,7 +87,9 @@ flutter run -d linux --dart-define=JELLYFIN_SERVER=$JELLYFIN_URL
 
 Run them with **Tasks: Run Task** from the command palette. They are defined
 in [.vscode/tasks.json](../../../.vscode/tasks.json) and run in
-`lighthouse/`.
+`lighthouse/`, each in a terminal of its own. The picker sorts them by name,
+so the prefix groups them: Build, Test, Dev server, Android, Samsung TV, Docs
+site.
 
 ### Build
 
@@ -100,6 +102,7 @@ in [.vscode/tasks.json](../../../.vscode/tasks.json) and run in
 | Build: APK release | The Android app (arm64), in `build/app/outputs/flutter-apk/`. |
 | Build: web zip | `build/Lighthouse-<version>-web.zip`. |
 | Build: Jellyfin plugin zip | The server plugin that serves the web app: `build/Lighthouse-<version>-jellyfin-plugin.zip`. |
+| Build: Samsung TV (.wgt) | The Samsung TV app, signed with your Samsung certificate: `build/Lighthouse-<version>.wgt`. |
 | Build: generate code | Regenerates the model files and the tests made from `.feature` files. |
 
 ### Test
@@ -110,8 +113,13 @@ in [.vscode/tasks.json](../../../.vscode/tasks.json) and run in
 | --- | --- | --- |
 | Test: check (all) | Everything a change must pass, the same as CI. | `tool/check.sh` |
 | Test: check (fast) | Format, analysis and the tests that need no server. | `tool/check.sh --fast` |
+| Test: check (some groups) | Some of the check's groups, as CI's parallel jobs; asks which (`static`, `server`, `linux`, `web`, `plugin`, `docs`). | `tool/check.sh --only <groups>` |
 | Test: unit and widget | Unit and widget tests only. | `flutter test --exclude-tags server` |
+| Test: server (API client) | The API client against the test server. | `flutter test --tags server test/server` |
 | Test: integration (profile) | Integration tests on a profile (AOT) build, without a window. | `tool/profile_test.sh` |
+| Test: integration (web) | The web integration tests, in Chrome. | `tool/web_test.sh` |
+| Test: Jellyfin plugin (end to end) | Installs the plugin on the test server and restarts it. | `tool/plugin_test.sh` |
+| Test: web load time | How long the web app takes to load with the cache off. | `tool/web_load_time.sh` |
 | Test: scenarios (all) | Every behaviour scenario (`.feature`). | `tool/scenarios.sh` |
 | Test: scenarios (this feature) | The feature open in the editor; asks for part of a scenario's name. | `tool/scenarios.sh <file> [name]` |
 | Test: scenarios (regenerate on save) | Regenerates the tests while you write `.feature` files. Stays running. | `dart run build_runner watch` |
@@ -127,6 +135,18 @@ in [.vscode/tasks.json](../../../.vscode/tasks.json) and run in
 | Android: start TV emulator and dev server | TV emulator and server preparation together. |
 | Android: stop emulator | Turns the phone emulator off. |
 | Android: stop TV emulator | Turns the TV emulator off. |
+
+### Samsung TV and the docs site
+
+| Task | What it does |
+| --- | --- |
+| Samsung TV: start emulator | Starts the Tizen 7.0 emulator and waits until it is up. |
+| Samsung TV: build, install and open | Builds the `.wgt`, starts the emulator if needed, installs the app and opens it. |
+| Samsung TV: install and open | Installs the `.wgt` already built and opens it. |
+| Samsung TV: open with web inspector | Opens the app again with Chrome's inspector at `localhost:9222`. |
+| Samsung TV: certificate manager | Tizen Studio's Certificate Manager, to make the Samsung certificate (once, and for each new TV). |
+| Samsung TV: stop emulator | Turns the emulator off. |
+| Docs site: start | The documentation site at `http://localhost:3000`, with live reload. Stays running. |
 
 ## More
 

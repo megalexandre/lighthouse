@@ -9,6 +9,7 @@ import 'package:window_manager/window_manager.dart';
 import 'browser.dart';
 import 'log.dart';
 import 'platform.dart';
+import 'tizen.dart';
 
 /// The app's window, behind an interface so tests (and CI, which may have
 /// no window manager) can use a fake.
@@ -47,7 +48,9 @@ enum ScreenHold {
 
 final appWindowProvider = Provider<AppWindow>(
   // window_manager is FFI with no Android side.
-  (_) => onWeb
+  (_) => onTizen
+      ? TvAppWindow()
+      : onWeb
       ? browserWindow()
       : onAndroid
       ? ImmersiveAppWindow()
@@ -85,6 +88,23 @@ class NativeAppWindow implements AppWindow {
 
   @override
   Stream<bool> get fullScreenChanges => _changes.stream;
+
+  @override
+  ScreenHold hold = ScreenHold.free;
+
+  @override
+  bool staysOn = false;
+}
+
+/// A Samsung TV's screen, which the app always fills: there is no full
+/// screen to go in or out of (the browser's Fullscreen API is no TV's), so
+/// it only keeps what the app asked. Nor does the screen turn.
+class TvAppWindow implements AppWindow {
+  @override
+  bool isFullScreen = false;
+
+  @override
+  Stream<bool> get fullScreenChanges => const Stream.empty();
 
   @override
   ScreenHold hold = ScreenHold.free;

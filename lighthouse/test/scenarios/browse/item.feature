@@ -3,7 +3,8 @@ Feature: Item page
   An item's page shows its title, facts and overview, its rating, genres,
   studio, director and cast, and more like it. A series plays its next
   episode and lists its episodes season by season, opening on the next
-  one's; a season lists its episodes, an album its tracks; an episode
+  one's; a season plays its next episode too, counts and lists its
+  episodes, and is marked watched as a whole; an album lists its tracks; an episode
   links back to its series. A tap on an episode plays it; its page is a
   button away. What fails to load can be tried again.
 
@@ -61,6 +62,24 @@ Feature: Item page
     Then I see {'Episodes'}
     And I see {'1. Episode 1'}
     And I see {'3. Episode 3'}
+
+  Scenario: A season counts its episodes, and its number is no episode's
+    When I open the page of {'Season 1'}
+    # Its facts are this line alone: no "E1" before it.
+    Then I see {'3 episodes'}
+
+  Scenario: A season plays its next episode, from where it was left
+    Given {'Episode 2'} was left at {30} seconds
+    When I open the page of {'Season 1'}
+    And I open {'Play S1:E2'}
+    Then {'Episode 2'} is playing from {30} seconds
+
+  Scenario: A season plays its own episodes when the series goes on in another
+    Given {'Test Show'} has a second season with {'Episode 4'}
+    And {'Episode 4'} is next up
+    When I open the page of {'Season 1'}
+    And I open {'Play S1:E1'}
+    Then {'Episode 1'} is playing from {0} seconds
 
   Scenario: A series plays its next episode, from where it was left
     Given {'Episode 2'} was left at {30} seconds

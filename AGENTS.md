@@ -42,6 +42,7 @@ integration_test/ the real app on Linux under Xvfb, against the test server;
                   features/ holds its .feature scenarios
 packages/jellyfin_test_server/   sets up the throwaway test server; used by tests only
 plugin/           the Jellyfin server plugin (C#, .NET 10) that serves the web app at <server>/Lighthouse/
+tizen/            config.xml of the Samsung TV app, the web app in a .wgt (tool/build_tizen.sh)
 website/          the documentation site (Docusaurus): README.md and docs/guides/, read in place
 fixtures/media/   generated test library (committed)
 third_party/      vendored, patched media_kit and media_kit_video (see its README); keep as upstream wrote it
@@ -81,6 +82,8 @@ Run commands from `lighthouse/`.
 | Web build / run (W1: see "W — Web" in `docs/PLAN.md`) | `flutter build web`, or `flutter run -d web-server --web-port 8090` |
 | Release AppImage | `tool/build_appimage.sh` |
 | Release web zip | `tool/build_web.sh [--base-href /path/]` |
+| Samsung TV app (`.wgt`, signed with your Samsung certificate) | `tool/build_tizen.sh [--no-build]` |
+| Samsung TV emulator (Tizen 7.0) | `tool/tizen_emulator.sh [--headless]`, then `tool/tizen_emulator.sh install` (`debug`: web inspector) |
 | Jellyfin plugin zip (serves the web app) | `tool/build_plugin.sh` |
 | The plugin end to end on the test server (installs, restarts it) | `tool/plugin_test.sh` |
 | Documentation site (Docusaurus; published to GitHub Pages by each release) | `cd website && npm install && npm start` |

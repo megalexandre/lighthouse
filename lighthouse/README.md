@@ -24,7 +24,6 @@ its community, that you should get to know and, if you can,
 
 <video src="/lighthouse/app/books-demo.mp4" controls muted loop width="100%"></video>
 
-
 ## Supported Platforms
 
 - Linux

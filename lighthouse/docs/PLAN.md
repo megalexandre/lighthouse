@@ -865,6 +865,17 @@ Achados no código, que no Android quebram sem erro visível:
   - Série: "Reproduzir T1:E2" (`continueSeriesProvider`) e marcar como vista. Os episódios ficam na própria página,
     com as temporadas em chips; abre na temporada do próximo episódio, que leva o selo "Próximo" na miniatura. A
     página da temporada continua existindo (busca, biblioteca).
+  - Temporada: as mesmas ações da série (`PlayButtons`). "Reproduzir T2:E4" toca o próximo episódio da série quando
+    ele é desta temporada, senão o primeiro episódio dela não visto até o fim (`continueSeasonProvider`); vista até
+    o fim, só o botão de assistida, que no 12.4 marca e desmarca cada episódio (`/UserPlayedItems/{temporada}`,
+    `test/server/playback_test.dart`). Na TV a página abre com o foco no Reproduzir, como a da série. Os fatos
+    contam os episódios ("23 episódios", `ChildCount`); o número da temporada não vira mais "E2"
+    (`episodeNumber` só numera episódios: faixas de música também ganhavam "E1").
+  - Lista de episódios (série e temporada): em duas colunas quando a lista tem 1200 px ou mais (`WindowSize.large`),
+    lendo de lado (1 2, depois 3 4), para a janela larga não ficar com a metade direita vazia; abaixo disso, uma
+    coluna de até 1152 px. As setas seguem a grade sem regra própria (↓ a de baixo, → o botão de informação, depois
+    o episódio ao lado). No celular a miniatura encolhe (144 px) com o nome ao lado e a sinopse embaixo
+    (`_EpisodeGrid`, `_EpisodeTile.compact`; `test/features/item/episode_layout_test.dart`).
   - Elenco (`People` do tipo Actor/GuestStar, foto redonda ou iniciais) e "Mais como este" (`/Items/{id}/Similar`,
     filmes e séries).
   - Cenários em `test/scenarios/browse/item.feature`.
@@ -1308,6 +1319,151 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     também, ligado ao JVM da máquina do build, e o linuxdeploy levava o `libjvm.so` junto. Só código Android
     abre essa biblioteca.
 - **Plataforma:** o que o web não faz, por limite real: janela flutuante, temas numa pasta, log em arquivo.
+
+**S — Samsung TV (Tizen) (S1 feita; S2 em andamento; S3 e S4 planejadas)**
+O app web (W) embarcado num app Tizen (`.wgt`), para as TVs Samsung. Não é o Flutter para Tizen (`flutter-tizen`,
+outro embedder e outra toolchain): é o mesmo build web, com o que a TV pede por cima, como a TV fez com o Android.
+
+Decisões:
+- **Embarcado, não hospedado.** O `.wgt` leva o build web inteiro (`index.html` aberto de
+  `file:///opt/usr/apps/<pacote>/res/wgt/`); o app abre sem servidor e escolhe o servidor na tela Conectar, como
+  no desktop. O plano B, se o build não abrir de `file://`, é um `.wgt` que só abre `<servidor>/Lighthouse/` (W5).
+- **TVs de 2022 em diante: Tizen 6.5+.** O app roda no motor web da TV, não num navegador que se atualiza: Tizen
+  6.5 tem Chromium 85, 7.0 o 94 (conferido: `Tizen 7.0 ... 94.0.4606.31`), 8.0 o 108. A Samsung não publica mais
+  emulador de TV do 6.5 (o mais antigo é o 7.0), então o 6.5 só se confere numa TV de 2022; se não der, o mínimo
+  sobe para o 7.0 e fica escrito aqui. `required_version` do `config.xml` segue o mínimo.
+- **Vídeo pelo `<video>` do motor web**, o caminho da W2 (media_kit web + hls.js), com um perfil de dispositivo
+  próprio do Tizen: o motor da Samsung decodifica mais do que um navegador de computador (HEVC, AC3/E-AC3, MKV e
+  TS, a conferir na TV). O AVPlay (o player nativo da Samsung: 4K/HDR, faixas de dentro do arquivo) fica para
+  depois, como um segundo engine atrás do `player_engine`.
+- **É uma TV:** `televisionProvider` verdadeiro no Tizen (`window.tizen`), então tudo da TV1 vale: `remote`,
+  margem de overscan, foco ao abrir, o player e o leitor no controle. O que muda é de onde vêm as teclas.
+- **Instalação em modo desenvolvedor.** `sdb` (Smart Development Bridge) e um certificado Samsung (autor +
+  distribuidor, ligado aos DUIDs dos aparelhos, feito no Certificate Manager do Tizen Studio com uma conta Samsung).
+  Vale também para o emulador: ele recusa um `.wgt` assinado com o certificado Tizen genérico ("Invalid
+  certificate chain"). A loja (Seller Office) fica fora desta fase.
+- **O certificado fica fora do git:** os `.p12` em `.devcontainer/tizen-certs/` (ignorada; é a pasta do projeto no
+  host, sobrevive à reconstrução do container) e as senhas no `.devcontainer/secrets.env`
+  (`TIZEN_AUTHOR_PASSWORD`, `TIZEN_DISTRIBUTOR_PASSWORD`). Com eles o `build_tizen.sh` refaz o perfil de assinatura
+  do Tizen Studio, que vive na home do container. O autor assina todas as versões: sem ele, uma TV não aceita a
+  atualização por cima (é desinstalar e instalar).
+- **Tizen Studio só como ferramenta** (CLI: `tizen`, `sdb`, emulador), no dev container com versão e SHA fixos,
+  como o SDK do Android. Não vai no app nem no repositório.
+
+Etapas (como na A e na TV, primeiro o maior risco):
+- **S1, o build web abre no emulador (feita; o Dockerfile falta conferir numa reconstrução):**
+  - Tizen Studio no dev container: estágio `tizen` do `Dockerfile`, que roda `.devcontainer/tizen_studio.sh` (o
+    instalador 6.1 e o snapshot da extensão de TV 7.0 fixos por SHA-256; o repositório principal e a extensão de
+    certificados, não). Instala em `~/tizen-studio`: o instalador só aceita pastas dentro da home (o `user.home`
+    do Java), então o estágio usa `/home/dev` como home. ~4,5 GB. O emulador usa o KVM, como o do Android.
+  - `tool/build_tizen.sh [--no-build]`: copia o `build/web` (base `/`) para `build/tizen/wgt`, troca a base por
+    `./` (o app abre de `file://`), liga o rasterizador multi-superfície, põe o `tizen/config.xml` (perfil
+    `tv-samsung`, privilégios `internet` e `tv.inputdevice`, `<access origin="*">`, pacote `Lighthouse`, a versão do
+    `pubspec.yaml`) e o ícone, e assina com o certificado Samsung em `build/Lighthouse-<versão>.wgt`. O perfil de
+    assinatura do Tizen é refeito a cada vez a partir de `.devcontainer/tizen-certs/` e das senhas (do ambiente ou
+    do `secrets.env`, que só entra no ambiente ao criar o container).
+  - `tool/tizen_emulator.sh [--headless]`, `install`, `debug` (o inspetor web em `localhost:9222`) e `stop`;
+    `tool/tizen_certificate.sh` abre o Certificate Manager (`.devcontainer/README.md`, "Samsung TV").
+  - O teste à mão (Tizen Studio 6.1 e a extensão de TV 7.0 na home do container) passou: o app abre de
+    `file:///index.html`, o CanvasKit (a variante `chromium`) carrega o `.wasm` de `file://`, conecta em
+    `http://jellyfin:8096` (o DNS do emulador resolve os nomes do dev container; CORS ok), entra, toca o Test Movie
+    por HLS (hls.js) e, reaberto, continua logado (o `localStorage` persiste). O aviso do service worker no console
+    é inofensivo. A conferir: o PDFium e o IndexedDB (livros).
+  - **Rasterizador:** o padrão do CanvasKit no Chromium desenha num `OffscreenCanvas` e mostra o quadro num canvas
+    `bitmaprenderer`, que o emulador exibe preto (o app roda e desenha; só não aparece: um canvas `bitmaprenderer`
+    sozinho também fica preto). Com `canvasKitForceMultiSurfaceRasterizer: true` (o caminho do Safari e do
+    Firefox: WebGL direto nos canvas da página) aparece. O build do Tizen leva essa opção no
+    `flutter_bootstrap.js`; se a TV de verdade mostrar o padrão, ela pode sair (S4).
+  - Achados da instalação (resolvidos no `tizen_studio.sh`): o Ubuntu 24.04 renomeou `libglib2.0-0` e
+    `libcurl3-gnutls` (`t64`), e o package manager confere os nomes antigos (pacotes vazios com o nome antigo); ele
+    quer também `libkf5itemmodels5`, `libkf5kiowidgets5` e `libkchart2`, só por nome (quem as usa é o profiler de
+    memória: ficam no estágio, não na imagem). A extensão de TV 7.0 só existe como snapshot, cuja lista aponta para
+    `binary/` dentro dele, mas os arquivos estão no `binary/` da raiz do repositório: um espelho local, servido em
+    `localhost` com `Range` (o package manager baixa em pedaços). A VM de TV precisa da GL ligada (`em-cli modify -g
+    yes`); sem ela não liga. O Certificate Manager abre o login da Samsung com `xdg-open`, que o container não tem
+    (o `tizen_certificate.sh` põe um que abre o Chrome dos testes web).
+  - O `tool/check.sh` não monta o `.wgt`: pede o certificado de quem roda (S4 decide o do CI).
+  - Na TV o campo com `autofocus` abre o teclado da TV na hora, cobrindo meia tela: a S2 resolve (é uma TV).
+- **S2, controle remoto da Samsung (em andamento, em `feat/samsung-tv`; falta o emulador):** é TV no Tizen; o
+  voltar da Samsung faz o mesmo que o voltar do Android, e na tela inicial fecha o app; teclas de mídia registradas e
+  lidas como as do Android; nome do dispositivo no servidor ("Samsung TV"); sem Fullscreen API. Testes no Chrome com
+  um `window.tizen` falso e as teclas da Samsung; cenários de TV que já existem rodando "num Tizen".
+  - **Feito (conferido no emulador):**
+    - É TV: `lib/core/tizen.dart` (`TizenTv`, `tizenTv`, `onTizen`, `tizenTvProvider`; `tizen_web.dart` vê
+      `window.tizen`, `tizen_stub.dart` fora do navegador). `isTelevision()` no navegador é `onTizen`, então vale
+      tudo da TV1 (`remote`, overscan, foco ao abrir, destaque do foco). O log mostra "on a TV: driven by its remote".
+    - Nome "Samsung TV" (`client_info.dart`); sem microfone (`hasMicrophone`: a TV não dá o dela aos apps); janela
+      `TvAppWindow` (`window.dart`): sem Fullscreen API, só guarda o pedido.
+    - Atalhos: no navegador o Flutter usa os da web, em que as setas rolam e só o Enter aperta (só botões). Numa
+      Samsung TV (`tizenTvProvider`), o app usa os do Android (`remoteShortcuts` em `lib/widgets/tizen_remote.dart`,
+      no `MaterialApp.shortcuts`): setas movem o foco, Select aperta.
+    - **Teclas (achado):** o motor da TV manda nomes que o Flutter não conhece (medido no emulador com
+      `ecp-cli keycode`, os códigos do controle em `emulator-resources/skins/.../controller/*/layout.xml`: voltar 1,
+      OK 28, play 200, pausa 201, play/pausa 244, avançar 208, voltar rápido 168, parar 166):
+      voltar `XF86Back`/10009 (com `code` Escape), play `XF86AudioPlay`/415, pausa `XF86AudioPause`/19, play/pausa
+      `XF86PlayBack`/10252, avançar `XF86AudioNext`/417, voltar rápido `XF86AudioRewind`/412, parar
+      `XF86AudioStop`/413; o centro é `Enter`/13; o "Go" do teclado da TV é `Select`/65376. As teclas de mídia só
+      chegam depois do `tizen.tvinputdevice.registerKey`. Com o teclado da TV aberto, o centro e as setas ficam com
+      ele (a página recebe só `229` e `input`), e o voltar fecha o teclado (a página recebe `Cancel`/65385, não o
+      10009). O evento `softkeyboardchange` não vem no 7.0.
+    - **Tradução antes do Flutter (achado):** o motor web do Flutter escuta as teclas no `window` (captura) desde
+      antes do `main()`, então traduzir em Dart chega tarde: ele já reagiu à tecla crua (o "Go" como Select reabria
+      o teclado). A tradução é o `web/tizen.js`, que o `build_tizen.sh` carrega antes do `flutter_bootstrap.js`
+      (o arquivo vai em todo build web, mas só o da TV o carrega): pede as teclas de mídia, reenvia cada uma com o
+      nome padrão (MediaPlay...), o voltar como `BrowserBack`, e troca centro e "Go": Enter vira Select (o centro do
+      app: aperta e, num campo, abre o teclado) e o Select do teclado vira Enter com `keyCode` 13 (o que faz o
+      campo se enviar). Um teclado USB na TV conta como o controle (Enter vira centro).
+    - Voltar: `TizenRemote` (`lib/widgets/tizen_remote.dart`, no `builder` do app) lê `BrowserBack` no
+      `HardwareKeyboard` e chama `routerDelegate.popRoute()` (o mesmo que o voltar do Android alcança, com os
+      `PopScope`); se nada sai, `tizen.application.getCurrentApplication().exit()`. Não usa `handlePopRoute`: na
+      web, sem nada a sair, ele chama `SystemNavigator.pop`, que volta o histórico do navegador e deixa o router
+      sem entradas.
+    - No emulador: o campo com foco ao abrir não abre mais o teclado da TV (`inputmode="none"` do `RemoteInput`
+      é respeitado, depois de uma instalação limpa); o centro no campo abre; o "Go" envia o formulário (o
+      endereço foi enviado ao servidor); o voltar com o teclado aberto só fecha o teclado; o voltar na tela
+      Conectar fecha o app (volta ao Smart Hub).
+  - **Em investigação:** reaberto pelo `tizen_emulator.sh debug` (depois de o app ter fechado com o teclado
+    usado), o teclado da TV aparecia já aberto na tela Conectar. Pode ser o teclado do sistema que ficou de antes
+    ou o foco automático: conferir com um log desde o carregamento (`Page.addScriptToEvaluateOnNewDocument` com
+    `focusin`/`resize`) numa abertura limpa.
+  - **Feito (nos testes):**
+    - Play e pausa separados: o controle da Samsung tem play, pausa e parar. Num controle (`remote`) o play só toca
+      (`PlayerAction.play`); no teclado ele segue alternando, porque no Linux a tecla única de play/pausa de um
+      teclado chega como play (`playerActionFor`).
+    - Dispositivo "Samsung TV" nos testes (`TestDevice.samsungTv`: o tamanho da TV, `remote`, Linux, e um
+      `FakeTizenTv` no `tizenTvProvider` que conta os `exit`); nele o `pressOnTheRemote` manda as teclas como o
+      navegador da TV, o voltar como `browserBack` (o `TizenRemote`, não o `handlePopRoute`). Cenários
+      `samsung_tv.feature` em `browse/` (o voltar sai da página e de Configurações e, na home, fecha o app; setas,
+      centro), `player/` (play e pausa separados, parar e voltar guardam o ponto, voltar fecha as configurações) e
+      `reader/`.
+    - No Chrome, `integration_test/web_tizen_test.dart`: o `tizen.js` numa página própria (um iframe, com um
+      `window.tizen` falso, para os ouvintes que ele deixa não pegarem os outros testes da mesma execução) dá os
+      nomes padrão às teclas com os `keyCode` da Samsung e pede as de mídia; e o motor web do Flutter lê esses nomes
+      como as teclas que o app espera (`browserBack`, `mediaPlay`..., `select`).
+    - `tool/tizen_emulator.sh debug` tenta de novo por 30 s: logo depois de ligar o emulador, o `sdb` responde antes
+      do gerenciador de apps.
+  - **Falta (pede o Tizen Studio: "Rebuild Container" nesta branch, o estágio `tizen` do `Dockerfile`):**
+    - **Primeiro, a escala:** o app web de uma TV Samsung tem 1920×1080 px CSS com `devicePixelRatio` 1 (a
+      conferir no inspetor: `innerWidth`, `devicePixelRatio`), o dobro dos 960×540 dp da Android TV, para os quais
+      o layout de TV e a margem de overscan (`tvOverscan`, 5 % de 540) foram feitos: tudo sairia com metade do
+      tamanho. Se for assim, na Samsung o app desenha numa tela lógica de 960×540, ampliada 2× (na raiz, um
+      `MediaQuery` com o tamanho dividido e a imagem ampliada; não um `devicePixelRatio` falso, que faria o
+      CanvasKit desenhar em 4K).
+    - `navigator.platform` começa com "Linux" (o Flutter web toma a plataforma dele; os testes supõem Linux).
+    - No emulador: entrar (usuário e senha pelo teclado da TV), navegar com as setas, abrir e tocar um filme,
+      play, pausa, avançar e voltar rápido, parar, voltar até a home e fechar; o centro segurado (o `ecp-cli
+      keycode 28 press`/`release`) como toque longo no card (o Tizen repete a tecla?). Os cenários de segurar o
+      centro e da tecla de menu ficam só na Android TV até lá.
+    - Descanso de tela: na TV o leitor parado por minutos pode cair no descanso (`staysOn` não faz nada no
+      `TvAppWindow`); `webapis.appcommon.setScreenSaver` pede o `webapis.js` da Samsung. Conferir na S4.
+    - Atualizar este plano, `docs/guides/tech-stack.md` se preciso, e `tool/check.sh` verde.
+- **S3, reprodução no Tizen:** o perfil de dispositivo do Tizen (direct play do que o motor toca), conferido no
+  emulador e depois na TV; legendas e troca de faixa como na W2.
+- **S4, na TV de verdade e entrega:** instalar pelo `sdb` com o certificado Samsung (`tool/build_tizen.sh --sign
+  <perfil>`), conferir desempenho, foco, teclas e codecs na TV; guia em `docs/guides/` (modo desenvolvedor,
+  certificado, instalar); o `.wgt` no CI e no release. O certificado Tizen genérico não serve (nem o emulador o
+  aceita): a decidir entre o CI entregar o `.wgt` sem assinar (cada um assina com o seu certificado Samsung) ou o
+  certificado do projeto nos secrets do GitHub.
 
 **F5+ — Pós-MVP (planejar em detalhe ao chegar)**
 MPRIS (D-Bus), gamepads (demais inputmaps; o controle remoto da TV entra na TV1), WebSocket de sessão (controle

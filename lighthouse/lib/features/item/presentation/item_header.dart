@@ -49,10 +49,13 @@ List<String> technicalBadges(BaseItemDto item) {
 }
 
 /// Year · 1h 32m · rating, whichever are known. A series gives the years
-/// it ran (2020–2023, 2020–present).
+/// it ran (2020–2023, 2020–present), a season how many episodes it has.
 String itemFacts(BaseItemDto item, AppLocalizations l10n) => [
   ?episodeNumber(item, l10n),
   ?_years(item, l10n),
+  if (item.childCount case final int count
+      when count > 0 && item.type == BaseItemKind.season)
+    l10n.episodeCount(count),
   // A book's "length" is its page count in server units, not a time.
   if (item.runTimeTicks case final int ticks
       when ticks > 0 && item.type != BaseItemKind.book)

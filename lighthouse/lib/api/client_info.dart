@@ -9,6 +9,7 @@ import '../core/device_id.dart';
 import '../core/log.dart';
 import '../core/platform.dart';
 import '../core/storage.dart';
+import '../core/tizen.dart';
 
 /// Who is calling, as the server sees it in its Authorization header.
 class ClientInfo {
@@ -46,8 +47,10 @@ final clientInfoProvider = FutureProvider<ClientInfo>((ref) async {
 
 /// The name the server lists this device under. On Android the hostname is
 /// always "localhost": the activity gives the phone's name instead
-/// (MainActivity.kt).
+/// (MainActivity.kt). A Samsung TV's engine names itself as a browser
+/// would, which is not what it is to the user.
 Future<String> _deviceName() async {
+  if (onTizen) return 'Samsung TV';
   if (onWeb) return browserName();
   if (!onAndroid) return Platform.localHostname;
   try {

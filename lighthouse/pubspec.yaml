@@ -106,6 +106,18 @@ flutter:
     - assets/fonts/Inter-OFL.txt
     - assets/fonts/Literata-OFL.txt
     - assets/fonts/AtkinsonHyperlegible-OFL.txt
+    # The book reader's other faces (Display options): a serif made for
+    # reading on screens, and one for low vision. Assets, not `fonts:`, so
+    # the web does not download them before the app starts: the reader loads
+    # them when an EPUB asks (lib/features/reader/data/reader_fonts.dart).
+    - assets/fonts/Literata-Regular.ttf
+    - assets/fonts/Literata-Italic.ttf
+    - assets/fonts/Literata-Bold.ttf
+    - assets/fonts/Literata-BoldItalic.ttf
+    - assets/fonts/AtkinsonHyperlegible-Regular.ttf
+    - assets/fonts/AtkinsonHyperlegible-Italic.ttf
+    - assets/fonts/AtkinsonHyperlegible-Bold.ttf
+    - assets/fonts/AtkinsonHyperlegible-BoldItalic.ttf
   # The faces the built-in themes name (assets/fonts/README.md).
   fonts:
     - family: Noto Sans
@@ -138,32 +150,6 @@ flutter:
           weight: 700
         - asset: assets/fonts/Inter-ExtraBold.ttf
           weight: 800
-    # The book reader's other faces (Display options): a serif made for
-    # reading on screens, and one for low vision.
-    - family: Literata
-      fonts:
-        - asset: assets/fonts/Literata-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/Literata-Italic.ttf
-          weight: 400
-          style: italic
-        - asset: assets/fonts/Literata-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/Literata-BoldItalic.ttf
-          weight: 700
-          style: italic
-    - family: Atkinson Hyperlegible
-      fonts:
-        - asset: assets/fonts/AtkinsonHyperlegible-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/AtkinsonHyperlegible-Italic.ttf
-          weight: 400
-          style: italic
-        - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/AtkinsonHyperlegible-BoldItalic.ttf
-          weight: 700
-          style: italic
 
 # media_kit_video with a patch for video on Wayland, media_kit with one for
 # subtitles in a browser: see third_party/README.md.
