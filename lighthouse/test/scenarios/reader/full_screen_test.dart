@@ -21,6 +21,8 @@ import './step/i_tap_the_full_screen_button.dart';
 import './step/i_tap_the_middle.dart';
 import './step/the_window_leaves_full_screen_by_itself.dart';
 import './step/i_close_the_book.dart';
+import './step/i_pick_the_page_layout.dart';
+import './step/the_page_has_the_shape_of_its_picture.dart';
 
 void main() {
   setUpAll(() async {
@@ -160,6 +162,28 @@ void main() {
       } finally {
         await afterEach(
           '''Leaving the book leaves full screen''',
+          success,
+        );
+      }
+    });
+    testWidgets('''On a wide screen a comic's page keeps its shape''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''On a wide screen a comic's page keeps its shape''');
+        await bddSetUp(tester);
+        await theWindowIsBy(tester, 1600, 900);
+        await iRead(tester, 'book-comic');
+        await iPickThePageLayout(tester, 'single');
+        await iPress(tester, 'F');
+        await theWindowIsFullScreen(tester);
+        await thePageHasTheShapeOfItsPicture(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''On a wide screen a comic's page keeps its shape''',
           success,
         );
       }

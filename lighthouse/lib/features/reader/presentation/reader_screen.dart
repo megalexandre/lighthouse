@@ -1274,6 +1274,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     return room.aspectRatio.clamp(0.55, 0.72);
   }
 
+  /// Whether a page of [aspect] (width ÷ height), as large as fits on
+  /// [screen], is nearly as wide as it: the sheet can be the whole screen,
+  /// its paper a thin band beside the page.
+  static bool _spansScreen(double aspect, Size screen) =>
+      !screen.isEmpty && aspect >= screen.aspectRatio * 0.75;
+
   /// The sheet an EPUB is laid out for, in [room].
   static Size _reflowSheet(Size room) {
     final aspect = _reflowAspect(room);
@@ -1359,11 +1365,26 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               when p != spreads.left(spread) && p != spreads.right(spread)) {
             _clearSelection();
           }
-          // One page: the sheet is the whole screen, no desk.
-          final fills = bleed && !twoPages;
-          final margin = fills ? EdgeInsets.zero : around;
           // The space each page gets.
           final pageRoom = twoPages ? Size(room.width / 2, room.height) : room;
+          final pageAspect = document.reflowable
+              ? _reflowAspect(pageRoom)
+              : session.pageCount == 0
+              ? 1.0
+              : document.pageAspectRatio(
+                  spreads.right(spread) ?? spreads.left(spread)!,
+                );
+          // One page: the sheet is the whole screen, no desk. An EPUB is laid
+          // out for it; a PDF's or a comic's page only when it is about the
+          // screen's shape (a phone held up). On a wide screen it would sit
+          // in a sheet far wider than itself, which turned from the screen's
+          // edge, outside the drawing: it keeps its shape, on the desk.
+          final fills =
+              bleed &&
+              !twoPages &&
+              (document.reflowable ||
+                  _spansScreen(pageAspect, constraints.biggest));
+          final margin = fills ? EdgeInsets.zero : around;
           if (document.reflowable) {
             final sheet = fills ? constraints.biggest : _reflowSheet(pageRoom);
             final keepClear = fills
@@ -1378,13 +1399,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               });
             }
           }
-          final pageAspect = document.reflowable
-              ? _reflowAspect(pageRoom)
-              : session.pageCount == 0
-              ? 1.0
-              : document.pageAspectRatio(
-                  spreads.right(spread) ?? spreads.left(spread)!,
-                );
           final colors = _theme.pageColors;
           final chapters = _chaptersOf(session);
           // The sheet that turns: the page, or with two pages the one on the

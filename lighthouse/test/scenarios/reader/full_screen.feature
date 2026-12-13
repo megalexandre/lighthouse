@@ -1,7 +1,9 @@
 Feature: Full screen with a mouse
 
   The same as on a phone: in full screen the page is the whole screen, and
-  the bars come over it. F11 or F, or the button in the top bar, go in and
+  the bars come over it. A comic's or a PDF's page much narrower than a wide
+  screen keeps its shape, on the desk: the sheet would turn from the edge of
+  the screen, far from the page. F11 or F, or the button in the top bar, go in and
   out; Esc leaves full screen before it leaves the book. Going in hides the
   bars; a click in the middle brings them back over the page. Leaving the
   book leaves full screen too.
@@ -59,3 +61,11 @@ Feature: Full screen with a mouse
     And I tap the middle
     And I close the book
     Then the window is not full screen
+
+  Scenario: On a wide screen a comic's page keeps its shape
+    Given the window is {1600} by {900}
+    When I read {'book-comic'}
+    And I pick the {'single'} page layout
+    And I press {'F'}
+    Then the window is full screen
+    And the page has the shape of its picture

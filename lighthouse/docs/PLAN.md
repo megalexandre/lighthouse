@@ -667,7 +667,10 @@ Achados no código, que no Android quebram sem erro visível:
     no desktop.
   - Tela cheia no toque: a folha é a tela inteira, de borda a borda, sem mesa em volta (com duas páginas, num tablet,
     continua o livro aberto sobre a mesa). Num EPUB o texto desvia da câmera e das barras do sistema (`keepClear`) e a
-    linha tem no máximo 640 px; um PDF ou quadrinho aparece o maior que couber, sem corte, com o papel em volta. As barras do
+    linha tem no máximo 640 px; um PDF ou quadrinho aparece o maior que couber, sem corte, com o papel em volta. Isso só quando a página, do maior
+    tamanho que couber, tem pelo menos 75% da largura da tela (`_spansScreen`: o celular em pé); numa tela larga (o
+    desktop em tela cheia, o celular deitado) a folha seria muito mais larga que a página, e a virada nascia na borda
+    da tela, fora do desenho: a página fica na forma dela, sobre a mesa, a maior que couber. As barras do
     leitor vêm por cima dela. O livro já abre sem barras (enquanto carrega, ou se falhar, as do Android ficam); o toque
     no meio mostra e esconde as do leitor e as do Android juntas (`AppWindow`, modo imersivo); sair do livro devolve
     as barras. A faixa da câmera faz parte da tela (`windowLayoutInDisplayCutoutMode`; antes do Android 15 ela ficaria
