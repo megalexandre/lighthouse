@@ -79,6 +79,19 @@ class JellyfinApi {
     return parse(_object(res));
   });
 
+  /// [getJson], and the URL that answered: where the last redirect led, or
+  /// the one asked for when there was none.
+  Future<(T, Uri)> getJsonFrom<T>(
+    String path,
+    T Function(Map<String, dynamic> json) parse,
+  ) => guard((dio) async {
+    final res = await dio.get<Object>(path);
+    return (
+      parse(_object(res)),
+      res.requestOptions.uri.resolveUri(res.realUri),
+    );
+  });
+
   /// GET of a JSON array of objects, each parsed by [parse].
   Future<List<T>> getJsonList<T>(
     String path,
