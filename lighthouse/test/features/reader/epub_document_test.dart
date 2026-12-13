@@ -339,6 +339,62 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('a page warmed before it shows has its images from its first '
+      'frame', (tester) async {
+    const blue = Color(0xFF0000FF);
+    final doc = (await tester.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      ui.Canvas(recorder).drawColor(blue, BlendMode.src);
+      final image = await recorder.endRecording().toImage(60, 40);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      return EpubBookDocument(
+        EpubBook.read(
+          buildEpub(
+            ['<p>Before.</p><img src="../blue.png"/>'],
+            files: {'blue.png': png!.buffer.asUint8List()},
+          ),
+        ),
+      );
+    }))!;
+    addTearDown(doc.dispose);
+    doc.layout(size, type);
+    await tester.pumpWidget(const SizedBox.shrink());
+    final context = tester.element(find.byType(SizedBox));
+    await tester.runAsync(() => doc.warmPage(0, context));
+    final boundary = GlobalKey();
+    await tester.pumpWidget(
+      Center(
+        child: RepaintBoundary(
+          key: boundary,
+          child: SizedBox.fromSize(
+            size: size,
+            child: doc.buildPage(0, ReaderTheme.light.colors),
+          ),
+        ),
+      ),
+    );
+    // No pump since: what the first frame drew.
+    final shown = (await tester.runAsync(() async {
+      final render =
+          boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await render.toImage();
+      final bytes = (await image.toByteData())!;
+      image.dispose();
+      var n = 0;
+      for (var i = 0; i < bytes.lengthInBytes; i += 4) {
+        if (bytes.getUint8(i) == 0 &&
+            bytes.getUint8(i + 1) == 0 &&
+            bytes.getUint8(i + 2) == 255) {
+          n++;
+        }
+      }
+      return n;
+    }))!;
+    expect(shown, greaterThan(1000));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   test('laid out again at the same size and type: nothing changes', () {
     final doc = EpubBookDocument(EpubBook.read(buildEpub(['<p>text</p>'])));
     addTearDown(doc.dispose);

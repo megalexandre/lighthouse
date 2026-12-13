@@ -1415,6 +1415,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   onDragMove: _sounds?.rub,
                   onDragEnd: _sounds?.stopRubbing,
                   onTurn: _sounds?.turn,
+                  // A page about to show: decoded before it does.
+                  onWarm: (index) {
+                    for (final page in [
+                      spreads.right(index),
+                      spreads.left(index),
+                    ]) {
+                      if (page != null) {
+                        unawaited(document.warmPage(page, context));
+                      }
+                    }
+                  },
                   rightToLeft: rightToLeft,
                   sheetBuilder: (index) => KeyedSubtree(
                     key: index == spread ? ReaderScreen.pages : null,

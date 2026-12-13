@@ -267,7 +267,11 @@ bordas, teclado), progresso no servidor.
   desliza atrás dele, uma aproximação exponencial por quadro de ~50 ms (`followTime`; desligada com "reduzir
   animações"), e quem decide se vira ao soltar é a posição do ponteiro. O sobe-e-desce do dedo entra só 40%
   (`verticalFollow`): a mão que puxa a folha para o lado deriva, e perto da borda poucos px inclinavam a dobra
-  dezenas de graus; puxar um canto para cima e para dentro ainda dobra o canto. O EPUB é
+  dezenas de graus; puxar um canto para cima e para dentro ainda dobra o canto. Pré-carregamento: as imagens da virada vêm numa fila, no máximo duas por
+  vez, na ordem em que serão precisas (a página, a próxima, a anterior, mais uma adiante); a próxima janela começa a
+  carregar assim que a virada é decidida, não quando a folha assenta. A página viva também é preparada antes
+  (`BookDocument.warmPage`: o quadrinho decodifica o scan no cache de imagens; o EPUB, as imagens da página), e a
+  página de EPUB com imagens já decodificadas as desenha no primeiro quadro (antes, um quadro em branco). O EPUB é
   diagramado para a metade da largura. Layout nas opções de exibição: **Automático** (o padrão: duas páginas quando
   a janela é mais larga que alta e cada página fica com pelo menos 420 px), **Uma página** ou **Duas páginas**.
   Chegar à última abertura marca o livro como lido. Cenários em `test/scenarios/reader/layout.feature`; os outros

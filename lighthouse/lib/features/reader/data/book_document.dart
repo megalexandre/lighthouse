@@ -123,6 +123,11 @@ abstract interface class BookDocument {
     List<PageMark> marks = const [],
   });
 
+  /// Gets page [index] ready to be shown: what its live page ([buildPage])
+  /// would decode when built is decoded now, so a page turned to shows
+  /// whole from its first frame.
+  Future<void> warmPage(int index, BuildContext context);
+
   /// Whether its text can be selected and highlighted (an EPUB, whose text
   /// the reader lays out itself). The places below count characters of
   /// the book, as [PageMark] does; points are in the page's unit square,
@@ -238,6 +243,10 @@ mixin FixedPages implements BookDocument {
 
   @override
   int get layoutVersion => 0;
+
+  /// Nothing to get ready by default: PDFium draws a page when shown.
+  @override
+  Future<void> warmPage(int index, BuildContext context) async {}
 
   @override
   double fractionOf(int index) => pageCount == 0 ? 0 : index / pageCount;
@@ -373,6 +382,16 @@ class ComicBookDocument with FixedPages implements BookDocument {
       fit: BoxFit.contain,
       gaplessPlayback: true,
     ),
+  );
+
+  /// The scan decoded into the image cache, under the key [Image.memory]
+  /// looks it up by (these same bytes).
+  @override
+  Future<void> warmPage(int index, BuildContext context) => precacheImage(
+    MemoryImage(_pages[index]),
+    context,
+    // A scan that cannot be read says so when its page shows.
+    onError: (_, _) {},
   );
 
   @override
