@@ -263,7 +263,15 @@ bordas, teclado), progresso no servidor.
   Goldens `spread_*`. Correção depois: perto dos cantos da lombada, 1 px de mouse chegava a mover a folha ~500 px
   (`constrainToSpine` projetava também no círculo em que o dedo já estava dentro, perto do centro dele); agora só
   projeta no círculo de onde o dedo saiu, e um teste varre a página e exige que a folha nunca ande mais que o
-  dedo. Arrastar na página da esquerda (trazer a anterior) segue o dedo 1:1 com duas páginas (antes, 2:1). O EPUB é
+  dedo. Arrastar na página da esquerda (trazer a anterior) segue o dedo 1:1 com duas páginas (antes, 2:1). Correção de suavidade: a folha não salta mais a cada evento do ponteiro (o mouse informa em degraus);
+  desliza atrás dele, uma aproximação exponencial por quadro de ~50 ms (`followTime`; desligada com "reduzir
+  animações"), e quem decide se vira ao soltar é a posição do ponteiro. O sobe-e-desce do dedo entra só 40%
+  (`verticalFollow`): a mão que puxa a folha para o lado deriva, e perto da borda poucos px inclinavam a dobra
+  dezenas de graus; puxar um canto para cima e para dentro ainda dobra o canto. Pré-carregamento: as imagens da virada vêm numa fila, no máximo duas por
+  vez, na ordem em que serão precisas (a página, a próxima, a anterior, mais uma adiante); a próxima janela começa a
+  carregar assim que a virada é decidida, não quando a folha assenta. A página viva também é preparada antes
+  (`BookDocument.warmPage`: o quadrinho decodifica o scan no cache de imagens; o EPUB, as imagens da página), e a
+  página de EPUB com imagens já decodificadas as desenha no primeiro quadro (antes, um quadro em branco). O EPUB é
   diagramado para a metade da largura. Layout nas opções de exibição: **Automático** (o padrão: duas páginas quando
   a janela é mais larga que alta e cada página fica com pelo menos 420 px), **Uma página** ou **Duas páginas**.
   Chegar à última abertura marca o livro como lido. Cenários em `test/scenarios/reader/layout.feature`; os outros
@@ -659,7 +667,10 @@ Achados no código, que no Android quebram sem erro visível:
     no desktop.
   - Tela cheia no toque: a folha é a tela inteira, de borda a borda, sem mesa em volta (com duas páginas, num tablet,
     continua o livro aberto sobre a mesa). Num EPUB o texto desvia da câmera e das barras do sistema (`keepClear`) e a
-    linha tem no máximo 640 px; um PDF ou quadrinho aparece o maior que couber, sem corte, com o papel em volta. As barras do
+    linha tem no máximo 640 px; um PDF ou quadrinho aparece o maior que couber, sem corte, com o papel em volta. Isso só quando a página, do maior
+    tamanho que couber, tem pelo menos 75% da largura da tela (`_spansScreen`: o celular em pé); numa tela larga (o
+    desktop em tela cheia, o celular deitado) a folha seria muito mais larga que a página, e a virada nascia na borda
+    da tela, fora do desenho: a página fica na forma dela, sobre a mesa, a maior que couber. As barras do
     leitor vêm por cima dela. O livro já abre sem barras (enquanto carrega, ou se falhar, as do Android ficam); o toque
     no meio mostra e esconde as do leitor e as do Android juntas (`AppWindow`, modo imersivo); sair do livro devolve
     as barras. A faixa da câmera faz parte da tela (`windowLayoutInDisplayCutoutMode`; antes do Android 15 ela ficaria

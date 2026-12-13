@@ -117,7 +117,8 @@ void main() {
     );
   });
 
-  test('images fit the page; one that does not fit starts the next', () {
+  test('a figure fits the text; one as big as a page is a page', () {
+    const size = Size(400, 600);
     final layout = EpubLayout(
       EpubBook.read(
         buildEpub(
@@ -131,21 +132,65 @@ void main() {
           },
         ),
       ),
-      const Size(400, 600),
+      size,
     );
     addTearDown(layout.dispose);
-    final images = [for (final p in layout.pages) ...p.images];
-    expect(images.map((i) => i.path), ['OEBPS/tall.png', 'OEBPS/wide.png']);
-    for (final image in images) {
-      expect(image.rect.width, lessThanOrEqualTo(layout.content.width + 0.001));
-      expect(
-        image.rect.bottom,
-        lessThanOrEqualTo(layout.content.height + 0.001),
+    expect(layout.pages.map((p) => p.images.map((i) => i.path).toList()), [
+      <String>[],
+      ['OEBPS/tall.png'],
+      ['OEBPS/wide.png'],
+    ]);
+    // The tall one: alone, as tall as the whole sheet, in the middle.
+    final tall = layout.pages[1].images.single.rect.shift(
+      Offset(layout.margins.left, layout.margins.top),
+    );
+    expect(tall.top, closeTo(0, 0.001));
+    expect(tall.height, closeTo(size.height, 0.001));
+    expect(tall.center.dx, closeTo(size.width / 2, 0.001));
+    // The wide one: a figure, within the text's margins.
+    final wide = layout.pages[2].images.single.rect;
+    expect(wide.left, closeTo(0, 0.001));
+    expect(wide.width, closeTo(layout.content.width, 0.001));
+    expect(wide.bottom, lessThanOrEqualTo(layout.content.height));
+  });
+
+  test('a manga page fills the sheet, under the system bars only', () {
+    // A comic made into an EPUB (calibre from a PDF): one page per image,
+    // in paragraphs, the text after it starting a page of its own.
+    const size = Size(411, 914);
+    const bars = EdgeInsets.only(top: 40, bottom: 24);
+    final layout = EpubLayout(
+      EpubBook.read(
+        buildEpub(
+          [
+            '<p>before</p><p><img src="../p1.png"/></p>'
+                '<p><img src="../p2.png"/></p><p>after</p>',
+          ],
+          files: {
+            'p1.png': pngHeader(1528, 2400),
+            'p2.png': pngHeader(1528, 2400),
+          },
+        ),
+      ),
+      size,
+      keepClear: bars,
+    );
+    addTearDown(layout.dispose);
+    expect(layout.pages, hasLength(4));
+    final area = bars.deflateRect(Offset.zero & size);
+    for (final page in layout.pages.sublist(1, 3)) {
+      final [piece] = page.pieces;
+      final rect = (piece as ImagePiece).rect.shift(
+        Offset(layout.margins.left, layout.margins.top),
       );
+      expect(rect.width, closeTo(size.width, 0.001));
+      expect(rect.center.dx, closeTo(area.center.dx, 0.001));
+      expect(rect.center.dy, closeTo(area.center.dy, 0.001));
     }
-    // The tall one takes a page of its own, from the top.
-    expect(images.first.rect.top, 0);
-    expect(images.first.rect.height, closeTo(layout.content.height, 0.001));
+    expect(
+      (layout.pages.last.pieces.single as TextPiece).painter.plainText,
+      'after',
+    );
   });
 
   test('a list item shows its bullet; the text is what is counted', () {

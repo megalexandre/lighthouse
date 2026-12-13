@@ -46,18 +46,19 @@ class JellyfinServerRepository implements ServerRepository {
       adapter: _adapter,
       retry: false,
     );
-    final PublicSystemInfo info;
+    final ({PublicSystemInfo info, String baseUrl}) found;
     try {
-      info = await api.publicSystemInfo();
+      found = await api.locatePublicSystemInfo();
     } on ServerError catch (e) {
       // The user can act on a refused certificate; say so.
       if (e.badCertificate) rethrow;
       // A web server that is not Jellyfin: 404 or a page that is not JSON.
       throw NotJellyfinServer(url);
     }
-    if (info.startupWizardCompleted == false) throw ServerNotSetUp(url);
+    final (:info, :baseUrl) = found;
+    if (info.startupWizardCompleted == false) throw ServerNotSetUp(baseUrl);
     return ServerInfo(
-      url: url,
+      url: baseUrl,
       id: info.id,
       name: info.serverName,
       version: info.version,

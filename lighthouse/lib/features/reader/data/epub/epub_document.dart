@@ -366,6 +366,28 @@ class EpubBookDocument implements BookDocument {
     }
   }
 
+  /// The page's images decoded into the cache, for its live page to find.
+  @override
+  Future<void> warmPage(int index, BuildContext context) async {
+    final layout = _layout;
+    if (layout == null || index >= layout.pages.length) return;
+    for (final image in (await _imagesFor(layout.pages[index])).values) {
+      image.dispose();
+    }
+  }
+
+  /// The images [page] shows as clones the caller disposes, when all of
+  /// them are decoded already; null when one is not.
+  Map<String, ui.Image>? _decodedFor(EpubPage page) {
+    final paths = {for (final piece in page.images) piece.path};
+    if (!paths.every(_decoded.containsKey)) return null;
+    return {
+      for (final path in paths)
+        // Moved to the end: the most recently used.
+        path: (_decoded[path] = _decoded.remove(path)!).clone(),
+    };
+  }
+
   /// The images [page] shows, decoded, as clones the caller disposes.
   Future<Map<String, ui.Image>> _imagesFor(EpubPage page) async {
     final result = <String, ui.Image>{};
@@ -466,6 +488,13 @@ class _EpubPageViewState extends State<_EpubPageView> {
     super.initState();
     final page = widget.layout.pages[widget.index];
     if (page.images.isEmpty) return;
+    // Decoded already (the turn's pictures, a warmed page): drawn from the
+    // first frame. Fetched, they came a frame later: a blank page flashed.
+    final ready = widget.document._decodedFor(page);
+    if (ready != null) {
+      _images = ready;
+      return;
+    }
     unawaited(
       widget.document._imagesFor(page).then((images) {
         if (!mounted) {

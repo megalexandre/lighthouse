@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,6 +61,7 @@ class PageCurlView extends ConsumerStatefulWidget {
     this.onDragMove,
     this.onDragEnd,
     this.onTurn,
+    this.onWarm,
     this.rightToLeft = false,
   }) : assert(
          (leftBuilder == null) == (leftImage == null),
@@ -101,6 +103,10 @@ class PageCurlView extends ConsumerStatefulWidget {
   /// release past the middle (or a flick), a key, a tap, the wheel.
   final VoidCallback? onTurn;
 
+  /// Sheet [index] may show soon (one ahead or behind): its live page can
+  /// get ready, as its picture for the turn does.
+  final ValueChanged<int>? onWarm;
+
   /// Pages turn from right to left, as a manga's do.
   final bool rightToLeft;
 
@@ -116,14 +122,19 @@ class _Turn {
     required this.from,
     required this.grab,
     required this.finger,
-  });
+  }) : target = finger;
 
   /// Forward: the page lifts to show the next. Backward: the previous page
   /// comes back over this one.
   final bool forward;
   final int from;
   final Offset grab;
+
+  /// Where the grabbed point is drawn.
   Offset finger;
+
+  /// Where the pointer puts the grabbed point; [finger] glides after it.
+  Offset target;
 
   int get sheet => forward ? from : from - 1;
   int get under => forward ? from + 1 : from;
@@ -186,6 +197,7 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     if (widget.layoutVersion != oldWidget.layoutVersion ||
         widget.rightToLeft != oldWidget.rightToLeft) {
       _settle.stop();
+      _follow.stop();
       _settleTo = null;
       _turn = null;
       _dragStart = null;
@@ -208,6 +220,7 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
   @override
   void dispose() {
     _handoff.dispose();
+    _follow.dispose();
     _settle.dispose();
     _shaderSlot.dispose();
     _dropImages();
@@ -220,35 +233,86 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     }
     _images.clear();
     _lefts.clear();
+    _failed.clear();
+    _warmed.clear();
   }
 
   // --- Images --------------------------------------------------------------
 
-  /// Gets the sheets around [page] ready, so a turn starts without a wait.
+  /// Pictures being drawn at most at once. All at once, each one took
+  /// longer, and the next page waited for those it would not need yet.
+  static const _parallel = 2;
+  int _inFlight = 0;
+
+  /// Pictures that could not be drawn (index, left page?): not tried again
+  /// until the pictures are dropped.
+  final _failed = <(int, bool)>{};
+
+  /// Sheets handed to [PageCurlView.onWarm] while they stay wanted.
+  final _warmed = <int>{};
+
+  /// The sheets to have ready, the most needed first: a turn's two, then
+  /// around the page shown (or the one a turn is going to, as soon as it
+  /// is known): the next, the previous, and one more ahead, as reading
+  /// goes forward.
+  List<int> _wantedSheets() {
+    final turn = _turn;
+    final going = turn != null && _settle.isAnimating && _settleCompletes
+        ? turn.after
+        : _page;
+    return {
+      if (turn != null) ...[turn.sheet, turn.under],
+      for (final i in [going, going + 1, going - 1, going + 2])
+        if (i >= 0 && i < widget.pageCount) i,
+    }.toList();
+  }
+
+  /// Gets the sheets around [page] ready, so a turn starts without a wait,
+  /// the most needed first; called again as each picture is done.
   void _prefetch() {
     if (_size.isEmpty) return;
     if (_imagesSize != _size) {
       _dropImages();
       _imagesSize = _size;
     }
-    final wanted = {
-      for (var i = _page - 1; i <= _page + 1; i++)
-        if (i >= 0 && i < widget.pageCount) i,
-      if (_turn case final _Turn t) ...[t.sheet, t.under],
-    };
+    final order = _wantedSheets();
+    final wanted = order.toSet();
     for (final index in _images.keys.toList()) {
       if (!wanted.contains(index)) _images.remove(index)?.dispose();
     }
     for (final index in _lefts.keys.toList()) {
       if (!wanted.contains(index)) _lefts.remove(index)?.dispose();
     }
-    wanted.forEach(_load);
-    if (_twoPages) wanted.forEach(_loadLeft);
+    _warmed.removeWhere((index) => !wanted.contains(index));
+    for (final index in order) {
+      if (_warmed.add(index)) widget.onWarm?.call(index);
+    }
+    for (final index in order) {
+      for (final left in [false, if (_twoPages) true]) {
+        if (_inFlight >= _parallel) return;
+        if (left) {
+          _loadLeft(index);
+        } else {
+          _load(index);
+        }
+      }
+    }
+  }
+
+  /// A picture is done (or dropped, or failed): the next one starts.
+  void _loaded() {
+    _inFlight--;
+    if (mounted) _prefetch();
   }
 
   void _load(int index) {
-    if (_images.containsKey(index) || _loading.contains(index)) return;
+    if (_images.containsKey(index) ||
+        _loading.contains(index) ||
+        _failed.contains((index, false))) {
+      return;
+    }
     _loading.add(index);
+    _inFlight++;
     final size = _size;
     final version = widget.layoutVersion;
     final ratio = MediaQuery.devicePixelRatioOf(context);
@@ -257,20 +321,28 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
       widget
           .sheetImage(index, _sheet, ratio)
           .then<ui.Image>((image) => mirror ? _flipped(image) : image)
-          .then((image) {
-            _loading.remove(index);
-            if (!mounted ||
-                _imagesSize != size ||
-                widget.layoutVersion != version ||
-                widget.rightToLeft != mirror) {
-              image.dispose();
-              return;
-            }
-            setState(() {
-              _images.remove(index)?.dispose();
-              _images[index] = image;
-            });
-          }, onError: (Object _) => _loading.remove(index)),
+          .then(
+            (image) {
+              _loading.remove(index);
+              if (!mounted ||
+                  _imagesSize != size ||
+                  widget.layoutVersion != version ||
+                  widget.rightToLeft != mirror) {
+                image.dispose();
+              } else {
+                setState(() {
+                  _images.remove(index)?.dispose();
+                  _images[index] = image;
+                });
+              }
+              _loaded();
+            },
+            onError: (Object _) {
+              _loading.remove(index);
+              if (_imagesSize == size) _failed.add((index, false));
+              _loaded();
+            },
+          ),
     );
   }
 
@@ -278,10 +350,12 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     final leftImage = widget.leftImage;
     if (leftImage == null ||
         _lefts.containsKey(index) ||
-        _loadingLefts.contains(index)) {
+        _loadingLefts.contains(index) ||
+        _failed.contains((index, true))) {
       return;
     }
     _loadingLefts.add(index);
+    _inFlight++;
     final size = _size;
     final version = widget.layoutVersion;
     final ratio = MediaQuery.devicePixelRatioOf(context);
@@ -291,20 +365,28 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
           .then<ui.Image?>(
             (image) => mirror && image != null ? _flipped(image) : image,
           )
-          .then((image) {
-            _loadingLefts.remove(index);
-            if (!mounted ||
-                _imagesSize != size ||
-                widget.layoutVersion != version ||
-                widget.rightToLeft != mirror) {
-              image?.dispose();
-              return;
-            }
-            setState(() {
-              _lefts.remove(index)?.dispose();
-              _lefts[index] = image;
-            });
-          }, onError: (Object _) => _loadingLefts.remove(index)),
+          .then(
+            (image) {
+              _loadingLefts.remove(index);
+              if (!mounted ||
+                  _imagesSize != size ||
+                  widget.layoutVersion != version ||
+                  widget.rightToLeft != mirror) {
+                image?.dispose();
+              } else {
+                setState(() {
+                  _lefts.remove(index)?.dispose();
+                  _lefts[index] = image;
+                });
+              }
+              _loaded();
+            },
+            onError: (Object _) {
+              _loadingLefts.remove(index);
+              if (_imagesSize == size) _failed.add((index, true));
+              _loaded();
+            },
+          ),
     );
   }
 
@@ -341,24 +423,48 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     final start = _dragStart;
     if (turn == null || start == null || _settle.isAnimating) return;
     final moved = details.localPosition - start;
-    final before = constrainToSpine(_sheet, turn.grab, turn.finger);
-    setState(() {
-      turn.finger = turn.forward
-          // The grabbed edge follows the finger's movement.
-          ? turn.grab + moved
-          // Coming back from fully turned. Two pages: the sheet follows the
-          // finger, which has the whole spread to cross. One page: the
-          // sheet is the whole view, so one page width of finger travel
-          // brings it all the way.
-          : Offset(
-              -_sheet.width + (_twoPages ? 1 : 2) * moved.dx,
-              turn.grab.dy + moved.dy,
-            );
-    });
+    final before = constrainToSpine(_sheet, turn.grab, turn.target);
+    turn.target = turn.forward
+        // The grabbed edge follows the finger's movement.
+        ? turn.grab + sheetMove(moved)
+        // Coming back from fully turned. Two pages: the sheet follows the
+        // finger, which has the whole spread to cross. One page: the
+        // sheet is the whole view, so one page width of finger travel
+        // brings it all the way.
+        : turnedFinger(turn.grab) + sheetMove(moved, across: _twoPages ? 1 : 2);
     _reportSpeed(
-      (constrainToSpine(_sheet, turn.grab, turn.finger) - before).distance,
+      (constrainToSpine(_sheet, turn.grab, turn.target) - before).distance,
       details.sourceTimeStamp,
     );
+    if (_reduceMotion) {
+      setState(() => turn.finger = turn.target);
+    } else if (!_follow.isActive) {
+      unawaited(_follow.start());
+    }
+  }
+
+  /// Moves the drawn sheet toward the pointer, a frame at a time, until it
+  /// is there.
+  late final Ticker _follow = createTicker(_onFollowTick);
+  Duration _followLast = Duration.zero;
+
+  void _onFollowTick(Duration elapsed) {
+    final turn = _turn;
+    if (turn == null || _settle.isAnimating) {
+      _follow.stop();
+      return;
+    }
+    // The first tick comes a frame after the move: it counts as one.
+    final seconds = elapsed == Duration.zero
+        ? 1 / 60
+        : (elapsed - _followLast).inMicroseconds / 1e6;
+    _followLast = elapsed;
+    if ((turn.target - turn.finger).distance < 0.25) {
+      setState(() => turn.finger = turn.target);
+      _follow.stop();
+      return;
+    }
+    setState(() => turn.finger = followStep(turn.finger, turn.target, seconds));
   }
 
   /// How fast the sheet itself moved [distance] px (held at the spine, it
@@ -384,10 +490,11 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     widget.onDragEnd?.call();
     if (turn == null) return;
     final v = details.velocity.pixelsPerSecond;
-    final finger = constrainToSpine(_sheet, turn.grab, turn.finger);
     // Where the sheet ends: over on the far side, or back where it lies (a
-    // flick right, or let go short of the middle, brings a page back).
-    final over = shouldTurn(_sheet, finger, v, at: _turnsAt);
+    // flick right, or let go short of the middle, brings a page back). Where
+    // the pointer is decides, not the sheet a little behind it.
+    final pointer = constrainToSpine(_sheet, turn.grab, turn.target);
+    final over = shouldTurn(_sheet, pointer, v, at: _turnsAt);
     final turns = turn.forward ? over : !over;
     if (turns) widget.onTurn?.call();
     final target = turns
@@ -396,7 +503,11 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     _animateTo(
       target,
       completes: turns,
-      duration: settleDuration(_sheet, finger, target),
+      duration: settleDuration(
+        _sheet,
+        constrainToSpine(_sheet, turn.grab, turn.finger),
+        target,
+      ),
       curve: Curves.easeOutCubic,
     );
   }
@@ -446,6 +557,7 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     required Curve curve,
   }) {
     final turn = _turn!;
+    _follow.stop();
     _settleCompletes = completes;
     _settleTo = Tween(
       begin: constrainToSpine(_sheet, turn.grab, turn.finger),
@@ -454,6 +566,9 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     _settle
       ..duration = duration
       ..forward(from: 0);
+    // Where it is going is known now: the pages after it start loading
+    // while it turns, not once it lands.
+    if (completes) _prefetch();
   }
 
   void _onSettleTick() {
