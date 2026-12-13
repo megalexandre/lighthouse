@@ -336,13 +336,11 @@ class EpubLayout {
     final start = _length;
     _length += block.length;
     if (natural == null || natural.width == 0 || natural.height == 0) return;
-    // Never upscaled past twice its size, never larger than the page.
-    final scale = [
-      content.width / natural.width,
-      content.height / natural.height,
-      2.0,
-    ].reduce(math.min);
-    final shown = Size(natural.width * scale, natural.height * scale);
+    final pixels = Size(natural.width.toDouble(), natural.height.toDouble());
+    final shown = _fit(pixels, content);
+    if (shown.height >= content.height * _pageImage) {
+      return _fullPage(block.path, pixels, start);
+    }
     _space(typography.fontSize * 0.6);
     if (_y + shown.height > content.height) _newPage();
     _add(
@@ -353,6 +351,42 @@ class EpubLayout {
       start,
     );
     _y += shown.height;
+  }
+
+  /// The part of the text's height from which an image is a page of its
+  /// own (a manga or comic page, a cover, a plate) rather than a figure in
+  /// the text.
+  static const _pageImage = 0.5;
+
+  /// [natural] as large as fits in [box], never upscaled past twice its
+  /// size.
+  static Size _fit(Size natural, Size box) {
+    final scale = [
+      box.width / natural.width,
+      box.height / natural.height,
+      2.0,
+    ].reduce(math.min);
+    return natural * scale;
+  }
+
+  /// An image shown as a page, as a comic's is: alone, over the whole sheet
+  /// (only [keepClear] is left), in the middle. Fitted in the text's
+  /// margins instead, a phone showed a manga page at two thirds of the
+  /// screen, up against the top.
+  void _fullPage(String path, Size natural, int start) {
+    _newPage();
+    final area = keepClear.deflateRect(Offset.zero & size);
+    final shown = _fit(natural, area.size);
+    // Placed like everything else, from the text's corner.
+    final at =
+        area.topLeft +
+        Offset(
+          (area.width - shown.width) / 2,
+          (area.height - shown.height) / 2,
+        ) -
+        Offset(margins.left, margins.top);
+    _add(ImagePiece(path, at & shown), start);
+    _newPage();
   }
 
   void _rule() {
