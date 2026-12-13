@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -116,14 +117,19 @@ class _Turn {
     required this.from,
     required this.grab,
     required this.finger,
-  });
+  }) : target = finger;
 
   /// Forward: the page lifts to show the next. Backward: the previous page
   /// comes back over this one.
   final bool forward;
   final int from;
   final Offset grab;
+
+  /// Where the grabbed point is drawn.
   Offset finger;
+
+  /// Where the pointer puts the grabbed point; [finger] glides after it.
+  Offset target;
 
   int get sheet => forward ? from : from - 1;
   int get under => forward ? from + 1 : from;
@@ -186,6 +192,7 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     if (widget.layoutVersion != oldWidget.layoutVersion ||
         widget.rightToLeft != oldWidget.rightToLeft) {
       _settle.stop();
+      _follow.stop();
       _settleTo = null;
       _turn = null;
       _dragStart = null;
@@ -208,6 +215,7 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
   @override
   void dispose() {
     _handoff.dispose();
+    _follow.dispose();
     _settle.dispose();
     _shaderSlot.dispose();
     _dropImages();
@@ -341,24 +349,48 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     final start = _dragStart;
     if (turn == null || start == null || _settle.isAnimating) return;
     final moved = details.localPosition - start;
-    final before = constrainToSpine(_sheet, turn.grab, turn.finger);
-    setState(() {
-      turn.finger = turn.forward
-          // The grabbed edge follows the finger's movement.
-          ? turn.grab + moved
-          // Coming back from fully turned. Two pages: the sheet follows the
-          // finger, which has the whole spread to cross. One page: the
-          // sheet is the whole view, so one page width of finger travel
-          // brings it all the way.
-          : Offset(
-              -_sheet.width + (_twoPages ? 1 : 2) * moved.dx,
-              turn.grab.dy + moved.dy,
-            );
-    });
+    final before = constrainToSpine(_sheet, turn.grab, turn.target);
+    turn.target = turn.forward
+        // The grabbed edge follows the finger's movement.
+        ? turn.grab + sheetMove(moved)
+        // Coming back from fully turned. Two pages: the sheet follows the
+        // finger, which has the whole spread to cross. One page: the
+        // sheet is the whole view, so one page width of finger travel
+        // brings it all the way.
+        : turnedFinger(turn.grab) + sheetMove(moved, across: _twoPages ? 1 : 2);
     _reportSpeed(
-      (constrainToSpine(_sheet, turn.grab, turn.finger) - before).distance,
+      (constrainToSpine(_sheet, turn.grab, turn.target) - before).distance,
       details.sourceTimeStamp,
     );
+    if (_reduceMotion) {
+      setState(() => turn.finger = turn.target);
+    } else if (!_follow.isActive) {
+      unawaited(_follow.start());
+    }
+  }
+
+  /// Moves the drawn sheet toward the pointer, a frame at a time, until it
+  /// is there.
+  late final Ticker _follow = createTicker(_onFollowTick);
+  Duration _followLast = Duration.zero;
+
+  void _onFollowTick(Duration elapsed) {
+    final turn = _turn;
+    if (turn == null || _settle.isAnimating) {
+      _follow.stop();
+      return;
+    }
+    // The first tick comes a frame after the move: it counts as one.
+    final seconds = elapsed == Duration.zero
+        ? 1 / 60
+        : (elapsed - _followLast).inMicroseconds / 1e6;
+    _followLast = elapsed;
+    if ((turn.target - turn.finger).distance < 0.25) {
+      setState(() => turn.finger = turn.target);
+      _follow.stop();
+      return;
+    }
+    setState(() => turn.finger = followStep(turn.finger, turn.target, seconds));
   }
 
   /// How fast the sheet itself moved [distance] px (held at the spine, it
@@ -384,10 +416,11 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     widget.onDragEnd?.call();
     if (turn == null) return;
     final v = details.velocity.pixelsPerSecond;
-    final finger = constrainToSpine(_sheet, turn.grab, turn.finger);
     // Where the sheet ends: over on the far side, or back where it lies (a
-    // flick right, or let go short of the middle, brings a page back).
-    final over = shouldTurn(_sheet, finger, v, at: _turnsAt);
+    // flick right, or let go short of the middle, brings a page back). Where
+    // the pointer is decides, not the sheet a little behind it.
+    final pointer = constrainToSpine(_sheet, turn.grab, turn.target);
+    final over = shouldTurn(_sheet, pointer, v, at: _turnsAt);
     final turns = turn.forward ? over : !over;
     if (turns) widget.onTurn?.call();
     final target = turns
@@ -396,7 +429,11 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     _animateTo(
       target,
       completes: turns,
-      duration: settleDuration(_sheet, finger, target),
+      duration: settleDuration(
+        _sheet,
+        constrainToSpine(_sheet, turn.grab, turn.finger),
+        target,
+      ),
       curve: Curves.easeOutCubic,
     );
   }
@@ -446,6 +483,7 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     required Curve curve,
   }) {
     final turn = _turn!;
+    _follow.stop();
     _settleCompletes = completes;
     _settleTo = Tween(
       begin: constrainToSpine(_sheet, turn.grab, turn.finger),

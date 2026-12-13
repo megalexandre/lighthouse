@@ -112,6 +112,31 @@ CurlGeometry? curlFor(Size size, Offset grab, Offset finger) {
   );
 }
 
+/// How much of the finger's up-and-down movement the grabbed point takes.
+/// A hand pulling a page aside drifts up or down as it goes; taken whole,
+/// that drift swung the fold about (near the edge, a few pixels tilted it
+/// tens of degrees). A corner pulled up and in still folds diagonally.
+const verticalFollow = 0.4;
+
+/// How far the grabbed point goes for a finger that [moved] from where the
+/// drag started: [across] times its sideways movement, and a share of its
+/// up and down ([verticalFollow]).
+Offset sheetMove(Offset moved, {double across = 1}) =>
+    Offset(moved.dx * across, moved.dy * verticalFollow);
+
+/// How long the sheet takes to close most of the gap to the finger (to
+/// 1/e of it): it glides after the pointer instead of jumping with each
+/// event, which a mouse reports in coarse steps.
+const followTime = Duration(milliseconds: 50);
+
+/// Where the sheet's grabbed point goes from [at] toward [target] in a
+/// frame of [seconds]: an exponential glide, the same whatever the frame
+/// rate.
+Offset followStep(Offset at, Offset target, double seconds) {
+  final share = 1 - math.exp(-seconds / (followTime.inMicroseconds / 1e6));
+  return at + (target - at) * share;
+}
+
 /// Where the finger must end for the page to be fully turned: the grabbed
 /// point mirrored over the spine.
 Offset turnedFinger(Offset grab) => Offset(-grab.dx, grab.dy);

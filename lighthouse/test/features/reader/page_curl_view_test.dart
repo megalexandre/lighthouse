@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lighthouse/features/reader/presentation/page_curl/curl_geometry.dart';
 import 'package:lighthouse/features/reader/presentation/page_curl/page_curl_painter.dart';
 import 'package:lighthouse/features/reader/presentation/page_curl/page_curl_view.dart';
 import 'package:material_ui/material_ui.dart';
@@ -134,6 +135,50 @@ void main() {
         tester.widget<CustomPaint>(curlPainter()).painter! as PageCurlPainter;
     expect(painter.curl.radius, greaterThan(0));
     expect(painter.shadow, greaterThan(0));
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  PageCurlPainter painter(WidgetTester tester) =>
+      tester.widget<CustomPaint>(curlPainter()).painter! as PageCurlPainter;
+
+  testWidgets('a quick move: the sheet glides after the finger', (
+    tester,
+  ) async {
+    await pump(tester);
+    final gesture = await tester.startGesture(const Offset(380, 300));
+    await gesture.moveBy(const Offset(-40, 0));
+    await gesture.moveBy(const Offset(-160, 0));
+    await tester.pump();
+    final first = painter(tester).curl.point.dx;
+    await tester.pump(const Duration(milliseconds: 16));
+    final second = painter(tester).curl.point.dx;
+    await tester.pumpAndSettle();
+    final last = painter(tester).curl.point.dx;
+    expect(first, greaterThan(second));
+    expect(second, greaterThan(last));
+    // At rest under the finger: as far as a curl straight to it.
+    final reached = curlFor(
+      const Size(400, 600),
+      const Offset(400, 300),
+      const Offset(200, 300),
+    )!;
+    expect(last, closeTo(reached.point.dx, 1e-6));
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a hand drifting up as it pulls tilts the fold only a little', (
+    tester,
+  ) async {
+    await pump(tester);
+    final gesture = await tester.startGesture(const Offset(380, 300));
+    await gesture.moveBy(const Offset(-40, 0));
+    await gesture.moveBy(const Offset(-60, -40));
+    await tester.pumpAndSettle();
+    final d = painter(tester).curl.direction;
+    // The finger went 100 left and 40 up: 40% of that up.
+    expect(d.dy / d.dx, closeTo(16 / 100, 1e-6));
     await gesture.up();
     await tester.pumpAndSettle();
   });
@@ -436,7 +481,8 @@ void main() {
       final gesture = await tester.startGesture(const Offset(20, 300));
       await gesture.moveBy(const Offset(40, 0));
       await gesture.moveBy(const Offset(140, 10));
-      await tester.pump();
+      // The sheet glides after the finger: where it comes to rest.
+      await tester.pumpAndSettle();
       expect(curlPainter(), findsOneWidget);
       await expectLater(
         find.byType(PageCurlView),

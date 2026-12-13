@@ -263,7 +263,11 @@ bordas, teclado), progresso no servidor.
   Goldens `spread_*`. Correção depois: perto dos cantos da lombada, 1 px de mouse chegava a mover a folha ~500 px
   (`constrainToSpine` projetava também no círculo em que o dedo já estava dentro, perto do centro dele); agora só
   projeta no círculo de onde o dedo saiu, e um teste varre a página e exige que a folha nunca ande mais que o
-  dedo. Arrastar na página da esquerda (trazer a anterior) segue o dedo 1:1 com duas páginas (antes, 2:1). O EPUB é
+  dedo. Arrastar na página da esquerda (trazer a anterior) segue o dedo 1:1 com duas páginas (antes, 2:1). Correção de suavidade: a folha não salta mais a cada evento do ponteiro (o mouse informa em degraus);
+  desliza atrás dele, uma aproximação exponencial por quadro de ~50 ms (`followTime`; desligada com "reduzir
+  animações"), e quem decide se vira ao soltar é a posição do ponteiro. O sobe-e-desce do dedo entra só 40%
+  (`verticalFollow`): a mão que puxa a folha para o lado deriva, e perto da borda poucos px inclinavam a dobra
+  dezenas de graus; puxar um canto para cima e para dentro ainda dobra o canto. O EPUB é
   diagramado para a metade da largura. Layout nas opções de exibição: **Automático** (o padrão: duas páginas quando
   a janela é mais larga que alta e cada página fica com pelo menos 420 px), **Uma página** ou **Duas páginas**.
   Chegar à última abertura marca o livro como lido. Cenários em `test/scenarios/reader/layout.feature`; os outros

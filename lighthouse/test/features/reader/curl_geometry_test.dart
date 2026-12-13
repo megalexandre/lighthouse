@@ -35,6 +35,21 @@ void main() {
     );
   });
 
+  test('the sheet takes the sideways move whole, the up and down in part', () {
+    expect(sheetMove(const Offset(-100, 50)), const Offset(-100, 20));
+    expect(sheetMove(const Offset(60, -10), across: 2), const Offset(120, -4));
+  });
+
+  test('the sheet glides after the finger, the same at any frame rate', () {
+    const from = Offset(300, 210);
+    const to = Offset(100, 210);
+    final once = followStep(from, to, 1 / 30);
+    final twice = followStep(followStep(from, to, 1 / 60), to, 1 / 60);
+    expect(once.dx, closeTo(twice.dx, 1e-9));
+    expect(once.dx, inExclusiveRange(to.dx, from.dx));
+    expect(followStep(from, to, 1).dx, closeTo(to.dx, 1e-6));
+  });
+
   test('the sheet stays bound at the spine', () {
     const grab = Offset(300, 210);
     final far = constrainToSpine(size, grab, const Offset(-900, 210));
