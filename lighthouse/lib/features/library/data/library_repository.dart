@@ -108,7 +108,9 @@ const homeRowLimit = 16;
 
 /// What a grid of [parent]'s children lists: a movie library lists every
 /// movie in it, wherever it sits in folders; a plain folder lists what is
-/// directly inside.
+/// directly inside. So does a book library, as the server's web client
+/// shows it: its folders (an author, a series of mangas), each a grid of
+/// its books; listed whole, thirty volumes of a series buried the rest.
 ({bool recursive, List<BaseItemKind> types}) childrenQuery(
   BaseItemDto parent,
 ) => switch (parent.collectionType) {
@@ -116,7 +118,6 @@ const homeRowLimit = 16;
   'tvshows' => (recursive: true, types: [BaseItemKind.series]),
   'music' => (recursive: true, types: [BaseItemKind.musicAlbum]),
   'boxsets' => (recursive: true, types: [BaseItemKind.boxSet]),
-  'books' => (recursive: true, types: [BaseItemKind.book]),
   _ => (recursive: false, types: const []),
 };
 

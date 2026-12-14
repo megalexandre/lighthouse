@@ -231,6 +231,10 @@ bordas, teclado), progresso no servidor.
   10000 ticks por página e calcula a % lida com ela; a posição segue essa escala (`reading_position.dart`), então
   a % do servidor e outros clientes concordam. Chegar à última página marca como lido. Fixtures: um PDF, um CBZ e
   um EPUB pequenos e determinísticos (`tool/gen_books.py`).
+  Depois: a biblioteca de livros lista as pastas, como o web client do servidor ("Pastas"), e não todos os livros
+  de uma vez (`childrenQuery`): um autor ou uma série de mangás é uma pasta com capa, o visto de lido e quantos
+  faltam; aberta, a grade dos livros dela. Achatada, os 30 volumes de uma série enterravam o resto. No 12.4 a pasta
+  própria de cada livro (`Autor/Livro/livro.pdf`) some: a biblioteca mostra o autor, e o autor os livros.
 - **L2 (feita):** EPUB paginado, com paginador próprio (no Linux o Flutter não tem WebView confiável).
   `reader/data/epub/`: `epub_book.dart` lê o pacote (container → OPF → spine) e converte cada capítulo
   (XHTML lido com tolerância, pelo pacote `html`) em blocos: parágrafos, títulos, citações, listas, `pre`,

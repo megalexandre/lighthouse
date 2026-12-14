@@ -33,6 +33,7 @@ void main() {
       ('tvshows', true, [BaseItemKind.series]),
       ('music', true, [BaseItemKind.musicAlbum]),
       ('boxsets', true, [BaseItemKind.boxSet]),
+      ('books', false, <BaseItemKind>[]),
       ('homevideos', false, <BaseItemKind>[]),
       (null, false, <BaseItemKind>[]),
     ];
