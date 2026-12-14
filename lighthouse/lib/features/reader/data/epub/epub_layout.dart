@@ -156,11 +156,15 @@ class EpubLayout {
   int? _pageStart;
   double _y = 0;
 
+  /// The page being cut is a picture of a page (see [EpubPage.picture]).
+  Size? _picture;
+
   void _newPage() {
     if (_pieces.isEmpty) return;
-    pages.add(EpubPage(_pageStart ?? _length, _pieces));
+    pages.add(EpubPage(_pageStart ?? _length, _pieces, picture: _picture));
     _pieces = [];
     _pageStart = null;
+    _picture = null;
     _y = 0;
   }
 
@@ -191,7 +195,7 @@ class EpubLayout {
           case final TextBlock block:
             _text(block);
           case final ImageBlock block:
-            _image(block);
+            _image(block, alone: blocks.length == 1);
           case RuleBlock():
             _rule();
         }
@@ -330,7 +334,10 @@ class EpubLayout {
     _y += heading ? fontSize * 0.5 : 0;
   }
 
-  void _image(ImageBlock block) {
+  /// [alone]: the only thing in its chapter, as each page of a manga or a
+  /// comic made into an EPUB is: a page of its own, whatever its size (a
+  /// double page, wide, is less than half a tall page's height).
+  void _image(ImageBlock block, {bool alone = false}) {
     final bytes = book.images[block.path];
     final natural = bytes == null ? null : encodedImageSize(bytes);
     final start = _length;
@@ -338,7 +345,7 @@ class EpubLayout {
     if (natural == null || natural.width == 0 || natural.height == 0) return;
     final pixels = Size(natural.width.toDouble(), natural.height.toDouble());
     final shown = _fit(pixels, content);
-    if (shown.height >= content.height * _pageImage) {
+    if (alone || shown.height >= content.height * _pageImage) {
       return _fullPage(block.path, pixels, start);
     }
     _space(typography.fontSize * 0.6);
@@ -386,6 +393,7 @@ class EpubLayout {
         ) -
         Offset(margins.left, margins.top);
     _add(ImagePiece(path, at & shown), start);
+    _picture = natural;
     _newPage();
   }
 
@@ -663,10 +671,16 @@ class EpubLayout {
 /// One page: what it shows, and the book character it starts at.
 @immutable
 class EpubPage {
-  const EpubPage(this.start, this.pieces);
+  const EpubPage(this.start, this.pieces, {this.picture});
 
   final int start;
   final List<PagePiece> pieces;
+
+  /// The size in pixels of the image the page is, when it is one (a
+  /// manga's or a comic's page, a plate): such a page can be shown in its
+  /// own shape, a double page as wide as the screen, whatever the sheet
+  /// the book is laid out for. Null for a page of text.
+  final Size? picture;
 
   /// The images the page shows, by path in the zip.
   Iterable<ImagePiece> get images => pieces.whereType<ImagePiece>();

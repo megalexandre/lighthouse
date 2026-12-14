@@ -33,6 +33,7 @@ import 'page_curl/page_curl_view.dart';
 import 'reader_chrome.dart';
 import 'reader_overlays.dart';
 import 'search_palette.dart';
+import 'sheet_shape.dart';
 import 'spreads.dart';
 
 /// Reads a book page by page, or two pages side by side as an open book
@@ -1266,23 +1267,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _refocus();
   }
 
-  /// An EPUB's page: the shape of a book's, between 0.55 and 0.72 (wide
-  /// enough for comfortable lines on a phone, not a wall of text on a
-  /// desktop), as large as fits in [room] (the space one page gets).
-  static double _reflowAspect(Size room) {
-    if (room.isEmpty) return 2 / 3;
-    return room.aspectRatio.clamp(0.55, 0.72);
-  }
-
-  /// Whether a page of [aspect] (width ÷ height), as large as fits on
-  /// [screen], is nearly as wide as it: the sheet can be the whole screen,
-  /// its paper a thin band beside the page.
-  static bool _spansScreen(double aspect, Size screen) =>
-      !screen.isEmpty && aspect >= screen.aspectRatio * 0.75;
-
   /// The sheet an EPUB is laid out for, in [room].
   static Size _reflowSheet(Size room) {
-    final aspect = _reflowAspect(room);
+    final aspect = SheetShape.textAspect(room);
     final width = room.width / room.height > aspect
         ? room.height * aspect
         : room.width;
@@ -1368,29 +1355,35 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           }
           // The space each page gets.
           final pageRoom = twoPages ? Size(room.width / 2, room.height) : room;
-          final pageAspect = document.reflowable
-              ? _reflowAspect(pageRoom)
-              : session.pageCount == 0
-              ? 1.0
-              : document.pageAspectRatio(
-                  spreads.right(spread) ?? spreads.left(spread)!,
-                );
-          // One page: the sheet is the whole screen, no desk, when the page
-          // is about the screen's shape (a phone held up). On a wide screen
-          // it would sit in a sheet far wider than itself, which turned from
-          // the screen's edge, outside the drawing (a comic's page, an
-          // EPUB's picture of a page): it keeps its shape, on the desk. An
-          // EPUB on a small screen (a phone on its side) still fills it: a
-          // page of a book's shape there is too narrow for lines.
-          final fills =
-              bleed &&
-              !twoPages &&
-              ((document.reflowable && small) ||
-                  _spansScreen(pageAspect, constraints.biggest));
+          // The page shown, with one page: its own shape when it has one (a
+          // PDF's or a comic's page, an EPUB's picture of a page, a double
+          // page wide), else the sheet's (an EPUB's text). Two pages of an
+          // EPUB side by side are both the sheet laid out for them.
+          final shownPage = session.pageCount == 0
+              ? null
+              : spreads.right(spread) ?? spreads.left(spread)!;
+          final ownShape =
+              shownPage != null &&
+              !(document.reflowable && twoPages) &&
+              document.pageHasOwnShape(shownPage);
+          final shape = SheetShape.of(
+            screen: constraints.biggest,
+            room: pageRoom,
+            ownAspect: ownShape ? document.pageAspectRatio(shownPage) : null,
+            bleed: bleed,
+            twoPages: twoPages,
+            small: small,
+          );
+          final fills = shape.fills;
+          final pageAspect = shape.aspect;
           final margin = fills ? EdgeInsets.zero : around;
           if (document.reflowable) {
-            final sheet = fills ? constraints.biggest : _reflowSheet(pageRoom);
-            final keepClear = fills
+            // The sheet laid out stays as it is from page to page: a picture
+            // of a page in its own shape is drawn to fit the one shown.
+            final sheet = shape.textFills
+                ? constraints.biggest
+                : _reflowSheet(pageRoom);
+            final keepClear = shape.textFills
                 ? _keepClear(system, sheet.width)
                 : EdgeInsets.zero;
             // Pages are cut for the sheet once its size is known (after

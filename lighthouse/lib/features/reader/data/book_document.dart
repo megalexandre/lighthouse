@@ -159,6 +159,11 @@ abstract interface class BookDocument {
   /// Width ÷ height of page [index]: the sheet that turns has its shape.
   double pageAspectRatio(int index);
 
+  /// Whether page [index] has a shape of its own ([pageAspectRatio]): a
+  /// PDF's or a comic's page, an EPUB's picture of a page. An EPUB's page
+  /// of text has the shape of the sheet it was laid out for.
+  bool pageHasOwnShape(int index);
+
   /// Whether the pages depend on the space they get (an EPUB): such a
   /// book has no pages until [layout], and new ones whenever the size
   /// changes. A PDF or a comic has its pages ([FixedPages]).
@@ -225,6 +230,9 @@ mixin FixedPages implements BookDocument {
 
   @override
   bool get rightToLeft => false;
+
+  @override
+  bool pageHasOwnShape(int index) => true;
 
   @override
   bool layout(

@@ -17,6 +17,7 @@ import './step/i_am_back_on_the_books_page.dart';
 import './step/the_page_fills_the_screen.dart';
 import './step/the_text_of_is_clear_of_the_phones_bars.dart';
 import './step/the_picture_is_as_wide_as_the_screen.dart';
+import './step/i_read_past_its_cover.dart';
 import './step/the_lines_of_are_at_most_wide.dart';
 import './step/the_bars_are_hidden.dart';
 import './step/the_phones_bars_are_hidden.dart';
@@ -123,7 +124,7 @@ void main() {
         await beforeEach('''The page is the whole screen on its side''');
         await bddSetUp(tester);
         await theAppRunsOnA(tester, 'phone on its side');
-        await iRead(tester, 'book-epub');
+        await iReadPastItsCover(tester, 'book-epub');
         await thePageFillsTheScreen(tester);
         await theTextOfIsClearOfThePhonesBars(tester, 'book-epub');
         await theLinesOfAreAtMostWide(tester, 'book-epub', 640);

@@ -193,6 +193,34 @@ void main() {
     );
   });
 
+  test('an image alone in its chapter is a picture of a page, in its own '
+      'shape; one beside text is not', () {
+    // A manga made into an EPUB: a chapter per page, a double page wide.
+    final layout = EpubLayout(
+      EpubBook.read(
+        buildEpub(
+          [
+            '<img src="../single.png"/>',
+            '<p><img src="../double.png"/></p>',
+            '<p>${'word ' * 20}</p><img src="../figure.png"/>',
+          ],
+          files: {
+            'single.png': pngHeader(1000, 1500),
+            'double.png': pngHeader(2000, 1500),
+            'figure.png': pngHeader(400, 300),
+          },
+        ),
+      ),
+      const Size(400, 600),
+    );
+    addTearDown(layout.dispose);
+    expect(layout.pages.map((p) => p.picture), [
+      const Size(1000, 1500),
+      const Size(2000, 1500),
+      null,
+    ]);
+  });
+
   test('a list item shows its bullet; the text is what is counted', () {
     final layout = EpubLayout(
       EpubBook.read(buildEpub(['<ol><li>first</li><li>second</li></ol>'])),

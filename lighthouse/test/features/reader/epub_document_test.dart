@@ -248,6 +248,39 @@ void main() {
       },
     );
 
+    test('a picture of a page has its own shape, drawn as large as fits; a '
+        'page of text has the sheet\'s', () async {
+      const red = Color(0xFFFF0000);
+      final doc = EpubBookDocument(
+        EpubBook.read(
+          buildEpub(
+            ['<img src="../double.png"/>', '<p>${'word ' * 20}</p>'],
+            files: {'double.png': await png(red, width: 80, height: 60)},
+          ),
+        ),
+      );
+      addTearDown(doc.dispose);
+      doc.layout(size, type);
+      expect(doc.pageHasOwnShape(0), isTrue);
+      expect(doc.pageAspectRatio(0), closeTo(4 / 3, 0.001));
+      expect(doc.pageHasOwnShape(1), isFalse);
+      expect(doc.pageAspectRatio(1), size.aspectRatio);
+      // Shown wide, a double page on a wide screen: the picture, its shape,
+      // all of it red.
+      final image = await doc.pageImage(
+        0,
+        const Size(1200, 600),
+        ReaderTheme.light.colors,
+      );
+      addTearDown(image.dispose);
+      expect((image.width, image.height), (800, 600));
+      final bytes = (await image.toByteData())!;
+      for (final (x, y) in [(2, 2), (400, 300), (797, 597)]) {
+        final i = (y * image.width + x) * 4;
+        expect([bytes.getUint8(i), bytes.getUint8(i + 1)], [0xFF, 0]);
+      }
+    });
+
     test('two pages asking at once both get it; one that cannot be read is '
         'left blank', () async {
       const blue = Color(0xFF0000FF);

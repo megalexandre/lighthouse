@@ -6,7 +6,9 @@ Feature: Full screen with a mouse
   from the edge of the screen, far from the page. F11 or F, or the button in the top bar, go in and
   out; Esc leaves full screen before it leaves the book. Going in hides the
   bars; a click in the middle brings them back over the page. Leaving the
-  book leaves full screen too.
+  book leaves full screen too. Every format follows the same rule: a page
+  of its own shape (a comic's, a PDF's, an EPUB's picture of a page) as
+  wide as the screen, such as a double page, is the whole screen.
 
   Background:
     Given the app is signed in
@@ -77,3 +79,19 @@ Feature: Full screen with a mouse
     And I press {'F11'}
     Then the window is full screen
     And the page has a book's shape
+
+  Scenario Outline: On a wide screen a double page is the whole screen, in <format>
+    Given the window is {1600} by {900}
+    And a manga {'book-manga'} as {<format>} with a page, then a double page
+    When I read {'book-manga'}
+    And I pick the {'single'} page layout
+    And I press {'F'}
+    Then the window is full screen
+    And the page is on the desk, {200} by {300}
+    When I turn the page with the right arrow key
+    Then the page fills the screen
+
+    Examples:
+      | format |
+      | 'cbz'  |
+      | 'epub' |
