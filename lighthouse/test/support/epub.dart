@@ -122,3 +122,33 @@ List<int> pngHeader(int width, int height) => [
   height >> 24 & 0xFF, height >> 16 & 0xFF, height >> 8 & 0xFF, height & 0xFF,
   8, 6, 0, 0, 0,
 ];
+
+/// A real [width] × [height] PNG, all one grey: a page a comic or an EPUB
+/// can show (made without the engine, so a test on a fake clock can use it).
+List<int> greyPng(int width, int height, {int grey = 0x80}) {
+  List<int> chunk(String type, List<int> data) {
+    final body = [...ascii.encode(type), ...data];
+    final crc = getCrc32(body);
+    return [..._u32(data.length), ...body, ..._u32(crc)];
+  }
+
+  final rows = <int>[
+    for (var y = 0; y < height; y++) ...[
+      0,
+      for (var x = 0; x < width; x++) grey,
+    ],
+  ];
+  return [
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, //
+    ...chunk('IHDR', [..._u32(width), ..._u32(height), 8, 0, 0, 0, 0]),
+    ...chunk('IDAT', ZLibEncoder().encode(rows)),
+    ...chunk('IEND', const []),
+  ];
+}
+
+List<int> _u32(int n) => [
+  n >> 24 & 0xFF,
+  n >> 16 & 0xFF,
+  n >> 8 & 0xFF,
+  n & 0xFF,
+];

@@ -48,14 +48,39 @@ void main() {
     );
   });
 
-  Future<Map<String, BaseItemDto>> all() async {
-    final views = await library.views();
-    final view = views.firstWhere((v) => v.collectionType == 'books');
-    final page = await library.children(view, startIndex: 0, limit: 50);
+  /// What [parent]'s grid lists, by name.
+  Future<Map<String, BaseItemDto>> children(BaseItemDto parent) async {
+    final page = await library.children(parent, startIndex: 0, limit: 50);
     return {for (final b in page.items) b.name: b};
   }
 
-  test('the Books library lists the three books', () async {
+  Future<BaseItemDto> booksView() async =>
+      (await library.views()).firstWhere((v) => v.collectionType == 'books');
+
+  /// The books, in their author's folder.
+  Future<Map<String, BaseItemDto>> all() async =>
+      children((await children(await booksView()))[Fixtures.testAuthor]!);
+
+  test('the Books library lists its folders, as on disk', () async {
+    final top = await children(await booksView());
+    expect(top.keys, [Fixtures.testAuthor]);
+    expect(top[Fixtures.testAuthor]!.type, BaseItemKind.folder);
+  });
+
+  test("a folder's first two books and how many, for its card", () async {
+    final author = (await children(await booksView()))[Fixtures.testAuthor]!;
+    final books = await library.folderBooks(author.id);
+    expect(books.totalRecordCount, Fixtures.bookCount);
+    expect(books.items.map((b) => b.name), [
+      Fixtures.testBook,
+      Fixtures.testComic,
+    ]);
+    // The library holds folders, no books right inside: not a series.
+    final top = await library.folderBooks((await booksView()).id);
+    expect(top.totalRecordCount, 0);
+  });
+
+  test("the author's folder lists the three books", () async {
     final found = await all();
     expect(
       found.keys,

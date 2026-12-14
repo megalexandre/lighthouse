@@ -231,6 +231,16 @@ bordas, teclado), progresso no servidor.
   10000 ticks por página e calcula a % lida com ela; a posição segue essa escala (`reading_position.dart`), então
   a % do servidor e outros clientes concordam. Chegar à última página marca como lido. Fixtures: um PDF, um CBZ e
   um EPUB pequenos e determinísticos (`tool/gen_books.py`).
+  Depois: a biblioteca de livros lista as pastas, como o web client do servidor ("Pastas"), e não todos os livros
+  de uma vez (`childrenQuery`): um autor ou uma série de mangás é uma pasta com capa, o visto de lido e quantos
+  faltam; aberta, a grade dos livros dela. Achatada, os 30 volumes de uma série enterravam o resto. No 12.4 a pasta
+  própria de cada livro (`Autor/Livro/livro.pdf`) some: a biblioteca mostra o autor, e o autor os livros.
+  Card de série (como no Play Livros): uma pasta com livros mostra as capas empilhadas, a da pasta na frente (o
+  servidor a faz do primeiro livro; sem ela, a do primeiro livro) e a do segundo aparecendo atrás, mais escura, com
+  a marca de série e os marcadores de lido na capa da frente; embaixo, "31 volumes". Um pedido pequeno por pasta
+  (`folderBooks`: os dois primeiros livros dela e o total), feito quando o card aparece e guardado enquanto durar a
+  sessão (`bookSeriesProvider`); falhando, o card é o de pasta comum. Uma pasta sem livros (só pastas, ou vídeos)
+  continua como era. Fica para depois: na tela da série, "Continuar: Vol. 13".
 - **L2 (feita):** EPUB paginado, com paginador próprio (no Linux o Flutter não tem WebView confiável).
   `reader/data/epub/`: `epub_book.dart` lê o pacote (container → OPF → spine) e converte cada capítulo
   (XHTML lido com tolerância, pelo pacote `html`) em blocos: parágrafos, títulos, citações, listas, `pre`,
@@ -668,9 +678,21 @@ Achados no código, que no Android quebram sem erro visível:
   - Tela cheia no toque: a folha é a tela inteira, de borda a borda, sem mesa em volta (com duas páginas, num tablet,
     continua o livro aberto sobre a mesa). Num EPUB o texto desvia da câmera e das barras do sistema (`keepClear`) e a
     linha tem no máximo 640 px; um PDF ou quadrinho aparece o maior que couber, sem corte, com o papel em volta. Isso só quando a página, do maior
-    tamanho que couber, tem pelo menos 75% da largura da tela (`_spansScreen`: o celular em pé); numa tela larga (o
+    tamanho que couber, tem pelo menos 75% da largura da tela (`SheetShape.spansScreen`: o celular em pé); numa tela larga (o
     desktop em tela cheia, o celular deitado) a folha seria muito mais larga que a página, e a virada nascia na borda
-    da tela, fora do desenho: a página fica na forma dela, sobre a mesa, a maior que couber. As barras do
+    da tela, fora do desenho: a página fica na forma dela, sobre a mesa, a maior que couber. O EPUB também (a forma
+    de livro, 0,55 a 0,72, como na janela): um mangá em EPUB, com uma imagem por página, virava da borda da tela.
+    Exceção: o EPUB numa tela pequena (o celular deitado) continua na tela inteira, porque uma página em forma de
+    livro ali ficaria estreita demais para as linhas.
+  - A regra é uma só para todos os formatos (`SheetShape`, em `presentation/sheet_shape.dart`, função pura com
+    testes): cada página tem uma forma, a própria (a de um PDF ou quadrinho, a imagem que é uma página inteira num
+    EPUB, uma página dupla) ou, no texto de um EPUB, a da folha diagramada. Uma página da forma da tela vira a tela
+    inteira; uma bem mais estreita fica sobre a mesa. Assim uma página dupla (duas páginas escaneadas como uma) numa
+    tela larga ocupa a tela inteira, num CBZ, PDF ou EPUB, e a página simples seguinte volta à mesa. Só o que é
+    estritamente do EPUB fica nele: reconhecer a página-imagem (uma imagem sozinha no capítulo, ou do tamanho da
+    página: `EpubPage.picture`) e desenhá-la na forma dela, inteira (`pageHasOwnShape`, `pageAspectRatio`). O texto
+    continua diagramado na mesma folha de livro de página a página, seja qual for a página mostrada (`textFills`).
+    Cenário com CBZ e EPUB em `full_screen.feature`. As barras do
     leitor vêm por cima dela. O livro já abre sem barras (enquanto carrega, ou se falhar, as do Android ficam); o toque
     no meio mostra e esconde as do leitor e as do Android juntas (`AppWindow`, modo imersivo); sair do livro devolve
     as barras. A faixa da câmera faz parte da tela (`windowLayoutInDisplayCutoutMode`; antes do Android 15 ela ficaria

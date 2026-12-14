@@ -26,6 +26,8 @@ BaseItemDto itemNamed(String name) => [
   TestItems.booksView,
   ...app.library.movies,
   ...app.library.books,
+  TestItems.testSeries,
+  ...TestItems.seriesVolumes,
   app.library.show,
   ...app.library.seasonItems,
   ...app.library.episodeItems,

@@ -34,7 +34,7 @@ Feature: Reading on a phone
 
   Scenario: The page is the whole screen on its side
     Given the app runs on a {'phone on its side'}
-    When I read {'book-epub'}
+    When I read {'book-epub'} past its cover
     Then the page fills the screen
     And the text of {'book-epub'} is clear of the phone's bars
     And the lines of {'book-epub'} are at most {640} wide

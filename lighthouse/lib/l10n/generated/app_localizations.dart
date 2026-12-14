@@ -273,6 +273,18 @@ abstract class AppLocalizations {
   /// **'{percent}% read'**
   String bookPercentRead(int percent);
 
+  /// Under a series of books' cover (a folder of books, a manga's volumes): how many books it holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 volume} other{{count} volumes}}'**
+  String bookVolumes(int count);
+
+  /// For screen readers: the mark on the card of a series of books (stacked covers).
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get seriesOfBooks;
+
   /// Title of the login screen and its button.
   ///
   /// In en, this message translates to:

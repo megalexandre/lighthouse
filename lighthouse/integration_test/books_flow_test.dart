@@ -55,6 +55,10 @@ void main() {
     final books = onScreen(HomeScreen, find.text('Books'));
     await waitFor(tester, books);
     await tapOn(tester, books);
+    // The library lists its folders, as on disk.
+    final author = onScreen(LibraryScreen, find.text(Fixtures.testAuthor));
+    await waitFor(tester, author);
+    await tapOn(tester, author);
     final card = onScreen(LibraryScreen, find.text(name));
     await waitFor(tester, card);
     await tapOn(tester, card);

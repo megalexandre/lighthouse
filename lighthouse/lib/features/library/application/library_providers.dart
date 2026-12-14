@@ -126,6 +126,34 @@ final itemProvider = FutureProvider.autoDispose.family<BaseItemDto, String>(
   (ref, id) => ref.watch(libraryRepositoryProvider).item(id),
 );
 
+/// A folder of books seen as a series: its first book (whose cover stands
+/// for a folder without one of its own), its second (the cover behind;
+/// null with one book) and how many books it holds.
+typedef BookSeries = ({BaseItemDto first, BaseItemDto? second, int count});
+
+/// [folderId] as a series of books; null when it holds none (a folder of
+/// folders, of videos), or they could not be listed (logged): its card is
+/// then a plain folder's. Kept while the session lasts: a grid scrolled
+/// back does not ask again.
+final bookSeriesProvider = FutureProvider.autoDispose
+    .family<BookSeries?, String>((ref, folderId) async {
+      final repository = ref.watch(libraryRepositoryProvider);
+      try {
+        final page = await repository.folderBooks(folderId);
+        final count = page.totalRecordCount;
+        ref.keepAlive();
+        if (count == 0 || page.items.isEmpty) return null;
+        return (
+          first: page.items.first,
+          second: page.items.elementAtOrNull(1),
+          count: count,
+        );
+      } on Failure catch (e) {
+        log.warning('library', 'books of folder $folderId not listed', e);
+        return null;
+      }
+    });
+
 final seasonsProvider = FutureProvider.autoDispose
     .family<List<BaseItemDto>, String>(
       (ref, seriesId) => ref.watch(libraryRepositoryProvider).seasons(seriesId),

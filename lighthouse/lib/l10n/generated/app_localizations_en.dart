@@ -127,6 +127,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String bookVolumes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count volumes',
+      one: '1 volume',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get seriesOfBooks => 'Series';
+
+  @override
   String get signIn => 'Sign in';
 
   @override

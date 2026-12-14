@@ -63,6 +63,11 @@ abstract interface class LibraryRepository {
   /// Tracks of an album, in disc and track order.
   Future<List<BaseItemDto>> tracks(String albumId);
 
+  /// The first [limit] books right inside the folder [folderId], by name,
+  /// and how many it holds in all: a series of books (a manga's volumes)
+  /// shows its first two on its card, stacked, and counts them.
+  Future<BaseItemDtoQueryResult> folderBooks(String folderId, {int limit});
+
   /// Movies or series like [itemId], best match first ("More like this").
   Future<List<BaseItemDto>> similar(String itemId);
 
@@ -108,7 +113,9 @@ const homeRowLimit = 16;
 
 /// What a grid of [parent]'s children lists: a movie library lists every
 /// movie in it, wherever it sits in folders; a plain folder lists what is
-/// directly inside.
+/// directly inside. So does a book library, as the server's web client
+/// shows it: its folders (an author, a series of mangas), each a grid of
+/// its books; listed whole, thirty volumes of a series buried the rest.
 ({bool recursive, List<BaseItemKind> types}) childrenQuery(
   BaseItemDto parent,
 ) => switch (parent.collectionType) {
@@ -116,7 +123,6 @@ const homeRowLimit = 16;
   'tvshows' => (recursive: true, types: [BaseItemKind.series]),
   'music' => (recursive: true, types: [BaseItemKind.musicAlbum]),
   'boxsets' => (recursive: true, types: [BaseItemKind.boxSet]),
-  'books' => (recursive: true, types: [BaseItemKind.book]),
   _ => (recursive: false, types: const []),
 };
 
@@ -271,6 +277,19 @@ class JellyfinLibraryRepository implements LibraryRepository {
   );
 
   @override
+  Future<BaseItemDtoQueryResult> folderBooks(
+    String folderId, {
+    int limit = 2,
+  }) => _call(
+    (api) => api.items(
+      userId: _user,
+      parentId: folderId,
+      includeItemTypes: const [BaseItemKind.book],
+      limit: limit,
+    ),
+  );
+
+  @override
   Future<List<BaseItemDto>> similar(String itemId) => _call(
     (api) async =>
         (await api.similar(_user, itemId, limit: similarLimit)).items,
@@ -420,6 +439,12 @@ class SignedOutLibraryRepository implements LibraryRepository {
 
   @override
   Future<List<BaseItemDto>> tracks(String albumId) => _fail();
+
+  @override
+  Future<BaseItemDtoQueryResult> folderBooks(
+    String folderId, {
+    int limit = 2,
+  }) => _fail();
 
   @override
   Uri? imageUrl(BaseItemDto item, {required int maxWidth}) => null;

@@ -5,6 +5,8 @@ Feature: Cards
   plays at once; a Prime card opens, after a moment, a panel with the
   whole item, whose main button plays it, or plays a series from its next
   episode (the first, when not started). Reduced motion keeps cards still.
+  A series of books (a folder of them, a manga's volumes) shows its first
+  two covers stacked, the series mark, and how many books it holds.
 
   Background:
     Given the app is signed in
@@ -176,3 +178,11 @@ Feature: Cards
     And I rest the mouse on {'Test Comic'}
     And after a moment the panel opens
     Then the panel shows {'Continue reading'}
+
+  Scenario: A series of books shows its covers stacked, and how many
+    When I open the {'Books'} library
+    Then {'Test Series'} is a series of {3} books
+    And {'Test Comic'} is not a series
+    When I open {'Test Series'}
+    Then I see {'Test Series Vol. 1'}
+    And I see {'Test Series Vol. 3'}

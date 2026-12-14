@@ -187,6 +187,19 @@
       }
     }
   },
+  "bookVolumes": "{count, plural, =1{1 volume} other{{count} volumes}}",
+  "@bookVolumes": {
+    "description": "Under a series of books' cover (a folder of books, a manga's volumes): how many books it holds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seriesOfBooks": "Series",
+  "@seriesOfBooks": {
+    "description": "For screen readers: the mark on the card of a series of books (stacked covers)."
+  },
   "signIn": "Sign in",
   "@signIn": {
     "description": "Title of the login screen and its button."

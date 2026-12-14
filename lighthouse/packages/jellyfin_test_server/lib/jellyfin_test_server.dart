@@ -35,6 +35,9 @@ abstract final class Fixtures {
   static const testBook = 'Test Book';
   static const testComic = 'Test Comic';
   static const testNovel = 'Test Novel';
+
+  /// The folder the books are in, the first thing their library lists.
+  static const testAuthor = 'Test Author';
   static const bookPages = 5;
 
   /// Items with a local poster (fixtures/media/**/poster.jpg, folder.jpg).

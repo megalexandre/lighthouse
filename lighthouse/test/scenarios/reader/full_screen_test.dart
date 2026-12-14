@@ -23,6 +23,10 @@ import './step/the_window_leaves_full_screen_by_itself.dart';
 import './step/i_close_the_book.dart';
 import './step/i_pick_the_page_layout.dart';
 import './step/the_page_has_the_shape_of_its_picture.dart';
+import './step/the_page_has_a_books_shape.dart';
+import './step/a_manga_as_with_a_page_then_a_double_page.dart';
+import './step/the_page_is_on_the_desk_by.dart';
+import './step/i_turn_the_page_with_the_right_arrow_key.dart';
 
 void main() {
   setUpAll(() async {
@@ -184,6 +188,83 @@ void main() {
       } finally {
         await afterEach(
           '''On a wide screen a comic's page keeps its shape''',
+          success,
+        );
+      }
+    });
+    testWidgets('''On a wide screen an EPUB's page keeps a book's shape''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''On a wide screen an EPUB's page keeps a book's shape''');
+        await bddSetUp(tester);
+        await theWindowIsBy(tester, 1600, 900);
+        await iRead(tester, 'book-epub');
+        await iPickThePageLayout(tester, 'single');
+        await iPress(tester, 'F11');
+        await theWindowIsFullScreen(tester);
+        await thePageHasABooksShape(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''On a wide screen an EPUB's page keeps a book's shape''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''On a wide screen a double page is the whole screen, in <format> ('cbz')''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''On a wide screen a double page is the whole screen, in <format> ('cbz')''');
+        await bddSetUp(tester);
+        await theWindowIsBy(tester, 1600, 900);
+        await aMangaAsWithAPageThenADoublePage(tester, 'book-manga', 'cbz');
+        await iRead(tester, 'book-manga');
+        await iPickThePageLayout(tester, 'single');
+        await iPress(tester, 'F');
+        await theWindowIsFullScreen(tester);
+        await thePageIsOnTheDeskBy(tester, 200, 300);
+        await iTurnThePageWithTheRightArrowKey(tester);
+        await thePageFillsTheScreen(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''On a wide screen a double page is the whole screen, in <format> ('cbz')''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''On a wide screen a double page is the whole screen, in <format> ('epub')''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''On a wide screen a double page is the whole screen, in <format> ('epub')''');
+        await bddSetUp(tester);
+        await theWindowIsBy(tester, 1600, 900);
+        await aMangaAsWithAPageThenADoublePage(tester, 'book-manga', 'epub');
+        await iRead(tester, 'book-manga');
+        await iPickThePageLayout(tester, 'single');
+        await iPress(tester, 'F');
+        await theWindowIsFullScreen(tester);
+        await thePageIsOnTheDeskBy(tester, 200, 300);
+        await iTurnThePageWithTheRightArrowKey(tester);
+        await thePageFillsTheScreen(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''On a wide screen a double page is the whole screen, in <format> ('epub')''',
           success,
         );
       }

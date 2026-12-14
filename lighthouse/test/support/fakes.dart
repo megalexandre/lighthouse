@@ -241,6 +241,23 @@ abstract final class TestItems {
     runTimeTicks: 10000000,
   );
 
+  /// A series of books: a folder of the Books library with three
+  /// volumes, as a manga's is on disk.
+  static const testSeries = BaseItemDto(
+    id: 'folder-series',
+    name: 'Test Series',
+    type: BaseItemKind.folder,
+  );
+  static final seriesVolumes = [
+    for (var n = 1; n <= 3; n++)
+      BaseItemDto(
+        id: 'series-vol-$n',
+        name: 'Test Series Vol. $n',
+        type: BaseItemKind.book,
+        runTimeTicks: 50000,
+      ),
+  ];
+
   static final tracks = [
     for (var n = 1; n <= 2; n++)
       BaseItemDto(
@@ -300,7 +317,8 @@ class FakeLibraryRepository implements LibraryRepository {
     'view-movies' => movies,
     'view-shows' => [show],
     'view-music' => [TestItems.testAlbum],
-    'view-books' => books,
+    'view-books' => [...books, TestItems.testSeries],
+    'folder-series' => TestItems.seriesVolumes,
     _ => const [],
   };
 
@@ -308,6 +326,8 @@ class FakeLibraryRepository implements LibraryRepository {
     ...viewItems,
     TestItems.booksView,
     ...books,
+    TestItems.testSeries,
+    ...TestItems.seriesVolumes,
     ...movies,
     show,
     ...seasonItems,
@@ -419,6 +439,21 @@ class FakeLibraryRepository implements LibraryRepository {
   @override
   Future<List<BaseItemDto>> tracks(String albumId) =>
       _answer('tracks', () => TestItems.tracks);
+
+  @override
+  Future<BaseItemDtoQueryResult> folderBooks(
+    String folderId, {
+    int limit = 2,
+  }) => _answer('folderBooks', () {
+    final books = _childrenOf(folderId)
+        .where((i) => i.type == BaseItemKind.book)
+        .toList();
+    return BaseItemDtoQueryResult(
+      items: books.take(limit).toList(),
+      totalRecordCount: books.length,
+      startIndex: 0,
+    );
+  });
 
   /// What "More like this" lists (none unless a scenario says so).
   List<BaseItemDto> similarItems = [];

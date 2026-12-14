@@ -137,7 +137,23 @@ class EpubBookDocument implements BookDocument {
   }
 
   @override
-  double pageAspectRatio(int index) => _layout?.size.aspectRatio ?? 2 / 3;
+  double pageAspectRatio(int index) {
+    final layout = _layout;
+    if (layout == null || index >= layout.pages.length) return 2 / 3;
+    final picture = layout.pages[index].picture;
+    return picture == null || picture.isEmpty
+        ? layout.size.aspectRatio
+        : picture.aspectRatio;
+  }
+
+  /// A picture of a page; a page of text has the sheet's shape.
+  @override
+  bool pageHasOwnShape(int index) {
+    final layout = _layout;
+    return layout != null &&
+        index < layout.pages.length &&
+        layout.pages[index].picture != null;
+  }
 
   @override
   double fractionOf(int index) => _layout?.fractionOf(index) ?? 0;
@@ -343,18 +359,31 @@ class EpubBookDocument implements BookDocument {
     final layout = _current;
     final images = await _imagesFor(layout.pages[index]);
     try {
-      final scale = math.min(
-        maxSize.width / layout.size.width,
-        maxSize.height / layout.size.height,
-      );
+      final own = layout.pages[index].picture;
+      // A picture of a page shown in its own shape: that shape, as large as
+      // fits. Anything else: the sheet laid out, scaled.
+      final size = own != null && !_sameShape(maxSize, layout.size)
+          ? applyBoxFit(BoxFit.contain, own, maxSize).destination
+          : layout.size *
+                math.min(
+                  maxSize.width / layout.size.width,
+                  maxSize.height / layout.size.height,
+                );
       final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder)..scale(scale);
-      layout.paint(canvas, index, images, ink: colors.ink, marks: marks);
+      _paintPage(
+        Canvas(recorder),
+        layout,
+        index,
+        size,
+        images,
+        ink: colors.ink,
+        marks: marks,
+      );
       final picture = recorder.endRecording();
       try {
         return await picture.toImage(
-          math.max(1, (layout.size.width * scale).round()),
-          math.max(1, (layout.size.height * scale).round()),
+          math.max(1, size.width.round()),
+          math.max(1, size.height.round()),
         );
       } finally {
         picture.dispose();
@@ -364,6 +393,49 @@ class EpubBookDocument implements BookDocument {
         image.dispose();
       }
     }
+  }
+
+  /// Whether [a] and [b] have the same shape, near enough: a sheet shown
+  /// as laid out (a hair off while a window changes).
+  static bool _sameShape(Size a, Size b) =>
+      (a.aspectRatio - b.aspectRatio).abs() < 0.02;
+
+  /// Draws page [index] of [layout] over [size]: a picture of a page shown
+  /// in a shape other than the sheet's (its own) fills it, as large as
+  /// fits, in the middle; anything else is the sheet laid out, scaled to
+  /// fit.
+  static void _paintPage(
+    Canvas canvas,
+    EpubLayout layout,
+    int index,
+    Size size,
+    Map<String, ui.Image> images, {
+    required Color ink,
+    List<PageMark> marks = const [],
+  }) {
+    final page = layout.pages[index];
+    final own = page.picture;
+    if (own != null && !_sameShape(size, layout.size)) {
+      final image = images[page.images.first.path];
+      if (image == null) return;
+      final shown = applyBoxFit(BoxFit.contain, own, size).destination;
+      canvas.drawImageRect(
+        image,
+        Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+        Alignment.center.inscribe(shown, Offset.zero & size),
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+      return;
+    }
+    final scale = math.min(
+      size.width / layout.size.width,
+      size.height / layout.size.height,
+    );
+    canvas
+      ..save()
+      ..scale(scale);
+    layout.paint(canvas, index, images, ink: ink, marks: marks);
+    canvas.restore();
   }
 
   /// The page's images decoded into the cache, for its live page to find.
@@ -539,20 +611,18 @@ class _PagePainter extends CustomPainter {
   final Color ink;
   final List<PageMark> marks;
 
+  // The sheet can differ by a hair from the size laid out for (while the
+  // window changes), or be a picture of a page's own shape.
   @override
-  void paint(Canvas canvas, Size size) {
-    // The sheet can differ by a hair from the size laid out for (while
-    // the window changes): scaled to fit.
-    final scale = math.min(
-      size.width / layout.size.width,
-      size.height / layout.size.height,
-    );
-    canvas
-      ..save()
-      ..scale(scale);
-    layout.paint(canvas, index, images, ink: ink, marks: marks);
-    canvas.restore();
-  }
+  void paint(Canvas canvas, Size size) => EpubBookDocument._paintPage(
+    canvas,
+    layout,
+    index,
+    size,
+    images,
+    ink: ink,
+    marks: marks,
+  );
 
   @override
   bool shouldRepaint(_PagePainter old) =>
