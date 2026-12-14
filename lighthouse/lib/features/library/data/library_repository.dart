@@ -63,6 +63,11 @@ abstract interface class LibraryRepository {
   /// Tracks of an album, in disc and track order.
   Future<List<BaseItemDto>> tracks(String albumId);
 
+  /// The first [limit] books right inside the folder [folderId], by name,
+  /// and how many it holds in all: a series of books (a manga's volumes)
+  /// shows its first two on its card, stacked, and counts them.
+  Future<BaseItemDtoQueryResult> folderBooks(String folderId, {int limit});
+
   /// Movies or series like [itemId], best match first ("More like this").
   Future<List<BaseItemDto>> similar(String itemId);
 
@@ -272,6 +277,19 @@ class JellyfinLibraryRepository implements LibraryRepository {
   );
 
   @override
+  Future<BaseItemDtoQueryResult> folderBooks(
+    String folderId, {
+    int limit = 2,
+  }) => _call(
+    (api) => api.items(
+      userId: _user,
+      parentId: folderId,
+      includeItemTypes: const [BaseItemKind.book],
+      limit: limit,
+    ),
+  );
+
+  @override
   Future<List<BaseItemDto>> similar(String itemId) => _call(
     (api) async =>
         (await api.similar(_user, itemId, limit: similarLimit)).items,
@@ -421,6 +439,12 @@ class SignedOutLibraryRepository implements LibraryRepository {
 
   @override
   Future<List<BaseItemDto>> tracks(String albumId) => _fail();
+
+  @override
+  Future<BaseItemDtoQueryResult> folderBooks(
+    String folderId, {
+    int limit = 2,
+  }) => _fail();
 
   @override
   Uri? imageUrl(BaseItemDto item, {required int maxWidth}) => null;

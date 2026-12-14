@@ -51,6 +51,9 @@ import './step/i_see_in_the_row.dart';
 import './step/the_panel_shows_how_much_is_watched.dart';
 import './step/the_reader_is_open.dart';
 import './step/was_left_on_page.dart';
+import './step/is_a_series_of_books.dart';
+import './step/is_not_a_series.dart';
+import './step/i_see.dart';
 
 void main() {
   setUpAll(() async {
@@ -543,6 +546,29 @@ void main() {
       } finally {
         await afterEach(
           '''In Prime, a started book's panel goes on reading''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A series of books shows its covers stacked, and how many''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A series of books shows its covers stacked, and how many''');
+        await bddSetUp(tester);
+        await iOpenTheLibrary(tester, 'Books');
+        await isASeriesOfBooks(tester, 'Test Series', 3);
+        await isNotASeries(tester, 'Test Comic');
+        await iOpen(tester, 'Test Series');
+        await iSee(tester, 'Test Series Vol. 1');
+        await iSee(tester, 'Test Series Vol. 3');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A series of books shows its covers stacked, and how many''',
           success,
         );
       }

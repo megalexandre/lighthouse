@@ -17,6 +17,7 @@ import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
 import '../../../router.dart';
 import '../../../widgets/skeleton.dart';
+import '../application/library_providers.dart';
 import '../data/library_repository.dart';
 import 'card_actions.dart';
 import 'card_popover.dart';
@@ -137,6 +138,12 @@ class ItemCard extends StatefulWidget {
   /// The check of a watched (or read) item, on its card and on its row in
   /// a season.
   static const watchedMark = Key('item.watchedMark');
+
+  /// The mark of a series of books (a folder of them), its covers stacked.
+  static const seriesMark = Key('item.seriesMark');
+
+  /// The cover behind a series' own: its second book.
+  static const seriesBack = Key('item.seriesBack');
 
   /// Height of the two text lines under the picture at the default font
   /// size, and the least they get.
@@ -442,7 +449,7 @@ class _ItemCardState extends State<ItemCard> {
 /// The card's picture: rounded, lifted (shadow and focus ring) while
 /// hovered or focused, with the play disc then, the watched check or the
 /// count of unplayed episodes, and the progress bar once started.
-class _Picture extends StatelessWidget {
+class _Picture extends ConsumerWidget {
   const _Picture({
     super.key,
     required this.item,
@@ -469,9 +476,11 @@ class _Picture extends StatelessWidget {
   final bool showsWatched;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.tokens;
     final primary = Theme.of(context).colorScheme.primary;
+    // A series' marks go on its front cover, not on the one behind.
+    final marks = 8 + _FolderPicture.behind(ref, item, width);
     final data = item.userData;
     final progress = (data?.playedPercentage ?? 0) / 100;
     final unplayed = data?.unplayedItemCount ?? 0;
@@ -498,20 +507,26 @@ class _Picture extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              ItemImage(item: item, width: width),
+              if (item.type == BaseItemKind.folder)
+                _FolderPicture(item: item, width: width)
+              else
+                ItemImage(item: item, width: width),
               if (playRoute case final route? when lifted)
                 _PlayOverlay(item: item, route: route),
               if (showsWatched && (data?.played ?? false))
-                const Positioned(
+                Positioned(
                   key: ItemCard.watchedMark,
                   top: 8,
-                  right: 8,
-                  child: _Disc(size: 24, child: Icon(Icons.check, size: 16)),
+                  right: marks,
+                  child: const _Disc(
+                    size: 24,
+                    child: Icon(Icons.check, size: 16),
+                  ),
                 )
               else if (unplayed > 0)
                 Positioned(
                   top: 8,
-                  right: 8,
+                  right: marks,
                   child: _Disc(size: 24, child: Text('$unplayed')),
                 ),
               if (progress > 0)
@@ -573,9 +588,114 @@ class _Progress extends StatelessWidget {
   );
 }
 
+/// A folder's picture. A series of books (a folder of them: a manga's
+/// volumes, an author's books) shows them as a pile, as a bookshop app
+/// does: the folder's cover (the server makes it from its first book) in
+/// front, its second book's peeking out behind, and the series mark. Any
+/// other folder, or one not listed yet, has its own picture.
+class _FolderPicture extends ConsumerWidget {
+  const _FolderPicture({required this.item, required this.width});
+
+  final BaseItemDto item;
+  final double width;
+
+  /// The width of the cover in front, of the card's: the rest is the one
+  /// behind.
+  static const _front = 0.86;
+
+  /// How much of [item]'s card, [width] wide, is the cover behind: none
+  /// unless it is a series of books with two or more.
+  static double behind(WidgetRef ref, BaseItemDto item, double width) {
+    if (item.type != BaseItemKind.folder) return 0;
+    final series = ref.watch(bookSeriesProvider(item.id)).value;
+    return series?.second == null ? 0 : width * (1 - _front);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final series = ref.watch(bookSeriesProvider(item.id)).value;
+    if (series == null) return ItemImage(item: item, width: width);
+    final tokens = context.tokens;
+    final second = series.second;
+    final cover = second == null ? 1.0 : _front;
+    // The folder's own picture (the server makes one from its first book),
+    // else its first book's.
+    final hasOwn =
+        ref.watch(libraryRepositoryProvider).imageUrl(item, maxWidth: 1) !=
+        null;
+    final front = hasOwn ? item : series.first;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (second != null)
+          Align(
+            alignment: Alignment.centerRight,
+            child: FractionallySizedBox(
+              key: ItemCard.seriesBack,
+              widthFactor: _front,
+              heightFactor: 0.92,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(tokens.radiusSm),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ItemImage(item: second, width: width * _front),
+                    // Behind, in the front cover's shade.
+                    ColoredBox(
+                      color: tokens.mediaShade.withValues(alpha: 0.35),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FractionallySizedBox(
+            widthFactor: cover,
+            heightFactor: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                boxShadow: [
+                  if (second != null)
+                    BoxShadow(
+                      color: tokens.mediaShade.withValues(alpha: 0.5),
+                      blurRadius: 8,
+                      offset: const Offset(2, 0),
+                    ),
+                ],
+              ),
+              child: ClipRRect(
+                // A book's edge: its corners round, as the card's do.
+                borderRadius: BorderRadius.horizontal(
+                  right: Radius.circular(tokens.radiusSm),
+                ),
+                child: ItemImage(item: front, width: width * cover),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          key: ItemCard.seriesMark,
+          // On the front cover, in its corner.
+          right: behind(ref, item, width) + 8,
+          bottom: 8,
+          child: Semantics(
+            label: context.l10n.seriesOfBooks,
+            child: const _Disc(
+              size: 24,
+              child: Icon(Icons.collections_bookmark, size: 14),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// The text under the picture: the name, in up to [titleLines], and the
-/// subtitle when the item has one.
-class _Caption extends StatelessWidget {
+/// subtitle when the item has one: a series of books, how many.
+class _Caption extends ConsumerWidget {
   const _Caption({
     required this.item,
     required this.titleLines,
@@ -589,9 +709,14 @@ class _Caption extends StatelessWidget {
   final bool goesOn;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final subtitle = cardSubtitle(item, context.l10n, goesOn: goesOn);
+    final series = item.type == BaseItemKind.folder
+        ? ref.watch(bookSeriesProvider(item.id)).value
+        : null;
+    final subtitle = series != null
+        ? context.l10n.bookVolumes(series.count)
+        : cardSubtitle(item, context.l10n, goesOn: goesOn);
     return SizedBox(
       height: ItemCard.textHeightOf(context, titleLines: titleLines),
       child: Padding(

@@ -235,6 +235,12 @@ bordas, teclado), progresso no servidor.
   de uma vez (`childrenQuery`): um autor ou uma série de mangás é uma pasta com capa, o visto de lido e quantos
   faltam; aberta, a grade dos livros dela. Achatada, os 30 volumes de uma série enterravam o resto. No 12.4 a pasta
   própria de cada livro (`Autor/Livro/livro.pdf`) some: a biblioteca mostra o autor, e o autor os livros.
+  Card de série (como no Play Livros): uma pasta com livros mostra as capas empilhadas, a da pasta na frente (o
+  servidor a faz do primeiro livro; sem ela, a do primeiro livro) e a do segundo aparecendo atrás, mais escura, com
+  a marca de série e os marcadores de lido na capa da frente; embaixo, "31 volumes". Um pedido pequeno por pasta
+  (`folderBooks`: os dois primeiros livros dela e o total), feito quando o card aparece e guardado enquanto durar a
+  sessão (`bookSeriesProvider`); falhando, o card é o de pasta comum. Uma pasta sem livros (só pastas, ou vídeos)
+  continua como era. Fica para depois: na tela da série, "Continuar: Vol. 13".
 - **L2 (feita):** EPUB paginado, com paginador próprio (no Linux o Flutter não tem WebView confiável).
   `reader/data/epub/`: `epub_book.dart` lê o pacote (container → OPF → spine) e converte cada capítulo
   (XHTML lido com tolerância, pelo pacote `html`) em blocos: parágrafos, títulos, citações, listas, `pre`,

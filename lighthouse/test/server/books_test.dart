@@ -67,6 +67,19 @@ void main() {
     expect(top[Fixtures.testAuthor]!.type, BaseItemKind.folder);
   });
 
+  test("a folder's first two books and how many, for its card", () async {
+    final author = (await children(await booksView()))[Fixtures.testAuthor]!;
+    final books = await library.folderBooks(author.id);
+    expect(books.totalRecordCount, Fixtures.bookCount);
+    expect(books.items.map((b) => b.name), [
+      Fixtures.testBook,
+      Fixtures.testComic,
+    ]);
+    // The library holds folders, no books right inside: not a series.
+    final top = await library.folderBooks((await booksView()).id);
+    expect(top.totalRecordCount, 0);
+  });
+
   test("the author's folder lists the three books", () async {
     final found = await all();
     expect(

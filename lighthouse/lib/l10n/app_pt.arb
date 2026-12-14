@@ -29,6 +29,8 @@
   "episodeOnly": "E{episode}",
   "bookRead": "Lido",
   "bookPercentRead": "{percent}% lido",
+  "bookVolumes": "{count, plural, =1{1 volume} other{{count} volumes}}",
+  "seriesOfBooks": "Série",
   "signIn": "Entrar",
   "serverNameAndUrl": "{name} · {url}",
   "username": "Usuário",
