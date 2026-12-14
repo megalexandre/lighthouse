@@ -1343,6 +1343,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               ? system + ReaderScreen.touchMargin
               : ReaderScreen.margin;
           final room = around.deflateSize(constraints.biggest);
+          final small =
+              WindowSize.of(context) == WindowSize.compact ||
+              WindowSize.isShort(context);
           final twoPages =
               session.pageCount > 0 &&
               showsTwoPages(
@@ -1351,9 +1354,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 document.reflowable
                     ? 0.72
                     : document.pageAspectRatio(session.page),
-                small:
-                    WindowSize.of(context) == WindowSize.compact ||
-                    WindowSize.isShort(context),
+                small: small,
               );
           final spreads = Spreads(session.pageCount, twoPages: twoPages);
           final spread = spreads.of(session.page);
@@ -1374,15 +1375,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               : document.pageAspectRatio(
                   spreads.right(spread) ?? spreads.left(spread)!,
                 );
-          // One page: the sheet is the whole screen, no desk. An EPUB is laid
-          // out for it; a PDF's or a comic's page only when it is about the
-          // screen's shape (a phone held up). On a wide screen it would sit
-          // in a sheet far wider than itself, which turned from the screen's
-          // edge, outside the drawing: it keeps its shape, on the desk.
+          // One page: the sheet is the whole screen, no desk, when the page
+          // is about the screen's shape (a phone held up). On a wide screen
+          // it would sit in a sheet far wider than itself, which turned from
+          // the screen's edge, outside the drawing (a comic's page, an
+          // EPUB's picture of a page): it keeps its shape, on the desk. An
+          // EPUB on a small screen (a phone on its side) still fills it: a
+          // page of a book's shape there is too narrow for lines.
           final fills =
               bleed &&
               !twoPages &&
-              (document.reflowable ||
+              ((document.reflowable && small) ||
                   _spansScreen(pageAspect, constraints.biggest));
           final margin = fills ? EdgeInsets.zero : around;
           if (document.reflowable) {

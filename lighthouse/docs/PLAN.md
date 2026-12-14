@@ -680,7 +680,10 @@ Achados no código, que no Android quebram sem erro visível:
     linha tem no máximo 640 px; um PDF ou quadrinho aparece o maior que couber, sem corte, com o papel em volta. Isso só quando a página, do maior
     tamanho que couber, tem pelo menos 75% da largura da tela (`_spansScreen`: o celular em pé); numa tela larga (o
     desktop em tela cheia, o celular deitado) a folha seria muito mais larga que a página, e a virada nascia na borda
-    da tela, fora do desenho: a página fica na forma dela, sobre a mesa, a maior que couber. As barras do
+    da tela, fora do desenho: a página fica na forma dela, sobre a mesa, a maior que couber. O EPUB também (a forma
+    de livro, 0,55 a 0,72, como na janela): um mangá em EPUB, com uma imagem por página, virava da borda da tela.
+    Exceção: o EPUB numa tela pequena (o celular deitado) continua na tela inteira, porque uma página em forma de
+    livro ali ficaria estreita demais para as linhas. As barras do
     leitor vêm por cima dela. O livro já abre sem barras (enquanto carrega, ou se falhar, as do Android ficam); o toque
     no meio mostra e esconde as do leitor e as do Android juntas (`AppWindow`, modo imersivo); sair do livro devolve
     as barras. A faixa da câmera faz parte da tela (`windowLayoutInDisplayCutoutMode`; antes do Android 15 ela ficaria

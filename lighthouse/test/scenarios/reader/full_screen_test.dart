@@ -23,6 +23,7 @@ import './step/the_window_leaves_full_screen_by_itself.dart';
 import './step/i_close_the_book.dart';
 import './step/i_pick_the_page_layout.dart';
 import './step/the_page_has_the_shape_of_its_picture.dart';
+import './step/the_page_has_a_books_shape.dart';
 
 void main() {
   setUpAll(() async {
@@ -184,6 +185,29 @@ void main() {
       } finally {
         await afterEach(
           '''On a wide screen a comic's page keeps its shape''',
+          success,
+        );
+      }
+    });
+    testWidgets('''On a wide screen an EPUB's page keeps a book's shape''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''On a wide screen an EPUB's page keeps a book's shape''');
+        await bddSetUp(tester);
+        await theWindowIsBy(tester, 1600, 900);
+        await iRead(tester, 'book-epub');
+        await iPickThePageLayout(tester, 'single');
+        await iPress(tester, 'F11');
+        await theWindowIsFullScreen(tester);
+        await thePageHasABooksShape(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''On a wide screen an EPUB's page keeps a book's shape''',
           success,
         );
       }
