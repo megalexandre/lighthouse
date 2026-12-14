@@ -65,7 +65,7 @@ runs:
     - name: Chrome for Testing (cache)
       if: inputs.chrome == 'true'
       id: chrome-cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ~/.cache/chrome-for-testing
         key: chrome-for-testing-158.0.8127.88
@@ -95,11 +95,11 @@ runs:
     # The server plugin's SDK (keep in sync with .devcontainer/Dockerfile,
     # stage "dotnet"), and its NuGet packages cached.
     - if: inputs.dotnet == 'true'
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 10.0.404
     - if: inputs.dotnet == 'true'
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ~/.nuget/packages
         key: nuget-${{ hashFiles('lighthouse/plugin/*.csproj') }}
