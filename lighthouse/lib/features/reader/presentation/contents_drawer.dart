@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/input_kind.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/l10n.dart';
+import '../../../widgets/osd_panel.dart';
 import '../../../widgets/skeleton.dart';
 import '../application/reader_controller.dart';
 import '../data/book_document.dart';
@@ -53,51 +55,86 @@ class _ContentsDrawerState extends State<ContentsDrawer> {
   Widget build(BuildContext context) {
     final session = widget.session;
     final notes = session.annotations;
+    final tokens = context.tokens;
+    // The glass panel of the player's episodes, inset from the window's
+    // edges: the drawer itself only carries it in and out.
     return Drawer(
-      width: (MediaQuery.sizeOf(context).width * 0.85).clamp(0, 360),
+      width: OsdPanel.widthIn(context) + 2 * tokens.space(4),
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.transparent,
+      elevation: 0,
+      shape: const RoundedRectangleBorder(),
       child: SafeArea(
-        child: DefaultTabController(
-          length: notes ? 3 : 2,
-          child: Column(
-            children: [
-              TabBar(
-                tabs: [
-                  Tab(
-                    key: ReaderScreen.contentsTab,
-                    text: context.l10n.contents,
+        right: false,
+        child: Padding(
+          padding: EdgeInsets.all(tokens.space(4)),
+          child: OsdPanel(
+            child: DefaultTabController(
+              length: notes ? 3 : 2,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(top: tokens.space(1)),
+                    child: TabBar(
+                      labelPadding: EdgeInsets.symmetric(
+                        horizontal: tokens.space(2),
+                      ),
+                      tabs: [
+                        Tab(
+                          key: ReaderScreen.contentsTab,
+                          text: context.l10n.contents,
+                        ),
+                        Tab(
+                          key: ReaderScreen.bookmarksTab,
+                          text: context.l10n.bookmarks,
+                        ),
+                        if (notes)
+                          Tab(
+                            key: ReaderScreen.notesTab,
+                            text: context.l10n.notes,
+                          ),
+                      ],
+                    ),
                   ),
-                  Tab(
-                    key: ReaderScreen.bookmarksTab,
-                    text: context.l10n.bookmarks,
+                  Expanded(
+                    child: FutureBuilder(
+                      future: _toc,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState != ConnectionState.done) {
+                          return const _ContentsSkeleton();
+                        }
+                        final toc = snapshot.data ?? const <TocEntry>[];
+                        return TabBarView(
+                          children: [
+                            for (final list in [
+                              _contentsList(context, session, toc),
+                              _bookmarksList(context, session, toc),
+                              if (notes) _notesList(context, session),
+                            ])
+                              // Each list's own: the rows' ink stays inside
+                              // it as it scrolls, not over the tabs.
+                              Material(
+                                type: MaterialType.transparency,
+                                child: list,
+                              ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
-                  if (notes)
-                    Tab(key: ReaderScreen.notesTab, text: context.l10n.notes),
                 ],
               ),
-              Expanded(
-                child: FutureBuilder(
-                  future: _toc,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState != ConnectionState.done) {
-                      return const _ContentsSkeleton();
-                    }
-                    final toc = snapshot.data ?? const <TocEntry>[];
-                    return TabBarView(
-                      children: [
-                        _contentsList(context, session, toc),
-                        _bookmarksList(context, session, toc),
-                        if (notes) _notesList(context, session),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  /// The rows a little in from the panel's edges, as the wheel's are.
+  static EdgeInsets _listPadding(BuildContext context) =>
+      EdgeInsets.all(context.tokens.space(2));
 
   /// The entry [fraction] falls under: the last one at or before it.
   static TocEntry? _entryAt(List<TocEntry> toc, double fraction) =>
@@ -116,7 +153,14 @@ class _ContentsDrawerState extends State<ContentsDrawer> {
     final current = _entryAt(toc, document.fractionOf(session.page));
     // Before the first entry (a cover), the first.
     final focused = identical(current, _none) ? toc.first : current;
+    final tokens = context.tokens;
+    // The one being read framed as the player's wheel frames its slot.
+    final slot = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(tokens.radiusLg),
+      side: BorderSide(color: tokens.osdAccent, width: 2),
+    );
     return ListView(
+      padding: _listPadding(context),
       children: [
         for (final entry in toc)
           ListTile(
@@ -124,9 +168,10 @@ class _ContentsDrawerState extends State<ContentsDrawer> {
             autofocus: identical(entry, focused) && focusOnOpen(context),
             dense: entry.depth > 0,
             selected: identical(entry, current),
+            shape: identical(entry, current) ? slot : null,
             contentPadding: EdgeInsets.only(
-              left: 16.0 + 16 * entry.depth.clamp(0, 4),
-              right: 16,
+              left: 12.0 + 16 * entry.depth.clamp(0, 4),
+              right: 12,
             ),
             title: Text(
               entry.title,
@@ -157,6 +202,7 @@ class _ContentsDrawerState extends State<ContentsDrawer> {
       pages.putIfAbsent(document.pageAt(b.at), () => b.at);
     }
     return ListView(
+      padding: _listPadding(context),
       children: [
         for (final MapEntry(key: page, value: fraction) in pages.entries)
           ListTile(
@@ -190,6 +236,7 @@ extension on _ContentsDrawerState {
     final document = session.document;
     final theme = Theme.of(context);
     return ListView(
+      padding: _ContentsDrawerState._listPadding(context),
       children: [
         for (final h in session.highlights)
           ListTile(
@@ -273,7 +320,11 @@ class _Empty extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
-      child: Text(text, textAlign: TextAlign.center),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: TextStyle(color: context.tokens.osdInkMuted),
+      ),
     ),
   );
 }
@@ -286,12 +337,13 @@ class _ContentsSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyLarge;
     return Skeleton(
+      onMedia: true,
       child: ListView.builder(
         physics: const NeverScrollableScrollPhysics(),
         itemCount: 10,
         itemBuilder: (context, i) => Padding(
-          // As a ListTile: 16 px aside, 56 px tall.
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          // As a ListTile in the list: 20 px aside, 56 px tall.
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Row(
             children: [
               // Not all as long, as titles are not.

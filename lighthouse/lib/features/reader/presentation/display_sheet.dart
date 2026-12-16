@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/input_kind.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/l10n.dart';
 import '../../../widgets/focus_traversal.dart';
+import '../../../widgets/osd_panel.dart';
 import '../../../widgets/picker_button.dart';
 import '../application/reader_preferences.dart';
 import '../application/reading_direction.dart';
@@ -16,7 +18,8 @@ import 'reader_screen.dart';
 /// The display options: the theme, the page layout and the page sound, for
 /// any book; how the type is set (face, size, line height, letter spacing,
 /// alignment), for an EPUB; the reading direction, for a book of fixed
-/// pages (a comic, a PDF). One titled section each.
+/// pages (a comic, a PDF). One titled section each, on the glass panel of
+/// the player's episodes ([OsdPanel]).
 class DisplaySheet extends ConsumerWidget {
   const DisplaySheet({
     super.key,
@@ -24,6 +27,9 @@ class DisplaySheet extends ConsumerWidget {
     required this.itemId,
     this.bookRightToLeft = false,
   });
+
+  /// Its panel's width, at most.
+  static const maxWidth = 480.0;
 
   final bool reflowable;
 
@@ -48,7 +54,7 @@ class DisplaySheet extends ConsumerWidget {
     }
 
     // On a TV it opens with the focus on its first control.
-    return TakeFocus(
+    final settings = TakeFocus(
       enabled: focusOnOpen(context),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -273,6 +279,62 @@ class DisplaySheet extends ConsumerWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+    return _Panel(title: l10n.display, child: settings);
+  }
+}
+
+/// The glass panel, inset from the window's edges: a drag handle, the
+/// title, and [child] scrolling under them when it is taller than the room.
+class _Panel extends StatelessWidget {
+  const _Panel({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.all(tokens.space(4)),
+        child: OsdPanel(
+          child: Builder(
+            // Under the panel's theme.
+            builder: (context) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    margin: EdgeInsets.only(top: tokens.space(3)),
+                    width: 32,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: tokens.osdInkMuted,
+                      borderRadius: BorderRadius.circular(tokens.radiusPill),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    tokens.space(6),
+                    tokens.space(2),
+                    tokens.space(6),
+                    0,
+                  ),
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                Flexible(child: child),
+              ],
+            ),
+          ),
         ),
       ),
     );

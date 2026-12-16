@@ -271,6 +271,12 @@ highlight, remove. Esc closes it; Ctrl+C copies.
   transparent barrier so each choice shows on the page at once: theme,
   layout, font, size, line height, letter spacing, alignment.
 
+Both look like the video player's episode panel: an `OsdPanel`
+(`lib/widgets/osd_panel.dart`), dark blurred glass inset from the
+window's edges, its controls in the `osd-*` colours whatever the app's
+mode. The drawer and the sheet only slide it in, both transparent. In
+the contents, the chapter being read is framed like the wheel's slot.
+
 ### 10 · Search palette
 
 `Ctrl+F`, `/` or the search button. A panel at the top centre over the

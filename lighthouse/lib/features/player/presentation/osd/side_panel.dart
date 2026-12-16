@@ -1,6 +1,3 @@
-import 'dart:math' as math;
-import 'dart:ui' as ui;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +5,7 @@ import '../../../../api/models/base_item_dto.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../widgets/error_retry.dart';
+import '../../../../widgets/osd_panel.dart';
 import '../../../../widgets/player_glyph.dart';
 import '../../../../widgets/skeleton.dart';
 import '../../application/play_queue.dart';
@@ -49,10 +47,6 @@ class PlayerSidePanel extends StatelessWidget {
     required this.onClose,
   });
 
-  /// How wide it is: about four tenths of the window, between these.
-  static const minWidth = 300.0;
-  static const maxWidth = 400.0;
-
   /// Its pictures' width.
   static const thumbWidth = 112.0;
 
@@ -66,11 +60,6 @@ class PlayerSidePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final window = MediaQuery.sizeOf(context);
-    final width = math.min(
-      window.width - 2 * tokens.space(4),
-      (window.width * 0.42).clamp(minWidth, maxWidth),
-    );
     final theme = Theme.of(context);
     return SafeArea(
       left: false,
@@ -80,65 +69,56 @@ class PlayerSidePanel extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: SizedBox(
             key: PlayerScreen.sidePanel,
-            width: width,
-            // The picture and controls behind it blurred, so its text
-            // reads on any frame (its surface is see-through).
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(tokens.radiusLg),
-              child: BackdropFilter(
-                filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                child: Material(
-                  color: tokens.osdSurface,
-                  child: FocusScope(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            tokens.space(4),
-                            tokens.space(2),
-                            tokens.space(1),
-                            0,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  contents == PanelContents.episodes
-                                      ? context.l10n.episodes
-                                      : context.l10n.chapters,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    color: tokens.osdInk,
-                                  ),
-                                ),
+            width: OsdPanel.widthIn(context),
+            child: OsdPanel(
+              child: FocusScope(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        tokens.space(4),
+                        tokens.space(2),
+                        tokens.space(1),
+                        0,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              contents == PanelContents.episodes
+                                  ? context.l10n.episodes
+                                  : context.l10n.chapters,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: tokens.osdInk,
                               ),
-                              ControlButton(
-                                key: PlayerScreen.sidePanelClose,
-                                icon: PlayerGlyph.close,
-                                label: context.l10n.close,
-                                shortcut: 'Esc',
-                                onPressed: onClose,
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
-                        Expanded(
-                          child: switch (contents) {
-                            PanelContents.episodes => _Episodes(
-                              playing: session.item,
-                              onPlay: onPlay,
-                              onClose: onClose,
-                            ),
-                            PanelContents.chapters => ChapterWheel(
-                              session: session,
-                              chapters: chapters,
-                              onSeek: onSeek,
-                            ),
-                          },
-                        ),
-                      ],
+                          ControlButton(
+                            key: PlayerScreen.sidePanelClose,
+                            icon: PlayerGlyph.close,
+                            label: context.l10n.close,
+                            shortcut: 'Esc',
+                            onPressed: onClose,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    Expanded(
+                      child: switch (contents) {
+                        PanelContents.episodes => _Episodes(
+                          playing: session.item,
+                          onPlay: onPlay,
+                          onClose: onClose,
+                        ),
+                        PanelContents.chapters => ChapterWheel(
+                          session: session,
+                          chapters: chapters,
+                          onSeek: onSeek,
+                        ),
+                      },
+                    ),
+                  ],
                 ),
               ),
             ),

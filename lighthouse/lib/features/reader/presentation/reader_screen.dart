@@ -1686,12 +1686,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _rememberOpener();
     await showModalBottomSheet<void>(
       context: context,
-      showDragHandle: true,
       // Taller than half the window: it scrolls past that.
       isScrollControlled: true,
       // The page stays as it is, to see each choice on it.
       barrierColor: Colors.transparent,
-      constraints: const BoxConstraints(maxWidth: 480),
+      // The bottom sheet only slides the panel in: the glass, and the drag
+      // handle, are DisplaySheet's.
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      constraints: BoxConstraints(
+        maxWidth: DisplaySheet.maxWidth + 2 * context.tokens.space(4),
+      ),
       builder: (_) => DisplaySheet(
         reflowable: session.document.reflowable,
         itemId: widget.itemId,
