@@ -37,6 +37,8 @@ class ReaderChrome extends StatelessWidget {
     this.onSearch,
     required this.fullScreen,
     required this.onFullScreen,
+    this.zoomed = false,
+    this.onZoom,
     this.onShortcuts,
     this.hints = false,
     this.matches = const [],
@@ -71,6 +73,12 @@ class ReaderChrome extends StatelessWidget {
 
   /// Null: no button (a TV, always full screen).
   final VoidCallback? onFullScreen;
+
+  /// The page is zoomed in: the zoom button lets go of it.
+  final bool zoomed;
+
+  /// Null: no zoom button (an EPUB, whose type has its own size).
+  final VoidCallback? onZoom;
 
   /// Shows the keys of the controls; null on touch (no keys to show).
   final VoidCallback? onShortcuts;
@@ -121,6 +129,8 @@ class ReaderChrome extends StatelessWidget {
       onDisplay: onDisplay,
       fullScreen: fullScreen,
       onFullScreen: onFullScreen,
+      zoomed: zoomed,
+      onZoom: onZoom,
       onShortcuts: onShortcuts,
       hints: hints,
     );
@@ -383,6 +393,8 @@ class _Tools extends StatelessWidget {
     required this.onDisplay,
     required this.fullScreen,
     required this.onFullScreen,
+    this.zoomed = false,
+    this.onZoom,
     required this.onShortcuts,
     required this.hints,
   });
@@ -394,6 +406,8 @@ class _Tools extends StatelessWidget {
   final VoidCallback onDisplay;
   final bool fullScreen;
   final VoidCallback? onFullScreen;
+  final bool zoomed;
+  final VoidCallback? onZoom;
   final VoidCallback? onShortcuts;
   final bool hints;
 
@@ -459,6 +473,14 @@ class _Tools extends StatelessWidget {
           icon: Icons.text_format,
           onPressed: onDisplay,
         ),
+        if (onZoom case final onZoom?)
+          button(
+            key: ReaderScreen.zoomButton,
+            keys: zoomed ? '0' : '+',
+            tooltip: zoomed ? l10n.zoomOut : l10n.zoomIn,
+            icon: zoomed ? Icons.zoom_out : Icons.zoom_in,
+            onPressed: onZoom,
+          ),
         if (onFullScreen case final onFullScreen?)
           button(
             key: ReaderScreen.fullScreenButton,

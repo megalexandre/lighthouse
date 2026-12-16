@@ -168,6 +168,8 @@
   "turnUpright": "Girar para retrato",
   "turnSideways": "Girar para paisagem",
   "exitFullScreen": "Sair da tela cheia",
+  "zoomIn": "Ampliar",
+  "zoomOut": "Página inteira",
   "floatingWindow": "Janela flutuante",
   "backToWindow": "Voltar à janela",
   "volume": "Volume",

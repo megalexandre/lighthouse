@@ -33,6 +33,7 @@ import 'contents_drawer.dart';
 import 'display_sheet.dart';
 import 'highlight_menu.dart';
 import 'page_curl/page_curl_view.dart';
+import 'page_zoom.dart';
 import 'reader_chrome.dart';
 import 'reader_overlays.dart';
 import 'search_palette.dart';
@@ -93,6 +94,7 @@ class ReaderScreen extends ConsumerStatefulWidget {
   static const bookmarkButton = Key('reader.bookmark');
   static const displayButton = Key('reader.display');
   static const fullScreenButton = Key('reader.fullScreen');
+  static const zoomButton = Key('reader.zoom');
   static const linkBack = Key('reader.linkBack');
   static const contentsTab = Key('reader.contentsTab');
   static const bookmarksTab = Key('reader.bookmarksTab');
@@ -182,7 +184,8 @@ class ReaderScreen extends ConsumerStatefulWidget {
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
 }
 
-class _ReaderScreenState extends ConsumerState<ReaderScreen> {
+class _ReaderScreenState extends ConsumerState<ReaderScreen>
+    with SingleTickerProviderStateMixin {
   final _curl = GlobalKey<PageCurlViewState>();
   final _scaffold = GlobalKey<ScaffoldState>();
   bool _chromeVisible = true;
@@ -490,6 +493,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _rulerFocus.dispose();
     _wheelRest?.cancel();
     _hide?.cancel();
+    _centerTap?.cancel();
+    _zoomAnimation.dispose();
+    _zoom.dispose();
     super.dispose();
   }
 
@@ -562,10 +568,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _nextAsked = null;
     _endHidden = false;
     _goingOn = false;
+    _isZoomed = false;
+    _setZoom(PageZoom.none);
   }
 
-  void _next() => _curl.currentState?.turnNext();
-  void _previous() => _curl.currentState?.turnPrevious();
+  /// Pages turn at rest: a zoomed one goes back first.
+  void _next() {
+    _setZoom(PageZoom.none);
+    _curl.currentState?.turnNext();
+  }
+
+  void _previous() {
+    _setZoom(PageZoom.none);
+    _curl.currentState?.turnPrevious();
+  }
 
   /// The book is read from right to left (a manga), as last built: the
   /// next page is the one on the left.
@@ -575,6 +591,262 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// book read from right to left the next.
   void _towardLeft() => _rightToLeft ? _next() : _previous();
   void _towardRight() => _rightToLeft ? _previous() : _next();
+
+  // --- Zoom -----------------------------------------------------------------
+
+  /// How far the page is zoomed in. Only a book of fixed pages (a comic, a
+  /// PDF) zooms: an EPUB's type has its own size.
+  final _zoom = ValueNotifier(PageZoom.none);
+
+  /// Whether the book shown can zoom, as last built.
+  bool _zoomable = false;
+
+  /// [_zoom] is zoomed in; kept for the build (the button, the cursor),
+  /// which runs again only when this changes, not at every step of a pinch.
+  bool _isZoomed = false;
+
+  /// The spread that was zoomed: another one showing (the ruler, the
+  /// contents) is at rest.
+  int? _zoomedSpread;
+
+  late final AnimationController _zoomAnimation = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+  )..addListener(_onZoomTick);
+  PageZoom _zoomFrom = PageZoom.none;
+  PageZoom _zoomTarget = PageZoom.none;
+
+  void _onZoomTick() => _showZoom(
+    PageZoom.lerp(
+      _zoomFrom,
+      _zoomTarget,
+      Curves.easeOutCubic.transform(_zoomAnimation.value),
+    ),
+  );
+
+  void _showZoom(PageZoom zoom) {
+    _zoom.value = zoom;
+    if (zoom.zoomed) _zoomedSpread = _spread;
+    if (zoom.zoomed != _isZoomed && mounted) {
+      setState(() => _isZoomed = zoom.zoomed);
+    }
+  }
+
+  /// Zooms to [zoom] at once, stopping any zoom on its way.
+  void _setZoom(PageZoom zoom) {
+    _zoomAnimation.stop();
+    _showZoom(zoom);
+  }
+
+  /// Zooms to [zoom] over a moment (at once, with reduced motion).
+  void _animateZoom(PageZoom zoom) {
+    if (MediaQuery.disableAnimationsOf(context)) return _setZoom(zoom);
+    _zoomFrom = _zoom.value;
+    _zoomTarget = zoom;
+    unawaited(_zoomAnimation.forward(from: 0));
+  }
+
+  /// The view the page is zoomed in: the page, or the spread.
+  Size get _zoomView => _curl.currentState?.viewSize ?? Size.zero;
+
+  /// [global] in the view; its middle when not known.
+  Offset _inZoomView(Offset? global) {
+    final view = _zoomView;
+    final at = global == null ? null : _curl.currentState?.toView(global);
+    return at ?? view.center(Offset.zero);
+  }
+
+  /// [factor] times further in (out, below 1), about [global] (the middle of
+  /// the page when null).
+  void _zoomBy(double factor, {Offset? at, bool animate = true}) {
+    final zoom = _zoom.value;
+    final next = zoom
+        .zoomTo(zoom.scale * factor, _inZoomView(at), _zoomView)
+        .settled;
+    animate ? _animateZoom(next) : _setZoom(next);
+  }
+
+  /// In to read a balloon at [global], or back to the whole page.
+  void _toggleZoom({Offset? at}) {
+    if (_zoom.value.zoomed) return _animateZoom(PageZoom.none);
+    _animateZoom(
+      PageZoom.none.zoomTo(PageZoom.tapScale, _inZoomView(at), _zoomView),
+    );
+  }
+
+  /// The zoom button: in, the bars out of the way on touch and a TV (the
+  /// page is what is wanted), or back.
+  void _zoomButton() {
+    final zoomingIn = !_zoom.value.zoomed;
+    _toggleZoom();
+    if (zoomingIn && _paged(context) && _chromeVisible) _showChrome(false);
+  }
+
+  /// Moves a zoomed page by [delta] (as a finger drags it).
+  void _panZoom(Offset delta, {bool animate = false}) {
+    final next = _zoom.value.panBy(delta, _zoomView);
+    animate ? _animateZoom(next) : _setZoom(next);
+  }
+
+  /// An arrow on a zoomed page: it moves a quarter of the view that way;
+  /// left and right, already at the page's edge, turn the page.
+  void _zoomArrow(LogicalKeyboardKey key, KeyEvent event) {
+    final view = _zoomView;
+    final zoom = _zoom.value;
+    final across = view.width / 4;
+    final down = view.height / 4;
+    if (key == LogicalKeyboardKey.arrowLeft) {
+      if (!zoom.atLeft(view)) return _panZoom(Offset(across, 0), animate: true);
+      if (event is KeyDownEvent) _towardLeft();
+    } else if (key == LogicalKeyboardKey.arrowRight) {
+      if (!zoom.atRight(view)) {
+        return _panZoom(Offset(-across, 0), animate: true);
+      }
+      if (event is KeyDownEvent) _towardRight();
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      _panZoom(Offset(0, down), animate: true);
+    } else if (key == LogicalKeyboardKey.arrowDown) {
+      _panZoom(Offset(0, -down), animate: true);
+    }
+  }
+
+  /// Fingers on the page, where each is (global): two pinch it.
+  final _fingers = <int, Offset>{};
+
+  /// The pinch under way: the zoom it began at, the point between the
+  /// fingers then, and how far apart they were.
+  PageZoom? _pinchFrom;
+  Offset _pinchFocal = Offset.zero;
+  double _pinchSpan = 0;
+
+  /// The one pointer moving a zoomed page, and where it last was.
+  int? _panPointer;
+  Offset _panAt = Offset.zero;
+  double _panTravel = 0;
+
+  /// This gesture zoomed or moved the page: when it ends, it is no tap.
+  bool _gestureZoomed = false;
+
+  bool get _pinching => _pinchFrom != null;
+
+  void _zoomPointerDown(PointerDownEvent event) {
+    if (!_zoomable) return;
+    if (_fingers.isEmpty && _panPointer == null) {
+      _gestureZoomed = false;
+      _panTravel = 0;
+    }
+    if (event.kind == PointerDeviceKind.touch ||
+        event.kind == PointerDeviceKind.stylus) {
+      _fingers[event.pointer] = event.position;
+      if (_fingers.length == 2) return _startPinch();
+    }
+    if (_isZoomed &&
+        _panPointer == null &&
+        !_pinching &&
+        (event.kind != PointerDeviceKind.mouse ||
+            event.buttons == kPrimaryButton)) {
+      _panPointer = event.pointer;
+      _panAt = event.position;
+    }
+  }
+
+  void _startPinch() {
+    // A page being turned falls back: two fingers zoom.
+    _curl.currentState?.cancelDrag();
+    _zoomAnimation.stop();
+    _panPointer = null;
+    final [a, b, ...] = _fingers.values.toList();
+    _pinchFrom = _zoom.value;
+    _pinchFocal = (a + b) / 2;
+    _pinchSpan = (a - b).distance;
+    _gestureZoomed = true;
+  }
+
+  void _zoomPointerMove(PointerMoveEvent event) {
+    if (_fingers.containsKey(event.pointer)) {
+      _fingers[event.pointer] = event.position;
+    }
+    if ((_pinchFrom, _fingers.length) case (final from?, >= 2)) {
+      if (_pinchSpan == 0) return;
+      final [a, b, ...] = _fingers.values.toList();
+      _setZoom(
+        from.pinch(
+          from: _inZoomView(_pinchFocal),
+          to: _inZoomView((a + b) / 2),
+          factor: (a - b).distance / _pinchSpan,
+          view: _zoomView,
+        ),
+      );
+      return;
+    }
+    if (event.pointer != _panPointer) return;
+    final delta = event.position - _panAt;
+    _panAt = event.position;
+    _panTravel += delta.distance;
+    if (_panTravel > kTouchSlop) _gestureZoomed = true;
+    _panZoom(delta);
+  }
+
+  void _zoomPointerUp(PointerEvent event) {
+    _fingers.remove(event.pointer);
+    if (event.pointer == _panPointer) _panPointer = null;
+    if (_pinching && _fingers.length < 2) {
+      _pinchFrom = null;
+      final settled = _zoom.value.settled;
+      if (settled != _zoom.value) _animateZoom(settled);
+      // A finger left down moves the page on.
+      if (_fingers.length == 1 && settled.zoomed) {
+        _panPointer = _fingers.keys.single;
+        _panAt = _fingers.values.single;
+      }
+    }
+  }
+
+  /// A touchpad's two fingers: the zoom they began at, where they were,
+  /// and whether they zoom (a pinch, or moving a zoomed page) rather than
+  /// turn a page.
+  PageZoom? _padFrom;
+  Offset _padAt = Offset.zero;
+  bool _padZooms = false;
+
+  void _onPadStart(PointerPanZoomStartEvent event) {
+    _swipeTurned = false;
+    if (!_zoomable) return;
+    _zoomAnimation.stop();
+    _padFrom = _zoom.value;
+    _padAt = event.position;
+    _padZooms = _isZoomed;
+  }
+
+  void _onPadEnd(PointerPanZoomEndEvent event) {
+    if (_padFrom != null && _padZooms) {
+      final settled = _zoom.value.settled;
+      if (settled != _zoom.value) _animateZoom(settled);
+    }
+    _padFrom = null;
+  }
+
+  /// Two quick taps in the middle zoom; one shows or hides the bars, once
+  /// it is clear no second is coming.
+  Timer? _centerTap;
+  Offset? _centerTapAt;
+
+  void _onCenterTap(Offset global) {
+    final first = _centerTapAt;
+    if (first != null &&
+        (_centerTap?.isActive ?? false) &&
+        (global - first).distance < kDoubleTapSlop) {
+      _centerTap?.cancel();
+      _centerTapAt = null;
+      return _toggleZoom(at: global);
+    }
+    _centerTapAt = global;
+    _centerTap?.cancel();
+    _centerTap = Timer(kDoubleTapTimeout, () {
+      _centerTapAt = null;
+      if (mounted) _showChrome(!_chromeVisible);
+    });
+  }
 
   /// Book [session]'s direction: as the user chose it for this book, or
   /// as the book says. Never for an EPUB, whose lines run left to right.
@@ -609,6 +881,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// next in a book read from right to left). (Its
   /// scrolls are not wheel turns: Flutter hands them over as a pan.)
   void _onSwipe(PointerPanZoomUpdateEvent event) {
+    if (_padFrom case final from?) {
+      // A pinch, or two fingers on a zoomed page: the zoom, not a turn.
+      if (!_padZooms && !_swipeTurned && (event.scale - 1).abs() > 0.02) {
+        _padZooms = true;
+      }
+      if (_padZooms) {
+        final at = _inZoomView(_padAt);
+        return _setZoom(
+          from.pinch(
+            from: at,
+            to: at + event.pan,
+            factor: event.scale,
+            view: _zoomView,
+          ),
+        );
+      }
+    }
     if (_swipeTurned) return;
     final pan = event.pan;
     final along = pan.dx.abs() > pan.dy.abs() ? pan.dx : pan.dy;
@@ -621,11 +910,31 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   /// The wheel turns pages: down (or right) the next, up the previous.
+  /// With Ctrl it zooms, about the pointer; on a zoomed page it moves it.
   void _onPointerSignal(PointerSignalEvent event) {
+    if (event is PointerScaleEvent && _zoomable) {
+      // A browser's pinch on a touchpad.
+      GestureBinding.instance.pointerSignalResolver.register(event, (event) {
+        _zoomBy(
+          (event as PointerScaleEvent).scale,
+          at: event.position,
+          animate: false,
+        );
+      });
+      return;
+    }
     if (event is! PointerScrollEvent) return;
     GestureBinding.instance.pointerSignalResolver.register(event, (event) {
-      if (_wheelRest?.isActive ?? false) return;
       final delta = (event as PointerScrollEvent).scrollDelta;
+      final keyboard = HardwareKeyboard.instance;
+      if (_zoomable && (keyboard.isControlPressed || keyboard.isMetaPressed)) {
+        return _zoomBy(
+          wheelZoomFactor(delta.dy != 0 ? delta.dy : delta.dx),
+          at: event.position,
+        );
+      }
+      if (_isZoomed) return _panZoom(-delta);
+      if (_wheelRest?.isActive ?? false) return;
       _wheel += delta.dy != 0 ? delta.dy : delta.dx;
       if (_wheel.abs() < _wheelStep) return;
       final forward = _wheel > 0;
@@ -657,6 +966,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (!_focus.hasPrimaryFocus) return KeyEventResult.ignored;
     if (key == LogicalKeyboardKey.arrowLeft ||
         key == LogicalKeyboardKey.arrowRight) {
+      return null;
+    }
+    // A zoomed page: all four arrows move it.
+    if (_isZoomed &&
+        (key == LogicalKeyboardKey.arrowUp ||
+            key == LogicalKeyboardKey.arrowDown)) {
       return null;
     }
     if (event is KeyDownEvent) _enterChrome();
@@ -716,8 +1031,44 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         return KeyEventResult.handled;
       }
     }
+    // + and - by the character typed: where they are depends on the
+    // layout; the keypad's too.
+    if (_zoomable) {
+      final zoomIn =
+          event.character == '+' ||
+          event.character == '=' ||
+          key == LogicalKeyboardKey.numpadAdd;
+      final zoomOut =
+          event.character == '-' || key == LogicalKeyboardKey.numpadSubtract;
+      if (zoomIn || zoomOut) {
+        if (event is! KeyUpEvent) {
+          _zoomBy(zoomIn ? PageZoom.step : 1 / PageZoom.step);
+        }
+        return KeyEventResult.handled;
+      }
+      if (!control &&
+          (key == LogicalKeyboardKey.digit0 ||
+              key == LogicalKeyboardKey.numpad0)) {
+        if (down) _animateZoom(PageZoom.none);
+        return KeyEventResult.handled;
+      }
+    }
     // Ctrl with another key is the app's, or the system's.
     if (control) return KeyEventResult.ignored;
+    if (_isZoomed) {
+      if (key == LogicalKeyboardKey.arrowLeft ||
+          key == LogicalKeyboardKey.arrowRight ||
+          key == LogicalKeyboardKey.arrowUp ||
+          key == LogicalKeyboardKey.arrowDown) {
+        _zoomArrow(key, event);
+        return KeyEventResult.handled;
+      }
+      // Esc lets go of the zoom before it leaves anything.
+      if (key == LogicalKeyboardKey.escape) {
+        if (down) _animateZoom(PageZoom.none);
+        return KeyEventResult.handled;
+      }
+    }
     // The arrows go the way they point; Page Down and the space bar always
     // to the next page.
     if (key == LogicalKeyboardKey.arrowRight) {
@@ -804,6 +1155,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           _closeMatches();
         } else if (_remote && _chromeVisible) {
           _showChrome(false);
+        } else if (_isZoomed) {
+          // Back lets go of the zoom before it leaves the book.
+          _animateZoom(PageZoom.none);
         } else {
           unawaited(_close());
         }
@@ -1432,6 +1786,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           _spreads = spreads;
           _spread = spread;
           _shown = session;
+          _zoomable = session.pageCount > 0 && !document.reflowable;
+          // Another spread shows (the ruler, a key, the contents): the
+          // zoom was the last one's.
+          if (_isZoomed && spread != _zoomedSpread) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && _spread != _zoomedSpread) {
+                _setZoom(PageZoom.none);
+              }
+            });
+          }
           // Turned away from the selection: it is gone.
           if (_selectionPage case final p?
               when p != spreads.left(spread) && p != spreads.right(spread)) {
@@ -1525,6 +1889,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   },
                   rightToLeft: rightToLeft,
                   onPastEnd: () => unawaited(_readNext()),
+                  zoom: _zoomable ? _zoom : null,
+                  // A zoomed page moves under the finger; two fingers zoom.
+                  dragTurns: () => !_isZoomed && !_pinching,
                   sheetBuilder: (index) => KeyedSubtree(
                     key: index == spread ? ReaderScreen.pages : null,
                     child: KeyedSubtree(
@@ -1622,18 +1989,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               // (a tap, a page turn).
               Listener(
                 onPointerSignal: _onPointerSignal,
-                onPointerPanZoomStart: (_) => _swipeTurned = false,
+                onPointerPanZoomStart: _onPadStart,
                 onPointerPanZoomUpdate: _onSwipe,
-                onPointerDown: (_) {
+                onPointerPanZoomEnd: _onPadEnd,
+                onPointerDown: (event) {
                   _focus.requestFocus();
                   _setHints(false);
                   _dismissing = _menuRange != null;
                   if (_dismissing) setState(_clearSelection);
+                  _zoomPointerDown(event);
                 },
+                onPointerMove: _zoomPointerMove,
+                onPointerUp: _zoomPointerUp,
+                onPointerCancel: _zoomPointerUp,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTapUp: (details) {
-                    if (_dismissing) return;
+                    if (_dismissing || _gestureZoomed) return;
                     // A voice note's button plays it (or stops it), with
                     // no menu.
                     if (_voiceBadgeAt(details.globalPosition)
@@ -1661,6 +2033,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       _towardLeft();
                     } else if (x > 1 - ReaderScreen.edge) {
                       _towardRight();
+                    } else if (_zoomable) {
+                      _onCenterTap(details.globalPosition);
                     } else {
                       _showChrome(!_chromeVisible);
                     }
@@ -1731,6 +2105,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                         fullScreen: _fullScreen,
                         // A TV is always full screen.
                         onFullScreen: _remote ? null : _toggleFullScreen,
+                        zoomed: _isZoomed,
+                        onZoom: _zoomable ? _zoomButton : null,
                         rulerFocus: _rulerFocus,
                         onShortcuts: paged ? null : () => _setHints(!_hints),
                         hints: _hints,

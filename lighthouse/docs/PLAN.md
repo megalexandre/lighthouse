@@ -321,6 +321,23 @@ bordas, teclado), progresso no servidor.
   Igual em todas as plataformas. Cenários em `test/scenarios/reader/series.feature`; no servidor de teste a pasta
   "Test Author" faz de série (`test/server/books_test.dart`, e "The last page goes on to the next book of its
   folder" em `integration_test/features/reading.feature`).
+- **Zoom na página (feito):** para ler os balões pequenos de um mangá, num livro de páginas fixas (CBZ, PDF); o EPUB
+  não tem (o tamanho da letra é dele, em Exibição). Em todas as plataformas, cada uma com a sua entrada: toque duplo
+  (ou clique duplo) no meio amplia 2,5× ali, ou volta à página inteira; pinça no toque e no touchpad; Ctrl + roda,
+  no ponteiro; **+** e **-** (o caractere digitado, e os do teclado numérico), **0** volta; o botão de zoom na ilha
+  de ferramentas (no toque e na TV, esconde as barras). De 1× a 4× (`PageZoom`, `presentation/page_zoom.dart`, Dart
+  puro e testado: o ponto sob os dedos fica sob eles, e a página nunca sai de cima da folha). Ampliada, arrastar
+  (dedo ou mouse) move a página em vez de virar (`PageCurlView.dragTurns`), a roda também, e as setas andam 1/4 da
+  vista; ← e → na borda da página viram. A página vira sempre em repouso: as teclas, os toques nas bordas e a régua
+  soltam o zoom antes, e uma pinça que começa com um dedo já levantando a folha a deixa cair de volta
+  (`PageCurlView.cancelDrag`). Esc e o Voltar soltam o zoom antes de sair do livro; na TV, ampliada, as quatro
+  setas movem a página. O toque simples no meio espera o tempo do toque duplo para mostrar as barras (só nos livros
+  que ampliam). Nitidez: o `ZoomedView` desenha a página na escala na hora e, quando o zoom para por 200 ms, a
+  diagrama de novo naquele tamanho, porque o `PdfPageView` renderiza no tamanho em que é diagramado (só desenhada
+  maior, ficaria borrada); o quadrinho já é decodificado no tamanho do scan. O zoom fica fora do espelho do mangá,
+  então vale onde o leitor vê. Com duas páginas, a abertura inteira amplia junto. Cenários em
+  `test/scenarios/reader/zoom.feature`. Conferir: Ctrl + roda no navegador (não pode ampliar a página do site) e a
+  pinça do touchpad no Linux (se o GTK a entrega ao Flutter).
 - **L3 (feita):** sumário, links internos, fonte, temas e marcadores.
   - Sumário: no EPUB vem do nav (EPUB 3) ou do NCX (EPUB 2); sem nenhum dos dois, são os capítulos que começam
     com título. No PDF vem do outline do PDFium; quadrinhos não têm. Os itens e os marcadores são frações do livro

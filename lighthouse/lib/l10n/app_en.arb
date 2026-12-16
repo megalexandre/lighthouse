@@ -799,6 +799,14 @@
   "@exitFullScreen": {
     "description": "Player and reader button."
   },
+  "zoomIn": "Zoom in",
+  "@zoomIn": {
+    "description": "Reader: the button that zooms in on a comic's or a PDF's page (also + and -, a pinch, a double tap)."
+  },
+  "zoomOut": "Whole page",
+  "@zoomOut": {
+    "description": "Reader: the zoom button on a zoomed page, which shows the whole page again."
+  },
   "floatingWindow": "Floating window",
   "@floatingWindow": {
     "description": "Player button: shrinks the player to a small window kept over the others (picture in picture)."

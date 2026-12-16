@@ -15,6 +15,13 @@ const _keys = {
   'A': LogicalKeyboardKey.keyA,
   'B': LogicalKeyboardKey.keyB,
   'T': LogicalKeyboardKey.keyT,
+  'Up': LogicalKeyboardKey.arrowUp,
+  'Down': LogicalKeyboardKey.arrowDown,
+  // As typed on a US layout: + is the = key's (with Shift, which the
+  // reader does not need).
+  '+': LogicalKeyboardKey.equal,
+  '-': LogicalKeyboardKey.minus,
+  '0': LogicalKeyboardKey.digit0,
 };
 
 /// Usage: When I press {'End'}

@@ -29,8 +29,8 @@ CBR is not supported yet.
 ![Two pages of a book, with the controls](../images/book/pages.png)
 
 - **Top left:** back, the book and the current chapter.
-- **Top right:** search, contents, bookmark, appearance, full screen and
-  keyboard shortcuts.
+- **Top right:** search, contents, bookmark, appearance, zoom (comics and
+  PDFs), full screen and keyboard shortcuts.
 - **Bottom:** the progress bar, with one segment for each chapter, the time
   left in the chapter and the page number.
 
@@ -56,6 +56,23 @@ bar's left button) goes to the next page. The progress bar starts on the
 right, and with two pages the cover is alone on the left. Each book keeps
 its own choice on this device. A CBZ whose `ComicInfo.xml` says
 `<Manga>YesAndRightToLeft</Manga>` opens as a manga by itself.
+
+### Zoom
+
+A comic's or a PDF's page zooms in, to read a manga's small balloons:
+
+| Action | Keyboard | Mouse and touch |
+| --- | --- | --- |
+| Zoom in or out | + · - | Ctrl and the wheel, a pinch, or the zoom button |
+| In on a spot, or back to the whole page | 0 (whole page) | Double click or double tap the middle |
+| Move the zoomed page | Arrows | Drag it, or the wheel |
+
+Zoomed in, a drag moves the page instead of turning it. ← and → turn it
+once the page's edge shows, and so do the screen's edges and Page Down;
+the next page shows whole. Esc, or Back, goes back to the whole page
+before it leaves the book. With a TV's remote, the zoom button is in the
+top bar; the arrows then move the page. An EPUB does not zoom: its
+**Appearance** sets the size of its type.
 
 ### The next volume
 
@@ -154,6 +171,7 @@ in plain English (Gherkin):
 - [Full screen with a mouse](../../test/scenarios/reader/full_screen.feature)
 - [Reading while the server is away](../../test/scenarios/reader/reading_offline.feature)
 - [Reading on a phone](../../test/scenarios/reader/phone.feature)
+- [Zooming in on a page](../../test/scenarios/reader/zoom.feature)
 - [Reading, in the real app against a Jellyfin server](../../integration_test/features/reading.feature)
 
 ## Thanks

@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../page_zoom.dart';
 import 'curl_geometry.dart';
 import 'page_curl_painter.dart';
 
@@ -65,6 +67,8 @@ class PageCurlView extends ConsumerStatefulWidget {
     this.onWarm,
     this.onPastEnd,
     this.rightToLeft = false,
+    this.zoom,
+    this.dragTurns,
   }) : assert(
          (leftBuilder == null) == (leftImage == null),
          'two pages need both the left page and its image',
@@ -117,6 +121,16 @@ class PageCurlView extends ConsumerStatefulWidget {
   /// Pages turn from right to left, as a manga's do.
   final bool rightToLeft;
 
+  /// How far the page at rest is zoomed in (see [ZoomedView]); null: it
+  /// never is. Pages turn only at rest: the reader lets go of the zoom
+  /// before it turns one.
+  final ValueListenable<PageZoom>? zoom;
+
+  /// Whether a drag may turn the page now, asked as it begins; null: it
+  /// may. Not while the page is zoomed in (the drag moves it), nor during a
+  /// pinch.
+  final bool Function()? dragTurns;
+
   @override
   PageCurlViewState createState() => PageCurlViewState();
 }
@@ -164,6 +178,10 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
 
   _Turn? _turn;
   Offset? _dragStart;
+
+  /// The drag under way turns nothing: it began when drags could not
+  /// ([PageCurlView.dragTurns]), or was let go of ([cancelDrag]).
+  bool _dragCancelled = false;
 
   /// A drag from the last page, which has nothing to lift: where it
   /// started and where it is (see [PageCurlView.onPastEnd]).
@@ -405,6 +423,8 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
   // --- Turns from a finger -------------------------------------------------
 
   void _onPanStart(DragStartDetails details) {
+    _dragCancelled = !(widget.dragTurns?.call() ?? true);
+    if (_dragCancelled) return;
     _finishNow();
     _stopHandoff();
     final start = details.localPosition;
@@ -435,6 +455,7 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
   static const _fastCrossing = Duration(milliseconds: 300);
 
   void _onPanUpdate(DragUpdateDetails details) {
+    if (_dragCancelled) return;
     if (_pastEndStart != null) _pastEndAt = details.localPosition;
     final turn = _turn;
     final start = _dragStart;
@@ -501,6 +522,10 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
   }
 
   void _onPanEnd(DragEndDetails details) {
+    if (_dragCancelled) {
+      _dragCancelled = false;
+      return;
+    }
     final turn = _turn;
     _dragStart = null;
     _lastMove = null;
@@ -536,6 +561,44 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
       ),
       curve: Curves.easeOutCubic,
     );
+  }
+
+  /// Lets go of the page being dragged, which falls back where it lay: a
+  /// second finger came down, for a pinch, not a turn. The rest of the
+  /// drag moves nothing.
+  void cancelDrag() {
+    _dragCancelled = true;
+    _pastEndStart = _pastEndAt = null;
+    final turn = _turn;
+    if (_dragStart == null) return;
+    _dragStart = null;
+    _lastMove = null;
+    widget.onDragEnd?.call();
+    if (turn == null || _settle.isAnimating) return;
+    final target = turn.forward ? turn.flat : turn.turned;
+    _animateTo(
+      target,
+      completes: false,
+      duration: settleDuration(
+        _sheet,
+        constrainToSpine(_sheet, turn.grab, turn.finger),
+        target,
+      ),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  final _viewKey = GlobalKey();
+
+  /// The view's size: the page, or with two pages the spread.
+  Size get viewSize => _size;
+
+  /// Where [global] is in the view (its top left at 0, 0, as the reader
+  /// sees it, unmirrored); null before it is laid out.
+  Offset? toView(Offset global) {
+    final box = _viewKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return box.globalToLocal(global);
   }
 
   // --- Turns from keys and taps --------------------------------------------
@@ -688,10 +751,21 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
         final view = widget.rightToLeft
             ? Transform.flip(flipX: true, child: detector)
             : detector;
+        // Zoomed outside the mirror: the zoom is where the reader sees it.
+        final zoom = widget.zoom;
+        final zoomed = zoom == null
+            ? view
+            : ValueListenableBuilder<PageZoom>(
+                valueListenable: zoom,
+                builder: (context, zoom, view) =>
+                    ZoomedView(zoom: zoom, child: view!),
+                child: view,
+              );
         return Center(
           child: SizedBox.fromSize(
+            key: _viewKey,
             size: size,
-            child: _OnWholePixels(ratio: ratio, child: view),
+            child: _OnWholePixels(ratio: ratio, child: zoomed),
           ),
         );
       },

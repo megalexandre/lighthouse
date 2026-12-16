@@ -1107,6 +1107,18 @@ abstract class AppLocalizations {
   /// **'Exit full screen'**
   String get exitFullScreen;
 
+  /// Reader: the button that zooms in on a comic's or a PDF's page (also + and -, a pinch, a double tap).
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get zoomIn;
+
+  /// Reader: the zoom button on a zoomed page, which shows the whole page again.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole page'**
+  String get zoomOut;
+
   /// Player button: shrinks the player to a small window kept over the others (picture in picture).
   ///
   /// In en, this message translates to:

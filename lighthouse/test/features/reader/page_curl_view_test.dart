@@ -67,6 +67,7 @@ void main() {
     bool pictures = false,
     double Function(int page)? widthOf,
     Offset at = Offset.zero,
+    bool Function()? dragTurns,
   }) async {
     turned = [];
     pastEnd = 0;
@@ -119,6 +120,7 @@ void main() {
                         current = p;
                       }),
                       onPastEnd: () => pastEnd++,
+                      dragTurns: dragTurns,
                     ),
                   ),
                 ),
@@ -309,6 +311,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(turned, [2]);
     expect(find.text('Sheet 2'), findsOneWidget);
+  });
+
+  testWidgets('while drags may not turn (a zoomed page), none does', (
+    tester,
+  ) async {
+    await pump(tester, dragTurns: () => false);
+    await tester.timedDragFrom(
+      const Offset(380, 300),
+      const Offset(-300, 0),
+      const Duration(seconds: 1),
+    );
+    await tester.pumpAndSettle();
+    expect(turned, isEmpty);
+    expect(curlPainter(), findsNothing);
+    expect(find.text('Sheet 1'), findsOneWidget);
+  });
+
+  testWidgets('a drag let go of (a pinch began): it falls back, the rest of '
+      'it turns nothing', (tester) async {
+    await pump(tester);
+    final gesture = await tester.startGesture(const Offset(380, 300));
+    for (var i = 0; i < 10; i++) {
+      await gesture.moveBy(const Offset(-30, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(curlPainter(), findsOneWidget);
+    key.currentState!.cancelDrag();
+    // Further than the middle, and let go with a flick: still no turn.
+    for (var i = 0; i < 5; i++) {
+      await gesture.moveBy(const Offset(-40, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(turned, isEmpty);
+    expect(curlPainter(), findsNothing);
+    expect(find.text('Sheet 1'), findsOneWidget);
   });
 
   testWidgets('a flick turns, even a short one', (tester) async {

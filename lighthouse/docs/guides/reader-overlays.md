@@ -45,7 +45,7 @@ pages"). With one page, the same layers sit around a single sheet.
 
  ① top islands      ② desk and sheets     ③ marks drawn with the page
  ④ bookmark ribbon  ⑤ chapter ruler
- S search · T contents · B bookmark · A display · F full screen · ? shortcuts
+ S search · T contents · B bookmark · A display · + zoom · F full screen · ? shortcuts
 ```
 
 A tap in the middle half shows or hides the islands; a tap in either
@@ -173,8 +173,9 @@ works too). There are no hints and no keyboard button on touch screens.
   and the current chapter under it in a muted colour.
 - **Tools island** (top right): search (not for comics), contents (with
   the bookmarks and notes tabs), bookmark (filled in `accent-2` when the
-  page is marked), display, full screen and, after a divider, the
-  keyboard button for the hints.
+  page is marked), display, zoom (a comic or a PDF: in on the middle of
+  the page, or back to the whole page), full screen and, after a divider,
+  the keyboard button for the hints.
 - **Chapter ruler** (bottom centre, at most 760 px wide): ‹ and › turn
   the page; between them, one segment per top-level chapter of the
   contents, as wide as the chapter is long. What is read is filled; the
@@ -322,10 +323,12 @@ the book.
 | T | contents, bookmarks and notes |
 | B | bookmark this page, or remove the bookmark |
 | A | display |
+| + · - · 0 | zoom in · out · back to the whole page (a comic, a PDF) |
+| arrows, zoomed in | move the page; ← → at its edge turn it |
 | F · F11 | full screen |
 | ? (hold) | shortcut hints |
 | Ctrl+C | copy the selected text |
-| Esc | close the top overlay (hints, search, selection); then leave full screen, then the book |
+| Esc | close the top overlay (hints, search, selection); then the zoom, then leave full screen, then the book |
 | Backspace | leave the book |
 
 ## On touch (Android)
@@ -340,4 +343,6 @@ The same layers, adapted to the input:
 - The ruler preview follows the finger while dragging the ruler.
 - The search palette fills the screen, with a back arrow.
 - No shortcut hints and no keyboard button.
-- A long press selects text; dragging turns the page.
+- A long press selects text; dragging turns the page. On a comic or a
+  PDF, a pinch or a double tap in the middle zooms in; zoomed in, a drag
+  moves the page, and Back goes back to the whole page.

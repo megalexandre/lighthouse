@@ -615,6 +615,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exitFullScreen => 'Exit full screen';
 
   @override
+  String get zoomIn => 'Zoom in';
+
+  @override
+  String get zoomOut => 'Whole page';
+
+  @override
   String get floatingWindow => 'Floating window';
 
   @override

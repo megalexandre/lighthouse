@@ -616,6 +616,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get exitFullScreen => 'Sair da tela cheia';
 
   @override
+  String get zoomIn => 'Ampliar';
+
+  @override
+  String get zoomOut => 'Página inteira';
+
+  @override
   String get floatingWindow => 'Janela flutuante';
 
   @override
