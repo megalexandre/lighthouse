@@ -941,6 +941,22 @@
   "@hide": {
     "description": "Up next card button."
   },
+  "bookEndNext": "NEXT IN THE SERIES",
+  "@bookEndNext": {
+    "description": "Over the next volume's name, on the card a book's last page shows (capitals)."
+  },
+  "bookEnd": "THE END",
+  "@bookEnd": {
+    "description": "Over the book's name, on the card its last page shows when no volume follows it (capitals)."
+  },
+  "readNow": "Read now",
+  "@readNow": {
+    "description": "Button of the card on a book's last page: opens the next volume of the series."
+  },
+  "closeBook": "Close book",
+  "@closeBook": {
+    "description": "Button of the card on a book's last page, when no volume follows it: leaves the reader."
+  },
   "upNextIn": "UP NEXT · IN {seconds} S",
   "@upNextIn": {
     "description": "Up next card countdown (capitals).",

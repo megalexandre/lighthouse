@@ -104,6 +104,13 @@ const apiContract = [
   ),
   ApiEndpoint(
     'GET',
+    '/Items/{itemId}/Ancestors',
+    query: ['userId'],
+    response: BaseItemDto.jsonShape,
+    kind: ResponseKind.list,
+  ),
+  ApiEndpoint(
+    'GET',
     '/Items/{itemId}/Similar',
     query: ['userId', 'limit'],
     response: BaseItemDtoQueryResult.jsonShape,

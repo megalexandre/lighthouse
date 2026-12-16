@@ -16,6 +16,9 @@ void main() {
   });
 
   late List<int> turned;
+
+  /// Times the last page was turned on.
+  var pastEnd = 0;
   late GlobalKey<PageCurlViewState> key;
 
   /// A blank sheet image of [size].
@@ -66,6 +69,7 @@ void main() {
     Offset at = Offset.zero,
   }) async {
     turned = [];
+    pastEnd = 0;
     key = GlobalKey();
     var current = page;
     final width = twoPages ? 800.0 : 400.0;
@@ -114,6 +118,7 @@ void main() {
                         turned.add(p);
                         current = p;
                       }),
+                      onPastEnd: () => pastEnd++,
                     ),
                   ),
                 ),
@@ -336,6 +341,37 @@ void main() {
     key.currentState!.turnNext();
     await tester.pumpAndSettle();
     expect(turned, isEmpty);
+  });
+
+  testWidgets('the last page turned on: past the end, as a turn would be', (
+    tester,
+  ) async {
+    await pump(tester, page: 4);
+    key.currentState!.turnNext();
+    await tester.pumpAndSettle();
+    expect(pastEnd, 1);
+
+    // Let go before the middle: the reader stays.
+    await tester.timedDragFrom(
+      const Offset(380, 300),
+      const Offset(-100, 0),
+      const Duration(seconds: 1),
+    );
+    await tester.pumpAndSettle();
+    expect(pastEnd, 1);
+    // Past it, or flicked.
+    await tester.timedDragFrom(
+      const Offset(380, 300),
+      const Offset(-300, 0),
+      const Duration(seconds: 1),
+    );
+    await tester.pumpAndSettle();
+    expect(pastEnd, 2);
+    await tester.flingFrom(const Offset(380, 300), const Offset(-80, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(pastEnd, 3);
+    expect(turned, isEmpty);
+    expect(curlPainter(), findsNothing);
   });
 
   testWidgets('turnNext plays the turn, then the page changes', (tester) async {

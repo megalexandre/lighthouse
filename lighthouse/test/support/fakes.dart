@@ -297,6 +297,10 @@ class FakeLibraryRepository implements LibraryRepository {
   ];
   List<BaseItemDto> nextUpItems = [];
 
+  /// The volumes in the series folder (replace them to name their series,
+  /// or mark them read).
+  List<BaseItemDto> seriesVolumes = TestItems.seriesVolumes;
+
   /// Method name (views, children, item, latest, resume, nextUp, seasons,
   /// episodes, tracks) → what it throws.
   final failures = <String, Failure>{};
@@ -318,7 +322,7 @@ class FakeLibraryRepository implements LibraryRepository {
     'view-shows' => [show],
     'view-music' => [TestItems.testAlbum],
     'view-books' => [...books, TestItems.testSeries],
-    'folder-series' => TestItems.seriesVolumes,
+    'folder-series' => seriesVolumes,
     _ => const [],
   };
 
@@ -327,7 +331,7 @@ class FakeLibraryRepository implements LibraryRepository {
     TestItems.booksView,
     ...books,
     TestItems.testSeries,
-    ...TestItems.seriesVolumes,
+    ...seriesVolumes,
     ...movies,
     show,
     ...seasonItems,
@@ -439,6 +443,12 @@ class FakeLibraryRepository implements LibraryRepository {
   @override
   Future<List<BaseItemDto>> tracks(String albumId) =>
       _answer('tracks', () => TestItems.tracks);
+
+  /// The series folder's volumes follow each other; the other books are
+  /// loose in the Books library.
+  @override
+  Future<BaseItemDto?> nextInSeries(String bookId) =>
+      _answer('nextInSeries', () => nextBookIn(seriesVolumes, bookId));
 
   @override
   Future<BaseItemDtoQueryResult> folderBooks(
@@ -934,10 +944,14 @@ class FakeBookRepository implements BookRepository {
   /// More books for a test: item id → path.
   final extraFiles = <String, String>{};
 
-  static const files = {
+  static final files = {
     'book-comic': 'fixtures/media/books/Test Author/Test Comic/Test Comic.cbz',
     'book-pdf': 'fixtures/media/books/Test Author/Test Book/Test Book.pdf',
     'book-epub': 'fixtures/media/books/Test Author/Test Novel/Test Novel.epub',
+    // The series' volumes: comics of five pages.
+    for (var n = 1; n <= 3; n++)
+      'series-vol-$n':
+          'fixtures/media/books/Test Author/Test Comic/Test Comic.cbz',
   };
 
   @override

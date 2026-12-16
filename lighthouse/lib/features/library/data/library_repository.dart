@@ -68,6 +68,11 @@ abstract interface class LibraryRepository {
   /// shows its first two on its card, stacked, and counts them.
   Future<BaseItemDtoQueryResult> folderBooks(String folderId, {int limit});
 
+  /// The book after [bookId] in its series (see [nextBookIn]); null when
+  /// it is the last, or sits loose in a library (no folder of its own
+  /// above it: a series is a folder, as the library's cards show it).
+  Future<BaseItemDto?> nextInSeries(String bookId);
+
   /// Movies or series like [itemId], best match first ("More like this").
   Future<List<BaseItemDto>> similar(String itemId);
 
@@ -125,6 +130,22 @@ const homeRowLimit = 16;
   'boxsets' => (recursive: true, types: [BaseItemKind.boxSet]),
   _ => (recursive: false, types: const []),
 };
+
+/// The book after [bookId] among [books] (a folder's, in its grid's
+/// order: by name, which the server pads, so Vol. 9 comes before Vol. 10).
+/// When the book names its series, only that series': a folder of one
+/// author can hold several. Null when it is the last, or not there.
+BaseItemDto? nextBookIn(List<BaseItemDto> books, String bookId) {
+  final series = books.where((b) => b.id == bookId).firstOrNull?.seriesName;
+  final inSeries = series == null
+      ? books
+      : [
+          for (final b in books)
+            if (b.seriesName == series) b,
+        ];
+  final at = inSeries.indexWhere((b) => b.id == bookId);
+  return at < 0 ? null : inSeries.elementAtOrNull(at + 1);
+}
 
 final libraryRepositoryProvider = Provider<LibraryRepository>((ref) {
   final session = ref.watch(
@@ -290,6 +311,21 @@ class JellyfinLibraryRepository implements LibraryRepository {
   );
 
   @override
+  Future<BaseItemDto?> nextInSeries(String bookId) => _call((api) async {
+    final folder = (await api.ancestors(_user, bookId)).firstOrNull;
+    // A library is a CollectionFolder: its books are not one series.
+    // (12.4 also lists a folder that holds a single book as that book,
+    // in the library: a lone author's book is loose there.)
+    if (folder?.type != BaseItemKind.folder) return null;
+    final books = await api.items(
+      userId: _user,
+      parentId: folder!.id,
+      includeItemTypes: const [BaseItemKind.book],
+    );
+    return nextBookIn(books.items, bookId);
+  });
+
+  @override
   Future<List<BaseItemDto>> similar(String itemId) => _call(
     (api) async =>
         (await api.similar(_user, itemId, limit: similarLimit)).items,
@@ -445,6 +481,9 @@ class SignedOutLibraryRepository implements LibraryRepository {
     String folderId, {
     int limit = 2,
   }) => _fail();
+
+  @override
+  Future<BaseItemDto?> nextInSeries(String bookId) => _fail();
 
   @override
   Uri? imageUrl(BaseItemDto item, {required int maxWidth}) => null;

@@ -725,6 +725,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hide => 'Hide';
 
   @override
+  String get bookEndNext => 'NEXT IN THE SERIES';
+
+  @override
+  String get bookEnd => 'THE END';
+
+  @override
+  String get readNow => 'Read now';
+
+  @override
+  String get closeBook => 'Close book';
+
+  @override
   String upNextIn(int seconds) {
     return 'UP NEXT · IN $seconds S';
   }

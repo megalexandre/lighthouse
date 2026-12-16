@@ -726,6 +726,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get hide => 'Ocultar';
 
   @override
+  String get bookEndNext => 'PRÓXIMO DA SÉRIE';
+
+  @override
+  String get bookEnd => 'FIM';
+
+  @override
+  String get readNow => 'Ler agora';
+
+  @override
+  String get closeBook => 'Fechar livro';
+
+  @override
   String upNextIn(int seconds) {
     return 'A SEGUIR · EM $seconds S';
   }

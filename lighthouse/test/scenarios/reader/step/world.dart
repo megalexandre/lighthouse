@@ -27,11 +27,15 @@ Rect? pageNoted;
 /// with it, and gets no tester of its own.
 late WidgetTester tester;
 
-/// Changes the book with that id in the fake library.
+/// Changes the book with that id in the fake library (a series' volume
+/// too).
 void changeBook(String itemId, BaseItemDto Function(BaseItemDto) change) {
-  app.library.books = [
-    for (final b in app.library.books) b.id == itemId ? change(b) : b,
-  ];
+  final library = app.library;
+  library
+    ..books = [for (final b in library.books) b.id == itemId ? change(b) : b]
+    ..seriesVolumes = [
+      for (final b in library.seriesVolumes) b.id == itemId ? change(b) : b,
+    ];
 }
 
 /// What the reader shows: the open book's layout, for EPUB settings.

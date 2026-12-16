@@ -25,3 +25,13 @@ Feature: Reading
     Then the reader shows {'Page 2 of 4'}
     When I close the book
     Then the server keeps the fraction of {'Test Novel'} I read
+
+  Scenario: The last page goes on to the next book of its folder
+    When I read {'Test Book'} from {'Books'}
+    And I go to the last page
+    Then I see {'NEXT IN THE SERIES'}
+    When I turn the page with the right arrow key
+    Then the reader shows {'Page 1 of 5'}
+    And I see {'Test Comic'}
+    When I close the book
+    Then I see the page of {'Test Book'}

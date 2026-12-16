@@ -63,6 +63,7 @@ class PageCurlView extends ConsumerStatefulWidget {
     this.onDragEnd,
     this.onTurn,
     this.onWarm,
+    this.onPastEnd,
     this.rightToLeft = false,
   }) : assert(
          (leftBuilder == null) == (leftImage == null),
@@ -107,6 +108,11 @@ class PageCurlView extends ConsumerStatefulWidget {
   /// Sheet [index] may show soon (one ahead or behind): its live page can
   /// get ready, as its picture for the turn does.
   final ValueChanged<int>? onWarm;
+
+  /// The last page was turned on, as any other would be (a key, a tap, a
+  /// drag let go past the middle): there is no page after it, but the
+  /// reader may go on to the next book.
+  final VoidCallback? onPastEnd;
 
   /// Pages turn from right to left, as a manga's do.
   final bool rightToLeft;
@@ -158,6 +164,11 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
 
   _Turn? _turn;
   Offset? _dragStart;
+
+  /// A drag from the last page, which has nothing to lift: where it
+  /// started and where it is (see [PageCurlView.onPastEnd]).
+  Offset? _pastEndStart;
+  Offset? _pastEndAt;
 
   /// The whole view: the page, or with two pages the spread.
   Size _size = Size.zero;
@@ -399,7 +410,11 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     final start = details.localPosition;
     final forward = start.dx >= _size.width / 2;
     final from = _page;
-    if (forward ? from >= widget.pageCount - 1 : from <= 0) return;
+    _pastEndStart = _pastEndAt = null;
+    if (forward ? from >= widget.pageCount - 1 : from <= 0) {
+      if (forward) _pastEndStart = _pastEndAt = start;
+      return;
+    }
     final grab = Offset(_sheet.width, start.dy.clamp(0, _sheet.height));
     _dragStart = start;
     setState(() {
@@ -420,6 +435,7 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
   static const _fastCrossing = Duration(milliseconds: 300);
 
   void _onPanUpdate(DragUpdateDetails details) {
+    if (_pastEndStart != null) _pastEndAt = details.localPosition;
     final turn = _turn;
     final start = _dragStart;
     if (turn == null || start == null || _settle.isAnimating) return;
@@ -489,6 +505,15 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     _dragStart = null;
     _lastMove = null;
     widget.onDragEnd?.call();
+    if ((_pastEndStart, _pastEndAt) case (final start?, final at?)) {
+      _pastEndStart = _pastEndAt = null;
+      // Let go where a sheet grabbed at its edge would have turned.
+      final pointer = Offset(_sheet.width + (at - start).dx, 0);
+      final v = details.velocity.pixelsPerSecond;
+      if (shouldTurn(_sheet, pointer, v, at: _turnsAt)) {
+        widget.onPastEnd?.call();
+      }
+    }
     if (turn == null) return;
     final v = details.velocity.pixelsPerSecond;
     // Where the sheet ends: over on the far side, or back where it lies (a
@@ -525,7 +550,11 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
     _finishNow();
     _stopHandoff();
     final from = _page;
-    if (forward ? from >= widget.pageCount - 1 : from <= 0) return;
+    if (forward && from >= widget.pageCount - 1) {
+      widget.onPastEnd?.call();
+      return;
+    }
+    if (!forward && from <= 0) return;
     widget.onTurn?.call();
     if (_reduceMotion || _size.isEmpty) {
       _turned(forward ? from + 1 : from - 1);

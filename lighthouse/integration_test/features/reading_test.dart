@@ -16,6 +16,8 @@ import './step/i_see.dart';
 import './step/the_server_keeps_page_of.dart';
 import './step/i_read_it_again.dart';
 import './step/the_server_keeps_the_fraction_of_i_read.dart';
+import './step/i_go_to_the_last_page.dart';
+import './step/i_see_the_page_of.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -84,6 +86,31 @@ void main() {
       } finally {
         await afterEach(
           '''An EPUB keeps the fraction read''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The last page goes on to the next book of its folder''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The last page goes on to the next book of its folder''');
+        await bddSetUp(tester);
+        await iReadFrom(tester, 'Test Book', 'Books');
+        await iGoToTheLastPage(tester);
+        await iSee(tester, 'NEXT IN THE SERIES');
+        await iTurnThePageWithTheRightArrowKey(tester);
+        await theReaderShows(tester, 'Page 1 of 5');
+        await iSee(tester, 'Test Comic');
+        await iCloseTheBook(tester);
+        await iSeeThePageOf(tester, 'Test Book');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The last page goes on to the next book of its folder''',
           success,
         );
       }

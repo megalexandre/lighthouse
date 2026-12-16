@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../api/models/base_item_dto.dart';
 import '../../../core/input_kind.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/l10n.dart';
+import '../../../widgets/app_button.dart';
 import '../../../widgets/focus_ring.dart';
 import '../../../widgets/focus_traversal.dart';
+import '../../library/presentation/item_card.dart';
 import '../application/chapters.dart';
 import '../application/reader_controller.dart';
 import 'reader_chrome.dart';
@@ -121,6 +124,120 @@ class CoverCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Over a book's last page: the next volume of its series, its cover and
+/// name, to read now (turning the page on opens it too); without one, that
+/// the book has ended, and the way out. Hidden, it stays hidden for that
+/// book. As the player's Up next card is drawn, but without a countdown: a
+/// page takes as long as it takes.
+class EndCard extends StatelessWidget {
+  const EndCard({
+    super.key,
+    required this.book,
+    required this.next,
+    required this.onReadNext,
+    required this.onClose,
+    required this.onHide,
+  });
+
+  static const width = 360.0;
+  static const _cover = 56.0;
+
+  final BaseItemDto book;
+
+  /// The next volume; null when none follows.
+  final BaseItemDto? next;
+  final VoidCallback onReadNext;
+  final VoidCallback onClose;
+  final VoidCallback onHide;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final l10n = context.l10n;
+    final text = Theme.of(context).textTheme;
+    final next = this.next;
+    return Container(
+      key: ReaderScreen.endCard,
+      constraints: const BoxConstraints(maxWidth: width),
+      padding: EdgeInsets.all(tokens.space(4)),
+      decoration: BoxDecoration(
+        color: tokens.osdSurface,
+        borderRadius: BorderRadius.circular(tokens.radiusLg),
+        boxShadow: tokens.shadowMenu,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (next != null) ...[
+                SizedBox(
+                  width: _cover,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(tokens.radiusSm),
+                    child: AspectRatio(
+                      aspectRatio: 2 / 3,
+                      child: ItemImage(item: next, width: _cover),
+                    ),
+                  ),
+                ),
+                SizedBox(width: tokens.space(4)),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      next != null ? l10n.bookEndNext : l10n.bookEnd,
+                      style: tokens.overline.copyWith(
+                        color: tokens.osdInkMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      (next ?? book).name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.titleMedium?.copyWith(color: tokens.osdInk),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: tokens.space(3)),
+          Row(
+            children: [
+              Expanded(
+                child: next != null
+                    ? AppButton(
+                        key: ReaderScreen.readNextButton,
+                        icon: Icons.menu_book,
+                        label: l10n.readNow,
+                        onPressed: onReadNext,
+                      )
+                    : AppButton(
+                        key: ReaderScreen.closeBookButton,
+                        icon: Icons.arrow_back,
+                        label: l10n.closeBook,
+                        onPressed: onClose,
+                      ),
+              ),
+              SizedBox(width: tokens.space(2)),
+              AppButton.ghost(
+                key: ReaderScreen.hideEndButton,
+                label: l10n.hide,
+                onPressed: onHide,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

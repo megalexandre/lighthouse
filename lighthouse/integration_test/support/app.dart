@@ -210,6 +210,7 @@ final _physical = {
   LogicalKeyboardKey.arrowLeft: PhysicalKeyboardKey.arrowLeft,
   LogicalKeyboardKey.arrowRight: PhysicalKeyboardKey.arrowRight,
   LogicalKeyboardKey.space: PhysicalKeyboardKey.space,
+  LogicalKeyboardKey.end: PhysicalKeyboardKey.end,
   LogicalKeyboardKey.escape: PhysicalKeyboardKey.escape,
   LogicalKeyboardKey.arrowDown: PhysicalKeyboardKey.arrowDown,
   LogicalKeyboardKey.keyM: PhysicalKeyboardKey.keyM,

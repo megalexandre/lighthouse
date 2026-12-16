@@ -57,12 +57,13 @@ in full screen, the page fills the screen and the islands come over it.
 
 ```
   top    ┌──────────────────────────────────────┐
-         │ 10 dialogs: note, voice note,        │  modal, dim the screen
+         │ 11 dialogs: note, voice note,        │  modal, dim the screen
          │    go to page                        │
-         │  9 search palette                    │  modal, dims the screen
-         │  8 contents drawer · display sheet   │  modal, from the side / bottom
-         │  7 selection and highlight menu      │  next to the selected text
-         │  6 "Back to page N" chip             │  after following a link
+         │ 10 search palette                    │  modal, dims the screen
+         │  9 contents drawer · display sheet   │  modal, from the side / bottom
+         │  8 selection and highlight menu      │  next to the selected text
+         │  7 "Back to page N" chip             │  after following a link
+         │  6 end card: the next volume         │  on the last page
          │  5 match navigator                   │  after a search
          │  4 islands: title, tools, ruler      │  the chrome
          │  3 shortcut hints                    │  while ? is held
@@ -71,7 +72,7 @@ in full screen, the page fills the screen and the islands come over it.
  bottom  └──────────────────────────────────────┘
 ```
 
-Layers 1 to 7 are children of one `Stack` in `ReaderScreen`; 8 to 10 are
+Layers 1 to 8 are children of one `Stack` in `ReaderScreen`; 9 to 11 are
 Flutter routes (`Scaffold.drawer`, `showModalBottomSheet`,
 `showGeneralDialog`, `showDialog`), so the system back gesture and Esc
 close them first. The hints sit under the islands: their scrim dims the
@@ -226,19 +227,42 @@ Enter or F3 goes to the next match, Shift+Enter or Shift+F3 to the
 previous one; Esc or ✕ ends the search and clears the marks. A tap on the
 query opens the search again with it.
 
-### 6 · "Back to page N"
+### 6 · End card
+
+On the last page (with two pages, the last spread), bottom right above the
+ruler (`EndCard`, drawn as the player's Up next card): "NEXT IN THE
+SERIES", the next volume's cover and name, **Read now** and **Hide**. The
+series is the book's folder, as the library's cards show it; the next
+volume is the book after it there, by name. Without one (the last volume,
+a book loose in its library), "THE END", the book's name, **Close book**
+and **Hide**. Turning the page on (any key, tap, drag or wheel that would
+turn a page) opens the next volume too, in the same screen: the window
+stays as it was, and Back goes where it would have from the first volume.
+Hidden, the card stays hidden for that book.
+
+```
+                                  ┌───────────────────────────────┐
+                                  │ ┌────┐ NEXT IN THE SERIES      │
+                                  │ │    │ Jujutsu Kaisen Vol. 01  │
+                                  │ └────┘                         │
+                                  │ [ 📖 Read now        ]  Hide   │
+                                  └───────────────────────────────┘
+  ┌───────────────────── ruler ──────────────────────────────────┐
+```
+
+### 7 · "Back to page N"
 
 After following an internal link (EPUB), a chip above the ruler takes the
 reader back to where the link was. It goes when tapped, or when that page
 is reached again; another link followed takes its place.
 
-### 7 · Selection and highlight menu
+### 8 · Selection and highlight menu
 
 `HighlightMenu`, placed above the selected text (below it when there is
 no room): highlight colours, note, voice note, copy and, on an existing
 highlight, remove. Esc closes it; Ctrl+C copies.
 
-### 8 · Contents drawer and display sheet
+### 9 · Contents drawer and display sheet
 
 - **Contents** (`ContentsDrawer`, key `T`): from the left, with three
   tabs: contents, bookmarks, notes (highlights and voice notes).
@@ -246,7 +270,7 @@ highlight, remove. Esc closes it; Ctrl+C copies.
   transparent barrier so each choice shows on the page at once: theme,
   layout, font, size, line height, letter spacing, alignment.
 
-### 9 · Search palette
+### 10 · Search palette
 
 `Ctrl+F`, `/` or the search button. A panel at the top centre over the
 dimmed desk:
@@ -278,7 +302,7 @@ dimmed desk:
 - EPUB and PDF. Comics have no text: the search button is hidden for
   them, and the keys do nothing.
 
-### 10 · Dialogs
+### 11 · Dialogs
 
 Modal, centred, over a dimmed screen: the highlight's note, recording a
 voice note, and **Go to page** (key `G`): a field that takes a page

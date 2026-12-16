@@ -1263,6 +1263,30 @@ abstract class AppLocalizations {
   /// **'Hide'**
   String get hide;
 
+  /// Over the next volume's name, on the card a book's last page shows (capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'NEXT IN THE SERIES'**
+  String get bookEndNext;
+
+  /// Over the book's name, on the card its last page shows when no volume follows it (capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'THE END'**
+  String get bookEnd;
+
+  /// Button of the card on a book's last page: opens the next volume of the series.
+  ///
+  /// In en, this message translates to:
+  /// **'Read now'**
+  String get readNow;
+
+  /// Button of the card on a book's last page, when no volume follows it: leaves the reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Close book'**
+  String get closeBook;
+
   /// Up next card countdown (capitals).
   ///
   /// In en, this message translates to:

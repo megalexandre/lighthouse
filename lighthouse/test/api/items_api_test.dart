@@ -44,7 +44,9 @@ void main() {
           },
         );
       }
-      if (path == '/Items/Latest') return json([item]);
+      if (path == '/Items/Latest' || path.endsWith('/Ancestors')) {
+        return json([item]);
+      }
       if (path.startsWith('/Items/') || path == '/Users/Me') {
         return json({...item, 'Id': 'u'});
       }
@@ -87,6 +89,7 @@ void main() {
       fields: ['Overview'],
     );
     await api.item('u', 'i');
+    await api.ancestors('u', 'i');
     await api.latest('u', parentId: 'p', limit: 5);
     await api.resume('u', limit: 5);
     await api.seasons('u', 's');

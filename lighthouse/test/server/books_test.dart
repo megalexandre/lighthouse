@@ -80,6 +80,17 @@ void main() {
     expect(top.totalRecordCount, 0);
   });
 
+  test('the next book: the one after it in its folder, by name', () async {
+    final found = await all();
+    final afterBook = await library.nextInSeries(found[Fixtures.testBook]!.id);
+    expect(afterBook?.name, Fixtures.testComic);
+    final afterComic = await library.nextInSeries(
+      found[Fixtures.testComic]!.id,
+    );
+    expect(afterComic?.name, Fixtures.testNovel);
+    expect(await library.nextInSeries(found[Fixtures.testNovel]!.id), isNull);
+  });
+
   test("the author's folder lists the three books", () async {
     final found = await all();
     expect(

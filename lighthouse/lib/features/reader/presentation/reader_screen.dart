@@ -8,16 +8,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../api/models/base_item_dto.dart';
 import '../../../core/input_kind.dart';
 import '../../../core/log.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/window.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
+import '../../../router.dart';
 import '../../../widgets/error_retry.dart';
 import '../../../widgets/focus_ring.dart';
 import '../../../widgets/loading_ring.dart';
 import '../application/chapters.dart';
+import '../application/next_book.dart';
 import '../application/reader_controller.dart';
 import '../application/reader_preferences.dart';
 import '../application/reading_direction.dart';
@@ -53,6 +56,11 @@ import 'spreads.dart';
 /// a note or a voice note, or copies it; a tap on a highlight brings the
 /// same menu back (where its voice note plays, or is deleted).
 /// Highlights are listed under Notes in the contents.
+///
+/// On the last page a card offers the next volume of the book's series
+/// ([EndCard]); turning the page on opens it too, in the same screen: the
+/// window stays as it was (full screen, the bars), and Back goes where it
+/// would have from the first volume.
 ///
 /// On touch (a phone, a tablet) the page is laid out for the whole screen
 /// and the bars come over it. The book opens without them; they are hidden
@@ -143,6 +151,10 @@ class ReaderScreen extends ConsumerStatefulWidget {
   static const closeMatchesButton = Key('reader.closeMatches');
   static const goToPageField = Key('reader.goToPageField');
   static const goToPageButton = Key('reader.goToPage');
+  static const endCard = Key('reader.endCard');
+  static const readNextButton = Key('reader.readNext');
+  static const closeBookButton = Key('reader.closeBook');
+  static const hideEndButton = Key('reader.hideEnd');
 
   /// Part of the width, at each side, where a tap turns the page.
   static const edge = 0.25;
@@ -490,6 +502,68 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (mounted && context.canPop()) context.pop();
   }
 
+  // --- On to the next book ----------------------------------------------------
+
+  /// The next volume of the series, as last built: asked for once the
+  /// reader nears the end (see [_askAhead]); null before, and without one.
+  AsyncValue<BaseItemDto?>? _nextAsked;
+  BaseItemDto? get _nextBook => _nextAsked?.value;
+
+  /// The end card was hidden, for this book.
+  bool _endHidden = false;
+
+  /// On the way to the next book: keys held down, or a tap on the card
+  /// while the place is saved, do not go twice.
+  bool _goingOn = false;
+
+  /// How many pages before the last the next volume is asked for: the end
+  /// card is ready when the last page shows.
+  static const _askAhead = 4;
+
+  /// Goes on to the next volume, when there is one: this book's place
+  /// saved, its reading direction carried over (a manga's volumes all read
+  /// the same way), unless the next has its own.
+  Future<void> _readNext() async {
+    final next = _nextBook;
+    if (next == null || _goingOn) return;
+    _goingOn = true;
+    final from = widget.itemId;
+    await _controller.close();
+    final chosen = _directions?[from];
+    if (chosen != null && _directions?[next.id] == null) {
+      unawaited(
+        ref
+            .read(readingDirectionsProvider.notifier)
+            .set(next.id, rightToLeft: chosen),
+      );
+    }
+    if (!mounted || widget.itemId != from) return;
+    // The route's page is kept, the book in it replaced (didUpdateWidget):
+    // no transition, and the window as it was.
+    context.replace(Routes.read(next.id));
+  }
+
+  @override
+  void didUpdateWidget(ReaderScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.itemId == oldWidget.itemId) return;
+    // Another book in this screen (_readNext): what was the last one's
+    // goes. The window, full screen and the bars stay as they were.
+    unawaited(_voices.stop());
+    _clearSelection();
+    _matches = null;
+    _opener = null;
+    _spreads = null;
+    _spread = 0;
+    _shown = null;
+    // Its pages are cut for the sheet, even one of the same size.
+    _laidOutFor = null;
+    _chaptersFrom = null;
+    _nextAsked = null;
+    _endHidden = false;
+    _goingOn = false;
+  }
+
   void _next() => _curl.currentState?.turnNext();
   void _previous() => _curl.currentState?.turnPrevious();
 
@@ -709,6 +783,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final provider = readerControllerProvider(widget.itemId);
     final session = ref.watch(provider);
     _directions = ref.watch(readingDirectionsProvider).value;
+    final nearEnd = switch (session) {
+      AsyncData(value: final s) =>
+        s.pageCount > 0 && s.page >= s.pageCount - 1 - _askAhead,
+      _ => false,
+    };
+    _nextAsked = nearEnd ? ref.watch(nextBookProvider(widget.itemId)) : null;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -1444,6 +1524,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     }
                   },
                   rightToLeft: rightToLeft,
+                  onPastEnd: () => unawaited(_readNext()),
                   sheetBuilder: (index) => KeyedSubtree(
                     key: index == spread ? ReaderScreen.pages : null,
                     child: KeyedSubtree(
@@ -1683,6 +1764,35 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     ),
                   ),
                 ),
+              if (session.pageCount > 0 &&
+                  spreads.last(spread) >= session.pageCount - 1 &&
+                  !_endHidden)
+                if (_nextAsked case AsyncData(value: final next))
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    // Above the bottom bar, shown or not, as the way back
+                    // from a link is.
+                    bottom:
+                        math.max(
+                          margin.bottom,
+                          _insets.bottom + ReaderScreen.margin.bottom,
+                        ) +
+                        8,
+                    child: Align(
+                      alignment: Alignment.bottomRight,
+                      child: EndCard(
+                        book: session.item,
+                        next: next,
+                        onReadNext: () => unawaited(_readNext()),
+                        onClose: () => unawaited(_close()),
+                        onHide: () {
+                          setState(() => _endHidden = true);
+                          _refocus();
+                        },
+                      ),
+                    ),
+                  ),
               if (session.linkedFrom case final from?)
                 Positioned(
                   left: 0,

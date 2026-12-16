@@ -62,6 +62,68 @@ void main() {
     expect(query['limit'], ['50']);
   });
 
+  group('the next book of a series', () {
+    Map<String, Object?> book(String id, {String? series}) => {
+      'Id': id,
+      'Name': id,
+      'Type': 'Book',
+      'SeriesName': ?series,
+    };
+    BaseItemDto dto(Map<String, Object?> json) => BaseItemDto.fromJson(json);
+
+    test('the one after it in the folder, none after the last', () {
+      final books = [
+        for (final id in ['v1', 'v2', 'v3']) dto(book(id)),
+      ];
+      expect(nextBookIn(books, 'v1')?.id, 'v2');
+      expect(nextBookIn(books, 'v3'), isNull);
+      expect(nextBookIn(books, 'elsewhere'), isNull);
+    });
+
+    test('a book that names its series: the next of that series', () {
+      final books = [
+        dto(book('a1', series: 'A')),
+        dto(book('b1', series: 'B')),
+        dto(book('a2', series: 'A')),
+        dto(book('loose')),
+      ];
+      expect(nextBookIn(books, 'a1')?.id, 'a2');
+      expect(nextBookIn(books, 'b1'), isNull);
+      expect(nextBookIn(books, 'loose'), isNull);
+    });
+
+    test('asks for the books of the folder it sits in', () async {
+      final adapter = FakeAdapter((options) async {
+        if (options.uri.path.endsWith('/Ancestors')) {
+          return json([
+            {'Id': 'series', 'Name': 'Series', 'Type': 'Folder'},
+            {'Id': 'lib', 'Name': 'Mangas', 'Type': 'CollectionFolder'},
+          ]);
+        }
+        return json({
+          'Items': [book('v1'), book('v2')],
+          'TotalRecordCount': 2,
+        });
+      });
+      expect((await repo(adapter).nextInSeries('v1'))?.id, 'v2');
+      final query = adapter.requests.last.uri.queryParametersAll;
+      expect(query['parentId'], ['series']);
+      expect(query['includeItemTypes'], ['Book']);
+      expect(query['sortBy'], ['SortName']);
+    });
+
+    test('a book loose in its library has none', () async {
+      final adapter = FakeAdapter(
+        (_) async => json([
+          {'Id': 'lib', 'Name': 'Books', 'Type': 'CollectionFolder'},
+        ]),
+      );
+      expect(await repo(adapter).nextInSeries('v1'), isNull);
+      // Its library's books are not asked for.
+      expect(adapter.requests, hasLength(1));
+    });
+  });
+
   test('a 401 tells the app the session expired, and still fails', () async {
     var expired = 0;
     final r = repo(

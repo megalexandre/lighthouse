@@ -300,6 +300,27 @@ bordas, teclado), progresso no servidor.
   a régua começa na direita e o botão da esquerda é o de próxima página; a fita do marcador fica no canto de fora.
   Vale igual em todas as plataformas (teclado, toque, controle remoto, que usa as mesmas setas). Cenários em
   `test/scenarios/reader/direction.feature`; golden `view_manga_lift`.
+- **Próximo volume da série (feito):** acabou um volume, segue o próximo. A série é a pasta do livro, como os cards da
+  biblioteca já a mostram: o primeiro ancestral do livro (`GET /Items/{id}/Ancestors`) quando é uma `Folder`; um livro
+  solto na biblioteca (o primeiro ancestral é a `CollectionFolder`) não tem série. Cuidado do 12.4: a pasta de um autor
+  com um livro só some, e o livro aparece na raiz da biblioteca, que também é `Folder` para o servidor; por isso
+  "a pasta-mãe" (`ParentId`) não serve, e os ancestrais sim. O próximo é o livro seguinte da pasta, na ordem da grade
+  (por nome: o servidor completa os números, Vol. 9 antes do Vol. 10); quando o livro diz a série (`SeriesName`),
+  só os dessa série, porque a pasta de um autor pode ter várias. Não pula volumes já lidos: numa releitura, o
+  seguinte é o seguinte (`LibraryRepository.nextInSeries`, `nextBookIn`). Perto do fim (4 páginas antes) o leitor
+  pergunta (`nextBookProvider`); na última página (ou abertura) aparece o cartão `EndCard`, no canto de baixo à
+  direita, acima da barra: "Próximo da série", a capa e o nome do próximo, **Ler agora** e **Ocultar**; sem próximo,
+  "Fim", o nome do livro, **Fechar livro** e **Ocultar** (oculto, fica oculto naquele livro). Virar a página mais uma
+  vez também abre o próximo, pelo mesmo gesto, tecla, toque na borda, roda ou botão de sempre
+  (`PageCurlView.onPastEnd`; um arrasto conta como uma virada contaria: passar do meio ou um peteleco). A troca é na
+  mesma tela (`context.replace`: a rota mantém a página, só o livro muda, `didUpdateWidget` zera o que era do livro
+  anterior, inclusive o tamanho em que o EPUB foi cortado): sem transição, a janela como estava (tela cheia, barras),
+  e o Voltar vai para onde iria do primeiro volume. O lugar do volume anterior é salvo antes, e ele já foi marcado
+  como lido ao chegar à última página; o próximo abre onde parou, ou na capa. O sentido de leitura escolhido para o
+  volume passa para o próximo quando este não tem escolha própria (os volumes de um mangá se leem do mesmo jeito).
+  Igual em todas as plataformas. Cenários em `test/scenarios/reader/series.feature`; no servidor de teste a pasta
+  "Test Author" faz de série (`test/server/books_test.dart`, e "The last page goes on to the next book of its
+  folder" em `integration_test/features/reading.feature`).
 - **L3 (feita):** sumário, links internos, fonte, temas e marcadores.
   - Sumário: no EPUB vem do nav (EPUB 3) ou do NCX (EPUB 2); sem nenhum dos dois, são os capítulos que começam
     com título. No PDF vem do outline do PDFium; quadrinhos não têm. Os itens e os marcadores são frações do livro

@@ -57,6 +57,18 @@ right, and with two pages the cover is alone on the left. Each book keeps
 its own choice on this device. A CBZ whose `ComicInfo.xml` says
 `<Manga>YesAndRightToLeft</Manga>` opens as a manga by itself.
 
+### The next volume
+
+A series is a folder of books, as the library shows it. On the last page
+of a volume, a card in the bottom right shows the next one, the book after
+it in the folder, with its cover: **Read now** opens it, and so does
+turning the page once more. The next volume opens where you left it, or on
+its cover, in the same reader: full screen stays on, and Back goes where it
+would have from the first volume. A manga's reading direction carries over
+to the next volume, unless that volume has its own. After the last volume,
+or for a book on its own in the library, the card says the book has ended.
+**Hide** puts the card away for that book.
+
 ## Contents and bookmarks
 
 Press **T** to see the chapters and jump to one.

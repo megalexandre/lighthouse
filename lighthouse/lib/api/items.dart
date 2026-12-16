@@ -57,6 +57,16 @@ extension ItemsApi on JellyfinApi {
     query: {'userId': userId},
   );
 
+  /// The folders [itemId] sits in, as the user sees them: its folder first,
+  /// up to the library (a CollectionFolder) and the root above it. A
+  /// folder the server hides (12.4: a book's own) is not among them.
+  Future<List<BaseItemDto>> ancestors(String userId, String itemId) =>
+      getJsonList(
+        '/Items/$itemId/Ancestors',
+        BaseItemDto.fromJson,
+        query: {'userId': userId},
+      );
+
   /// Items like [itemId] (same genres, people, studio), best match first.
   Future<BaseItemDtoQueryResult> similar(
     String userId,
