@@ -43,7 +43,12 @@ class EpubBookDocument implements BookDocument {
   /// a page still shows it.
   final _decoded = <String, ui.Image>{};
   final _decoding = <String, Future<ui.Image?>>{};
-  static const _keepDecoded = 8;
+
+  /// Enough for the pages the reader keeps ready around the one shown: with
+  /// two side by side, four spreads of two. At 8, a spread being decoded
+  /// ahead pushed out the one a turn was landing on: decoded again, it
+  /// showed blank paper for a frame or two (a manga's pages flashed white).
+  static const _keepDecoded = 12;
 
   /// Images are decoded at most this wide: enough for any page.
   static const _maxImageWidth = 2048;

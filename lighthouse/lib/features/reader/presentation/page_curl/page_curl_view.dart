@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -621,9 +622,10 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
   @override
   Widget build(BuildContext context) {
     final program = ref.watch(pageCurlProgramProvider).value;
+    final ratio = MediaQuery.devicePixelRatioOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final size = constraints.biggest;
+        final size = _whole(constraints.biggest, ratio);
         if (size != _size) {
           _size = size;
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -654,11 +656,28 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
         );
         // Mirrored as a whole, the drags too: hit tests go through the
         // flip, so a drag from the left edge lifts the sheet.
-        return widget.rightToLeft
+        final view = widget.rightToLeft
             ? Transform.flip(flipX: true, child: detector)
             : detector;
+        return Center(
+          child: SizedBox.fromSize(
+            size: size,
+            child: _OnWholePixels(ratio: ratio, child: view),
+          ),
+        );
       },
     );
+  }
+
+  /// [room] cut to whole pixels, and with two pages to an even number of
+  /// them across, so each page is whole pixels too: the pictures of a turn
+  /// are, and on a page a pixel off them, the text in them came out
+  /// thinner than on the page at rest (a blink as a turn began and ended).
+  Size _whole(Size room, double ratio) {
+    if (!room.isFinite || ratio <= 0) return room;
+    var across = (room.width * ratio).floorToDouble();
+    if (_twoPages && across.toInt().isOdd) across -= 1;
+    return Size(across / ratio, (room.height * ratio).floorToDouble() / ratio);
   }
 
   /// [page] as the reader sees it: mirrored back inside the mirrored view.
@@ -713,9 +732,10 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
 
   /// A turn ended on spread [index]: its live page is built anew, and in a
   /// browser a PDF page is blank and a comic's empty for a few frames
-  /// while they draw (a flash at the end of the turn). The picture the
-  /// turn was drawn with is the same page, pixel for pixel, so it stays
-  /// over it a moment and fades: nothing shows the switch.
+  /// while they draw, as is an EPUB's picture still being decoded (a flash
+  /// at the end of the turn). The picture the turn was drawn with is the
+  /// same page, pixel for pixel (see [_OnWholePixels]), so it stays over it
+  /// a moment and fades: nothing shows the switch.
   void _startHandoff(int index) {
     setState(() => _handoffSpread = index);
     unawaited(_handoff.forward(from: 0));
@@ -733,6 +753,13 @@ class PageCurlViewState extends ConsumerState<PageCurlView>
   Widget? _handoffPicture(int index) {
     final right = _images[index];
     if (_handoffSpread != index || right == null) return null;
+    // Drawn for the sheet before it changed shape (off a page of its own
+    // shape, a cover): stretched, it showed the page askew. Nor one drawn
+    // for the new shape later: the live page shows by then.
+    if (_imagesSize != _size) {
+      _handoffSpread = null;
+      return null;
+    }
     if (_twoPages && !_lefts.containsKey(index)) return null;
     Widget picture = RawImage(image: right, fit: BoxFit.fill);
     if (_twoPages) {
@@ -950,4 +977,59 @@ class _FlatPartClipper extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(_FlatPartClipper old) => old.curl != curl;
+}
+
+/// Paints its child on whole pixels of the screen: pages laid out at a
+/// fraction of one (centred in an odd space) showed the pictures of a turn
+/// a part of a pixel off the text, which thinned it.
+class _OnWholePixels extends SingleChildRenderObjectWidget {
+  const _OnWholePixels({required this.ratio, required super.child});
+
+  final double ratio;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderOnWholePixels(ratio);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderOnWholePixels renderObject,
+  ) => renderObject.ratio = ratio;
+}
+
+class _RenderOnWholePixels extends RenderProxyBox {
+  _RenderOnWholePixels(this._ratio);
+
+  double _ratio;
+
+  set ratio(double value) {
+    if (value == _ratio) return;
+    _ratio = value;
+    markNeedsPaint();
+  }
+
+  /// How far the child is moved, as last painted.
+  Offset _shift = Offset.zero;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final at = localToGlobal(Offset.zero);
+    double whole(double v) => (v * _ratio).roundToDouble() / _ratio;
+    _shift = Offset(whole(at.dx) - at.dx, whole(at.dy) - at.dy);
+    super.paint(context, offset + _shift);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      result.addWithPaintOffset(
+        offset: _shift,
+        position: position,
+        hitTest: (result, position) =>
+            super.hitTestChildren(result, position: position),
+      );
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
+      transform.translateByDouble(_shift.dx, _shift.dy, 0, 1);
 }

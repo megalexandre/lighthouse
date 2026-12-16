@@ -53,7 +53,8 @@ void main() {
 
   /// The view, 400 × 600; with [twoPages] a spread twice as wide, each
   /// spread but the first (the cover) with a left page. [pictures]: sheet
-  /// images that show which way they face, else blank.
+  /// images that show which way they face, else blank. [widthOf]: the
+  /// view's width on each page, for pages of their own shape.
   Future<void> pump(
     WidgetTester tester, {
     int page = 1,
@@ -61,6 +62,8 @@ void main() {
     bool twoPages = false,
     bool rightToLeft = false,
     bool pictures = false,
+    double Function(int page)? widthOf,
+    Offset at = Offset.zero,
   }) async {
     turned = [];
     key = GlobalKey();
@@ -79,35 +82,39 @@ void main() {
           child: Directionality(
             textDirection: TextDirection.ltr,
             // The test surface is wider: the view gets width × 600.
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: width,
-                height: 600,
+            child: Padding(
+              padding: EdgeInsets.only(left: at.dx, top: at.dy),
+              child: Align(
+                alignment: Alignment.topLeft,
                 child: StatefulBuilder(
-                  builder: (context, setState) => PageCurlView(
-                    key: key,
-                    pageCount: 5,
-                    page: current,
-                    sheetBuilder: (i) => ColoredBox(
-                      color: const Color(0xFFFFFFFF),
-                      child: Center(child: Text('Sheet $i')),
+                  builder: (context, setState) => SizedBox(
+                    width: widthOf?.call(current) ?? width,
+                    height: 600,
+                    child: PageCurlView(
+                      key: key,
+                      pageCount: 5,
+                      page: current,
+                      sheetBuilder: (i) => ColoredBox(
+                        color: const Color(0xFFFFFFFF),
+                        child: Center(child: Text('Sheet $i')),
+                      ),
+                      rightToLeft: rightToLeft,
+                      sheetImage: (i, size, ratio) async =>
+                          pictures ? marked(size, i) : blank(size),
+                      leftBuilder: !twoPages
+                          ? null
+                          : (i) => i == 0
+                                ? const SizedBox.shrink()
+                                : Center(child: Text('Left $i')),
+                      leftImage: !twoPages
+                          ? null
+                          : (i, size, ratio) async =>
+                                i == 0 ? null : blank(size),
+                      onTurned: (p) => setState(() {
+                        turned.add(p);
+                        current = p;
+                      }),
                     ),
-                    rightToLeft: rightToLeft,
-                    sheetImage: (i, size, ratio) async =>
-                        pictures ? marked(size, i) : blank(size),
-                    leftBuilder: !twoPages
-                        ? null
-                        : (i) => i == 0
-                              ? const SizedBox.shrink()
-                              : Center(child: Text('Left $i')),
-                    leftImage: !twoPages
-                        ? null
-                        : (i, size, ratio) async => i == 0 ? null : blank(size),
-                    onTurned: (p) => setState(() {
-                      turned.add(p);
-                      current = p;
-                    }),
                   ),
                 ),
               ),
@@ -359,6 +366,58 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(RawImage), findsNothing);
     expect(tester.element(find.text('Sheet 2')), same(live));
+  });
+
+  testWidgets('two pages on whole pixels, wherever the space falls', (
+    tester,
+  ) async {
+    // The pictures of a turn are whole pixels: pages a fraction of one off
+    // them, or of another size, showed the text thinner as a turn began.
+    await pump(
+      tester,
+      twoPages: true,
+      widthOf: (_) => 601.5,
+      at: const Offset(0.3, 0.6),
+    );
+    final left = tester.getRect(find.text('Left 1'));
+    final view = tester.getRect(
+      find.descendant(
+        of: find.byType(PageCurlView),
+        matching: find.byType(RawGestureDetector),
+      ),
+    );
+    expect(view.size, const Size(600, 599));
+    expect(view.left, view.left.roundToDouble());
+    expect(view.top, view.top.roundToDouble());
+    expect(left.width, isNonZero);
+    // Drags still reach it where it is drawn.
+    await tester.flingFrom(
+      view.topLeft + const Offset(560, 300),
+      const Offset(-400, 0),
+      2000,
+    );
+    await tester.pumpAndSettle();
+    expect(turned, [2]);
+  });
+
+  testWidgets('a turn onto a page of another shape: no stretched picture', (
+    tester,
+  ) async {
+    // Off a cover of its own shape onto a page of text: the pictures were
+    // drawn for the old sheet.
+    await pump(tester, widthOf: (page) => page == 1 ? 300 : 400);
+    key.currentState!.turnNext();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500)); // the turn ends
+    await tester.pump();
+    expect(turned, [2]);
+    expect(find.byType(RawImage), findsNothing);
+    // Nor one drawn for the new shape once it is ready.
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(RawImage), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('Sheet 2'), findsOneWidget);
   });
 
   testWidgets('reduce motion: pages change without the animation', (

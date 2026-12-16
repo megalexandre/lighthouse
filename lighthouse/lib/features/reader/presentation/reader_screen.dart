@@ -1267,13 +1267,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _refocus();
   }
 
-  /// The sheet an EPUB is laid out for, in [room].
-  static Size _reflowSheet(Size room) {
+  /// The sheet an EPUB is laid out for, in [room], on whole pixels at
+  /// [ratio]: the pages at rest are laid out exactly as the pictures of a
+  /// turn, which are whole pixels. A hair apart, the text of the pictures
+  /// sat a pixel off the page's, and blinked as a turn began and ended.
+  static Size _reflowSheet(Size room, double ratio) {
     final aspect = SheetShape.textAspect(room);
     final width = room.width / room.height > aspect
         ? room.height * aspect
         : room.width;
-    return Size(width, width / aspect);
+    double whole(double v) => (v * ratio).floorToDouble() / ratio;
+    return Size(whole(width), whole(width / aspect));
   }
 
   /// Where an EPUB's text does not go on a sheet that is the whole screen,
@@ -1377,12 +1381,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           final fills = shape.fills;
           final pageAspect = shape.aspect;
           final margin = fills ? EdgeInsets.zero : around;
+          final ratio = MediaQuery.devicePixelRatioOf(context);
+          // An EPUB's sheet on the desk: its pages of text exactly this size.
+          Size? reflowSheet;
           if (document.reflowable) {
             // The sheet laid out stays as it is from page to page: a picture
             // of a page in its own shape is drawn to fit the one shown.
             final sheet = shape.textFills
                 ? constraints.biggest
-                : _reflowSheet(pageRoom);
+                : reflowSheet = _reflowSheet(pageRoom, ratio);
             final keepClear = shape.textFills
                 ? _keepClear(system, sheet.width)
                 : EdgeInsets.zero;
@@ -1526,7 +1533,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           final matches = _matches;
           final chromeShown = _chromeVisible || _hints;
           final animate = !MediaQuery.disableAnimationsOf(context);
-          final ratio = MediaQuery.devicePixelRatioOf(context);
           final stack = Stack(
             key: _stack,
             fit: StackFit.expand,
@@ -1587,12 +1593,21 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       : Padding(
                           padding: margin,
                           child: Center(
-                            child: AspectRatio(
-                              aspectRatio: twoPages
-                                  ? pageAspect * 2
-                                  : pageAspect,
-                              child: pages,
-                            ),
+                            // A picture of a page keeps its own shape.
+                            child: reflowSheet != null && !ownShape
+                                ? SizedBox(
+                                    width: twoPages
+                                        ? reflowSheet.width * 2
+                                        : reflowSheet.width,
+                                    height: reflowSheet.height,
+                                    child: pages,
+                                  )
+                                : AspectRatio(
+                                    aspectRatio: twoPages
+                                        ? pageAspect * 2
+                                        : pageAspect,
+                                    child: pages,
+                                  ),
                           ),
                         ),
                 ),
@@ -1745,16 +1760,37 @@ Future<ui.Image> sheetImage(
   final target = Alignment.center.inscribe(fitted.destination, area);
 
   final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder)
-    ..scale(pixelRatio)
-    ..drawColor(colors.paper, BlendMode.src)
-    ..drawImageRect(
+  final canvas = Canvas(recorder)..drawColor(colors.paper, BlendMode.src);
+  // In pixels: where the page goes on the sheet's image.
+  final pixels = Rect.fromLTWH(
+    target.left * pixelRatio,
+    target.top * pixelRatio,
+    target.width * pixelRatio,
+    target.height * pixelRatio,
+  );
+  if ((pixels.width - natural.width).abs() <= 1 &&
+      (pixels.height - natural.height).abs() <= 1) {
+    // Drawn for this size already (a hair off by rounding): copied pixel
+    // for pixel, on whole pixels. Scaled by that hair, an EPUB's text came
+    // out lighter than on the page at rest, and blinked as a turn started.
+    canvas.drawImage(
+      page,
+      Offset(
+        (pixels.center.dx - natural.width / 2).roundToDouble(),
+        (pixels.center.dy - natural.height / 2).roundToDouble(),
+      ),
+      Paint(),
+    );
+  } else {
+    canvas.drawImageRect(
       page,
       Offset.zero & natural,
-      target,
+      pixels,
       Paint()..filterQuality = FilterQuality.medium,
     );
+  }
   if (ribbon != null) {
+    canvas.scale(pixelRatio);
     _RibbonPainter.paintRibbon(canvas, size, ribbon, left: left);
   }
   page.dispose();
