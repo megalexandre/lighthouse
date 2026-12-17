@@ -1,7 +1,7 @@
 // The documentation site, published to GitHub Pages by each release
 // (.github/workflows/flutter.yml, job docs-deploy). Its pages are
-// lighthouse/README.md and docs/guides/*.md, read where they are: the
-// site has no copy of its own to fall behind.
+// README.md and docs/guides/*.md, read where they are: the site has no
+// copy of its own to fall behind.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,18 +9,18 @@ import { themes as prismThemes } from 'prism-react-renderer';
 import featureFiles from './plugins/feature-files.mjs';
 import outsideLinks from './plugins/outside-links.mjs';
 
-const lighthouseDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const repoRoot = path.dirname(lighthouseDir);
+// The repository's root, which is the Flutter project's too.
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'megalexandre/lighthouse';
 // The release's tag in CI, so links to the code match the release.
 const ref = process.env.DOCS_REF || 'main';
 const version = fs
-  .readFileSync(path.join(lighthouseDir, 'pubspec.yaml'), 'utf8')
+  .readFileSync(path.join(repoRoot, 'pubspec.yaml'), 'utf8')
   .match(/^version:\s*([^+\s]+)/m)[1];
 
 const pages = ['README.md', 'docs/guides/*.md'];
 const isPage = (file) => {
-  const relative = path.relative(lighthouseDir, file).split(path.sep).join('/');
+  const relative = path.relative(repoRoot, file).split(path.sep).join('/');
   return relative === 'README.md' || /^docs\/guides\/[^/]+\.md$/.test(relative);
 };
 
@@ -54,7 +54,7 @@ export default {
       /** @type {import('@docusaurus/preset-classic').Options} */
       ({
         docs: {
-          path: lighthouseDir,
+          path: repoRoot,
           include: pages,
           // README.md is the index of its folder: the site's home, at /.
           routeBasePath: '/',

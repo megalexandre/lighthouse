@@ -22,7 +22,7 @@
 
   // 4. On every start: a D-Bus session and keyring inside the container,
   //    for the app's secure storage (the host's bus is off limits); and
-  //    related-repos/ cloned or brought up to date (run in parallel).
+  //    .related-repos/ cloned or brought up to date (run in parallel).
   "postStartCommand": {
     "keyring": "bash .devcontainer/keyring.sh",
     "related-repos": "bash .devcontainer/related_repos.sh"
@@ -56,7 +56,7 @@
         "lokalise.i18n-ally",
         
         // Test coverage line by line in the editor, from the lcov.info that
-        // `flutter test --coverage` writes (lighthouse/coverage/).
+        // `flutter test --coverage` writes (coverage/).
         "ryanluker.vscode-coverage-gutters",
 
         // The GitHub Actions runs (status, logs, re-run, starting a

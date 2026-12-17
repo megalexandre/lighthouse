@@ -2,11 +2,11 @@
 
 Running the app, its logs, code generation and the project's layout.
 Everything runs inside the dev container
-([.devcontainer/README.md](../../../.devcontainer/README.md)), from `lighthouse/`.
+([.devcontainer/README.md](../../.devcontainer/README.md)), from the repository's root.
 
 ## Run
 
-Inside the dev container (see [../.devcontainer/README.md](../../../.devcontainer/README.md)):
+Inside the dev container (see [.devcontainer/README.md](../../.devcontainer/README.md)):
 
 ```sh
 flutter run -d linux

@@ -1,4 +1,4 @@
-// In the order of lighthouse/README.md. A new guide in docs/guides/ goes
+// In the order of README.md. A new guide in docs/guides/ goes
 // here too, or it has a page but no place in the menu.
 /** @type {import('@docusaurus/plugin-content-docs').SidebarsConfig} */
 

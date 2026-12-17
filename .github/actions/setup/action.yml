@@ -1,5 +1,5 @@
 # What every job of .github/workflows/flutter.yml needs before it runs a
-# slice of lighthouse/tool/check.sh. Each job asks only for the parts it
+# slice of tool/check.sh. Each job asks only for the parts it
 # uses, so none spends its time installing the others' toolchains.
 name: Lighthouse setup
 description: Flutter, the packages, and optionally the Linux toolchain, Chrome, .NET and the test server.
@@ -36,7 +36,7 @@ runs:
         docker run -d --name jellyfin-test -p 8096:8096
         --tmpfs /config --tmpfs /cache
         --add-host=host.docker.internal:host-gateway
-        -v "$GITHUB_WORKSPACE/lighthouse/fixtures/media:/media:ro"
+        -v "$GITHUB_WORKSPACE/fixtures/media:/media:ro"
         jellyfin/jellyfin:12.4
 
     # cnativeapi (a transitive dependency) builds C against GTK, X11 and Xi
@@ -102,7 +102,7 @@ runs:
       uses: actions/cache@v6
       with:
         path: ~/.nuget/packages
-        key: nuget-${{ hashFiles('lighthouse/plugin/*.csproj') }}
+        key: nuget-${{ hashFiles('plugin/*.csproj') }}
 
     - uses: subosito/flutter-action@v2
       with:
@@ -112,7 +112,6 @@ runs:
 
     - name: Packages
       shell: bash
-      working-directory: lighthouse
       run: |
         flutter pub get
         (cd packages/jellyfin_test_server && dart pub get)

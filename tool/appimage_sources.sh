@@ -235,9 +235,9 @@ Debian source packages Ubuntu built them from.
   Unpack one with `dpkg-source -x <file>.dsc` (package `dpkg-dev`).
 
 Lighthouse's own source is the "Source code" archive of the same release
-(it includes the patched media_kit in `lighthouse/third_party/`). The Dart
+(it includes the patched media_kit in `third_party/`). The Dart
 packages it is built with are listed, with exact versions, in
-`lighthouse/pubspec.lock`, and come from https://pub.dev.
+`pubspec.lock`, and come from https://pub.dev.
 
 Each library's license is in the AppImage under
 `usr/share/lighthouse/licenses/<source>/copyright`, and in the app:

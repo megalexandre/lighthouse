@@ -8,7 +8,7 @@
 #     below, creates the libraries over /media, and lets short items keep
 #     a resume point (the fixtures last seconds);
 #   - if it is already set up, changes nothing there;
-#   - either way, adds /dev-media/books (lighthouse/dev_media, this server's
+#   - either way, adds /dev-media/books (dev_media, this server's
 #     own media) to the Books library, once.
 #
 # User and password (only used when it runs the wizard):
@@ -50,12 +50,12 @@ sign_in() {
     json 'd["AccessToken"]'
 }
 
-# The books in lighthouse/dev_media, mounted at /dev-media in the dev server
+# The books in dev_media, mounted at /dev-media in the dev server
 # only: a path of the Books library (made when there is none), added once.
 add_dev_books() {
   local path=/dev-media/books
   if ! api GET "/Environment/DirectoryContents?path=%2Fdev-media%2Fbooks&includeDirectories=true" >/dev/null 2>&1; then
-    echo "  $path is not mounted: restart the dev container to see lighthouse/dev_media/books."
+    echo "  $path is not mounted: restart the dev container to see dev_media/books."
     return
   fi
   local where

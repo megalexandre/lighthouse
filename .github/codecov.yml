@@ -1,16 +1,12 @@
-# Codecov: the coverage of lighthouse/'s unit and widget tests, uploaded by
+# Codecov: the coverage of the unit and widget tests, uploaded by
 # the job "checks" in .github/workflows/flutter.yml.
-
-# flutter test writes paths relative to lighthouse/.
-fixes:
-  - "lib/::lighthouse/lib/"
 
 # Generated code: no one writes tests for it.
 ignore:
   - "**/*.g.dart"
   - "**/*.freezed.dart"
-  - "lighthouse/lib/l10n/generated/**"
-  - "lighthouse/lib/l10n/language_names.dart"
+  - "lib/l10n/generated/**"
+  - "lib/l10n/language_names.dart"
 
 coverage:
   status:

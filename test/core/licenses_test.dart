@@ -21,7 +21,7 @@ void main() {
   test("the app's own is the repository's LICENSE", () {
     expect(
       File('assets/licenses/lighthouse.txt').readAsStringSync(),
-      File('../LICENSE').readAsStringSync(),
+      File('LICENSE').readAsStringSync(),
     );
   });
 

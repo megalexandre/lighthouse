@@ -6,7 +6,7 @@ container engine and VS Code is installed on your machine.
 
 This page is the overview. The details (host requirements, Android, common
 problems) are in
-[.devcontainer/README.md](../../../.devcontainer/README.md).
+[.devcontainer/README.md](../../.devcontainer/README.md).
 
 ## What comes up
 
@@ -28,7 +28,7 @@ screen).
 You need a Linux host, a container engine with Compose, and VS Code with the
 Dev Containers extension. The compose file is set up for rootless Podman:
 with plain Docker, remove the `userns_mode: keep-id` line from
-[docker-compose.yml](../../../.devcontainer/docker-compose.yml).
+[docker-compose.yml](../../.devcontainer/docker-compose.yml).
 
 1. Open the repository root in VS Code and choose **Reopen in Container**.
    The first build takes a while.
@@ -42,7 +42,7 @@ What the container does by itself:
 | --- | --- |
 | Before the build (on the host) | Writes `.devcontainer/.env` with your user, group and GPU ids, and whether there is KVM. |
 | Once, after it is created | Turns on the git hooks, runs `flutter doctor` and `flutter pub get`. |
-| On every start | Starts a keyring for the app's login, and clones or updates the reference repositories in `related-repos/`. |
+| On every start | Starts a keyring for the app's login, and clones or updates the reference repositories in `.related-repos/`. |
 
 The git hooks run `flutter analyze` on the staged files before a commit, and
 on the whole project before a push.
@@ -53,7 +53,7 @@ git; copy `secrets.env.example`). Rebuild the container after changing it.
 ## Run options
 
 These are the entries of **Run and Debug**, defined in
-[.vscode/launch.json](../../../.vscode/launch.json). The ones named
+[.vscode/launch.json](../../.vscode/launch.json). The ones named
 **dev server** get the server ready first and fill its address in on the
 connect screen; the others open the app as a user would find it.
 
@@ -74,9 +74,9 @@ connect screen; the others open the app as a user would find it.
 
 The Android options start the emulator for you. It needs KVM on the host,
 and access to the display for its window: see
-[Android](../../../.devcontainer/README.md#android).
+[Android](../../.devcontainer/README.md#android).
 
-From a terminal, in `lighthouse/`:
+From a terminal, at the repository's root:
 
 ```sh
 tool/dev_server.sh
@@ -86,8 +86,8 @@ flutter run -d linux --dart-define=JELLYFIN_SERVER=$JELLYFIN_URL
 ## Tasks
 
 Run them with **Tasks: Run Task** from the command palette. They are defined
-in [.vscode/tasks.json](../../../.vscode/tasks.json) and run in
-`lighthouse/`, each in a terminal of its own. The picker sorts them by name,
+in [.vscode/tasks.json](../../.vscode/tasks.json) and run at the
+repository's root, each in a terminal of its own. The picker sorts them by name,
 so the prefix groups them: Build, Test, Dev server, Android, Samsung TV, Docs
 site.
 

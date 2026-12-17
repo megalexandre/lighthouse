@@ -4,30 +4,31 @@ Guidance for AI coding agents working in this repository.
 
 ## What this is
 
-Lighthouse, a Jellyfin desktop client with a native Flutter UI, in `lighthouse/`. It talks to the
+Lighthouse, a Jellyfin desktop client with a native Flutter UI: the Flutter project is the
+repository's root. It talks to the
 server's REST API directly (no WebView) and plays media with media_kit (libmpv). Linux is the
 target for now. Besides video and music it has a book reader (PDF, CBZ comics, EPUB) with a
 page-curl animation, and themes built from design-system tokens.
 
-- `lighthouse/README.md`: an index of the guides in `lighthouse/docs/guides/`: the reader screen's
+- `README.md`: an index of the guides in `docs/guides/`: the reader screen's
   overlays, development (running, logs, code generation), tech stack (versions, where each is
   pinned: update it when you bump one), tests, releasing.
-- `lighthouse/docs/PLAN.md` (Portuguese): the phased plan, the decisions behind it, what is
+- `docs/PLAN.md` (Portuguese): the phased plan, the decisions behind it, what is
   done and what is next. Read it before starting a feature.
-- `lighthouse/docs/THEMES.md` (Portuguese): how themes work and the token → UI table.
+- `docs/THEMES.md` (Portuguese): how themes work and the token → UI table.
 - `.devcontainer/README.md`: the containers and the two Jellyfin servers.
 
 ## Repository layout
 
-This git repository tracks the shared workspace: `.devcontainer/`, `.vscode/`, `.github/` and
-`lighthouse/`.
+The Flutter project sits at the root, next to the workspace's own folders: `.devcontainer/`,
+`.vscode/`, `.github/` (CI, and `codecov.yml`), `.githooks/`, `.claude/`.
 
-- `related-repos/jellyfin/` (server source) and `related-repos/jellyfin-desktop/` (the current Qt
+- `.related-repos/jellyfin/` (server source) and `.related-repos/jellyfin-desktop/` (the current Qt
   client) are **separate repositories, ignored here, used only as reference**: never edit them.
   `.devcontainer/related_repos.sh` clones them or brings them up to date on every container start. Port logic from them, not
   code. Note that the server source is 13.x while the servers in the dev container run **12.4**:
   the 12.4 behaviour wins.
-- Inside `lighthouse/`:
+- The project:
 
 ```
 lib/
@@ -61,7 +62,7 @@ servers run next to it:
 - `$JELLYFIN_TEST_URL` (http://jellyfin-test:8096): **for the automated tests only**. Its config
   lives in tmpfs and resets on every container restart; the tests set it up themselves.
 
-Run commands from `lighthouse/`.
+Run commands from the repository's root.
 
 ## Commands
 

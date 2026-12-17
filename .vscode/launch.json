@@ -1,7 +1,7 @@
 {
-  // Run and Debug (F5) for the Flutter app in lighthouse/, grouped by where
+  // Run and Debug (F5) for the Flutter app, grouped by where
   // it runs; in each group the dev server one first (its preLaunchTask gets
-  // the server ready, see lighthouse/tool/dev_server.sh). The Linux window
+  // the server ready, see tool/dev_server.sh). The Linux window
   // opens on the host display (see .devcontainer/README.md).
   "version": "0.2.0",
   "configurations": [
@@ -11,7 +11,6 @@
       "presentation": { "group": "1 linux", "order": 1 },
       "type": "dart",
       "request": "launch",
-      "cwd": "lighthouse",
       "program": "lib/main.dart",
       "deviceId": "linux",
       "flutterMode": "debug",
@@ -23,7 +22,6 @@
       "presentation": { "group": "1 linux", "order": 2 },
       "type": "dart",
       "request": "launch",
-      "cwd": "lighthouse",
       "program": "lib/main.dart",
       "deviceId": "linux",
       "flutterMode": "debug"
@@ -33,7 +31,6 @@
       "presentation": { "group": "1 linux", "order": 3 },
       "type": "dart",
       "request": "launch",
-      "cwd": "lighthouse",
       "program": "lib/main.dart",
       "deviceId": "linux",
       "flutterMode": "profile"
@@ -43,7 +40,6 @@
       "presentation": { "group": "1 linux", "order": 4 },
       "type": "dart",
       "request": "launch",
-      "cwd": "lighthouse",
       "program": "lib/main.dart",
       "deviceId": "linux",
       "flutterMode": "release"
@@ -56,7 +52,6 @@
       "presentation": { "group": "2 web", "order": 1 },
       "type": "dart",
       "request": "launch",
-      "cwd": "lighthouse",
       "program": "lib/main.dart",
       "deviceId": "web-server",
       "flutterMode": "debug",
@@ -72,21 +67,19 @@
       "presentation": { "group": "2 web", "order": 2 },
       "type": "dart",
       "request": "launch",
-      "cwd": "lighthouse",
       "program": "lib/main.dart",
       "deviceId": "web-server",
       "flutterMode": "debug",
       "toolArgs": ["--web-port=8090", "--web-hostname=localhost"]
     },
 
-    // Android: the emulators in the container (lighthouse/tool/emulator.sh),
+    // Android: the emulators in the container (tool/emulator.sh),
     // the phone on emulator-5554 and the TV on emulator-5556; both can run.
     {
       "name": "Android emulator · dev server",
       "presentation": { "group": "3 android", "order": 1 },
       "type": "dart",
       "request": "launch",
-      "cwd": "lighthouse",
       "program": "lib/main.dart",
       "deviceId": "emulator-5554",
       "flutterMode": "debug",
@@ -98,7 +91,6 @@
       "presentation": { "group": "3 android", "order": 2 },
       "type": "dart",
       "request": "launch",
-      "cwd": "lighthouse",
       "program": "lib/main.dart",
       "deviceId": "emulator-5554",
       "flutterMode": "debug",
@@ -109,7 +101,6 @@
       "presentation": { "group": "3 android", "order": 3 },
       "type": "dart",
       "request": "launch",
-      "cwd": "lighthouse",
       "program": "lib/main.dart",
       "deviceId": "emulator-5556",
       "flutterMode": "debug",
@@ -121,7 +112,6 @@
       "presentation": { "group": "3 android", "order": 4 },
       "type": "dart",
       "request": "launch",
-      "cwd": "lighthouse",
       "program": "lib/main.dart",
       "deviceId": "emulator-5556",
       "flutterMode": "debug",
@@ -133,7 +123,6 @@
       "presentation": { "group": "3 android", "order": 5 },
       "type": "dart",
       "request": "launch",
-      "cwd": "lighthouse",
       "program": "lib/main.dart",
       "flutterMode": "debug"
     },
@@ -144,7 +133,6 @@
       "presentation": { "group": "4 tests", "order": 1 },
       "type": "dart",
       "request": "launch",
-      "cwd": "lighthouse",
       "program": "integration_test",
       "deviceId": "linux"
     }

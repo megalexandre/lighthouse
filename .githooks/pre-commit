@@ -3,9 +3,9 @@
 # A quick guard, not a replacement for tool/check.sh (the full gate).
 # Skip once with `git commit --no-verify`.
 set -euo pipefail
-cd "$(git rev-parse --show-toplevel)/lighthouse"
+cd "$(git rev-parse --show-toplevel)"
 
-# Paths relative to lighthouse/; deleted files are left out (ACMR). The
+# Paths relative to the root; deleted files are left out (ACMR). The
 # analyzer checks a file named on its command line even when
 # analysis_options.yaml excludes it, so those are left out here too (keep
 # the two lists alike): generated code, vendored code, the packages.

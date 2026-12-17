@@ -15,8 +15,8 @@ Everything else (Flutter, libmpv, a Jellyfin server) lives in containers.
           │                             │               │
  ┌────────┴─────────────────────────────┴───────────────┴──────┐
  │ container "app"  (Flutter SDK, libmpv, user "dev")          │
- │   /workspace/lighthouse         ← the Flutter client        │
- │   /workspace/related-repos/     ← jellyfin, jellyfin-desktop│
+ │   /workspace                    ← the Flutter client        │
+ │   /workspace/.related-repos/    ← jellyfin, jellyfin-desktop│
  │                                                             │
  │   flutter run -d linux ──── HTTP ────┐                      │
  └──────────────────────────────────────┼──────────────────────┘
@@ -24,13 +24,13 @@ Everything else (Flutter, libmpv, a Jellyfin server) lives in containers.
  ┌─────────────────────────────────────────────────────────────┐
  │ container "jellyfin"  (official image 12.4)                 │
  │   http://jellyfin:8096   (host: http://localhost:8096)      │
- │   /media      ← lighthouse/fixtures/media (read-only)       │
- │   /dev-media  ← lighthouse/dev_media (read-only)            │
+ │   /media      ← fixtures/media (read-only)                  │
+ │   /dev-media  ← dev_media (read-only)                       │
  └─────────────────────────────────────────────────────────────┘
  ┌─────────────────────────────────────────────────────────────┐
  │ container "jellyfin-test"  (same image, settings in memory) │
  │   http://jellyfin-test:8096   (not reachable from the host) │
- │   /media  ← lighthouse/fixtures/media (read-only)     │
+ │   /media  ← fixtures/media (read-only)                      │
  └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -42,14 +42,14 @@ Everything else (Flutter, libmpv, a Jellyfin server) lives in containers.
   the server source is mounted read-only on top of it.
 - **jellyfin**: a real server for the app to talk to. Inside the compose
   network its hostname is `jellyfin`; from the host it is `localhost:8096`.
-  Its library is the generated fixtures in `lighthouse/fixtures/media`
+  Its library is the generated fixtures in `fixtures/media`
   (two movies, a three-episode show, an album), the same as the test server,
-  plus real books of its own in `lighthouse/dev_media` (public domain, kept
+  plus real books of its own in `dev_media` (public domain, kept
   out of git; see its README), which `tool/dev_server.sh` adds to Books.
 - **jellyfin-test**: a second server, only for the automated tests. It
   keeps nothing between restarts; the tests run its setup wizard and
   create its libraries. Don't use it by hand: see
-  [../lighthouse/README.md](../lighthouse/README.md#tests).
+  [../docs/guides/testing.md](../docs/guides/testing.md).
 
 ## What each file does
 
@@ -61,18 +61,18 @@ Everything else (Flutter, libmpv, a Jellyfin server) lives in containers.
 | `docker-compose.yml` | on `up` | Defines the two containers, their mounts and the network between them. |
 | `Dockerfile` | on image build | Builds the app image: system packages, Flutter SDK, Android SDK and emulator, Chrome for the web tests, Tizen Studio for the Samsung TV, user `dev`. |
 | `tizen_studio.sh` | on image build | Installs Tizen Studio (stage 6 of the `Dockerfile`): the Samsung TV emulator and tools. |
-| `postCreate.sh` | in the container, once | `flutter doctor`, `flutter pub get` in `lighthouse/`, first-run hints. |
+| `postCreate.sh` | in the container, once | `flutter doctor`, `flutter pub get`, first-run hints. |
 | `keyring.sh` | in the container, every start | D-Bus session and keyring for the app's secure storage. |
-| `related_repos.sh` | in the container, every start | Clones `related-repos/jellyfin` and `related-repos/jellyfin-desktop` over HTTPS, or fetches and fast-forwards them (a clean branch with an upstream only; local work is left alone). Offline, it warns and goes on. |
+| `related_repos.sh` | in the container, every start | Clones `.related-repos/jellyfin` and `.related-repos/jellyfin-desktop` over HTTPS, or fetches and fast-forwards them (a clean branch with an upstream only; local work is left alone). Offline, it warns and goes on. |
 
 ## First run
 
-1. Open the workspace root (the folder holding `lighthouse/`) in VS Code
+1. Open the repository's root in VS Code
    and choose **Reopen in Container**. The first build downloads Flutter
    and takes a few minutes; the first start clones the reference
-   repositories into `related-repos/`.
+   repositories into `.related-repos/`.
 2. In the container terminal, set up the dev server:
-   `bash lighthouse/tool/dev_server.sh`. It finishes the setup wizard
+   `bash tool/dev_server.sh`. It finishes the setup wizard
    (user `dev`, password `dev`) and creates the Movies, Shows and Music
    libraries. The launch config "Linux · dev server" runs it too.
    You can also do it by hand at <http://localhost:8096>.
@@ -115,7 +115,7 @@ volume, under `~/.claude/skills/`:
   [security-audit-skill](https://github.com/cloudflare/security-audit-skill),
   MIT): security reviews and, when asked explicitly, a full multi-phase
   audit. Its validators run with Node.js, installed by the Dockerfile (an LTS
-  pinned there; the documentation site in `lighthouse/website` needs it too).
+  pinned there; the documentation site in `website/` needs it too).
   The pinned commit is in `~/.claude/skills/security-audit/SOURCE.txt`;
   to update, download a newer commit, read it, and replace the folder.
   It executes audited code only inside an OS-enforced sandbox, which this
@@ -163,7 +163,7 @@ CMake that Flutter 3.50 asks for, and `adb`. The versions are pinned in the
 ### The emulator in the container
 
 ```sh
-tool/emulator.sh              # from lighthouse/; --headless for no window
+tool/emulator.sh              # --headless for no window
 flutter run -d emulator-5554
 tool/emulator.sh stop
 
@@ -253,7 +253,7 @@ certificate. It is yours (a Samsung account), so it stays out of git:
 
 1. Start the emulator (below), so its DUID is in the list of devices, and
    allow the X11 display (`xhost +SI:localuser:$USER` on the host).
-2. `tool/tizen_certificate.sh` (from `lighthouse/`) opens the Certificate
+2. `tool/tizen_certificate.sh` opens the Certificate
    Manager: **+**, **Samsung**, **TV**; a new author certificate; sign in to
    Samsung (it opens in a Chrome window); distributor with privilege
    **Public**, and the DUIDs of the emulator and your TV.
@@ -272,7 +272,7 @@ added.
 ### The emulator
 
 ```sh
-tool/tizen_emulator.sh            # from lighthouse/; --headless for no window
+tool/tizen_emulator.sh            # --headless for no window
 tool/build_tizen.sh               # build/Lighthouse-<version>.wgt, signed
 tool/tizen_emulator.sh install    # installs it and opens it
 tool/tizen_emulator.sh debug      # again, with the web inspector at localhost:9222
@@ -319,5 +319,5 @@ points everything in the container at it.
 - The keyring lives in the container, so a rebuild empties it: sign in to
   the app again. Its password is `dev`.
 - `secret-tool` is installed to inspect it; `gdb` too, for backtraces of
-  native crashes (a `core` file in lighthouse/).
+  native crashes (a `core` file at the root).
 - If the app says it could not save the login, run `bash .devcontainer/keyring.sh`.

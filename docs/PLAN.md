@@ -1,4 +1,4 @@
-# Plano: Lighthouse, cliente desktop Jellyfin em Flutter (`/workspace/lighthouse`)
+# Plano: Lighthouse, cliente desktop Jellyfin em Flutter (`/workspace`)
 
 ## Contexto
 
@@ -14,8 +14,8 @@ Decisões já tomadas com o usuário:
 - UI nativa Flutter + API REST (sem WebView).
 - Linux é o alvo do MVP; Windows/macOS depois (código sem dependência de plataforma fora de `platform/`).
 - MVP = núcleo de playback; paridade completa (MPRIS, gamepads, refresh rate...) vem depois.
-- Código em `/workspace/lighthouse`, **versionado pelo repo git da raiz** (não é ignorado no `.gitignore`).
-- `related-repos/jellyfin/` e `related-repos/jellyfin-desktop/` ficam só como referência (clonados e atualizados a cada início do container por `.devcontainer/related_repos.sh`).
+- O projeto Flutter é a raiz do repositório (`/workspace`); até a 0.14.0 ficava em `lighthouse/`.
+- `.related-repos/jellyfin/` e `.related-repos/jellyfin-desktop/` ficam só como referência (clonados e atualizados a cada início do container por `.devcontainer/related_repos.sh`).
 
 ## Stack
 
@@ -38,7 +38,7 @@ campo usado contra o `/api-docs/openapi.json` do servidor de teste (já confirma
 ## Estrutura
 
 ```
-lighthouse/
+./
   lib/
     main.dart  app.dart  router.dart
     core/         config, logging, device id, erros (Failure), formatação de ticks
@@ -128,7 +128,7 @@ puro; o Gherkin fica para os fluxos de usuário.
 ### Servidor de teste isolado
 
 - Novo serviço `jellyfin-test` no `docker-compose.yml` (mesma imagem `jellyfin/jellyfin:12.4`), `/config` em **tmpfs**
-  (zera a cada `up`), sem porta publicada, mídia de `../lighthouse/fixtures/media`. Env no app:
+  (zera a cada `up`), sem porta publicada, mídia de `../fixtures/media`. Env no app:
   `JELLYFIN_TEST_URL=http://jellyfin-test:8096`. O servidor `jellyfin` de desenvolvimento continua intocado.
 - `packages/jellyfin_test_server` faz o bootstrap **idempotente** pela API:
   espera `/System/Info/Public`; se `StartupWizardCompleted=false` → `POST /Startup/Configuration`, `POST /Startup/User`,
@@ -1584,6 +1584,6 @@ desktop (no Android TV, na TV4), Windows e macOS.
 ## Verificação
 
 1. Reconstruir o dev container; `curl $JELLYFIN_TEST_URL/System/Info/Public` responde.
-2. `cd lighthouse && tool/check.sh` → formato, análise, unitários/widget, `--tags server`, `integration_test` sob Xvfb, tudo verde.
+2. `tool/check.sh` → formato, análise, unitários/widget, `--tags server`, `integration_test` sob Xvfb, tudo verde.
 3. Manual: `flutter run -d linux` contra o servidor de dev (`$JELLYFIN_URL`), logar, tocar o Test Movie com som e
    legenda, sair no meio e conferir "Continuar assistindo".

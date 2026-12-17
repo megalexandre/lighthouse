@@ -1,4 +1,4 @@
-# Same checks as lighthouse/tool/check.sh, on clean Ubuntu runners, split
+# Same checks as tool/check.sh, on clean Ubuntu runners, split
 # into jobs that run at the same time (each a slice of check.sh, each with
 # its own test server). The release checks (an AOT build, a web build
 # compiled as the release one, and the AppImage, web zip and plugin they
@@ -7,7 +7,7 @@
 #
 # A release is started by hand (Actions > lighthouse > Run workflow, or
 # `gh workflow run`), on a tag vX.Y.Z (the version in
-# lighthouse/pubspec.yaml), saying what it carries: the AppImage, the web
+# pubspec.yaml), saying what it carries: the AppImage, the web
 # zip, the Jellyfin plugin. Once every check has passed, job "release"
 # below publishes it, and job "docs-deploy" the documentation site of the
 # same tag to GitHub Pages. Pushing the tag alone runs nothing.
@@ -17,9 +17,18 @@ on:
   push:
     # Branches only: a tag runs nothing until a release is started on it.
     branches: ["**"]
-    paths: ["lighthouse/**", ".github/workflows/flutter.yml", ".github/actions/**"]
+    # Not for what only the dev container, the editor or the agents read.
+    paths-ignore: &ignored
+      - ".devcontainer/**"
+      - ".vscode/**"
+      - ".claude/**"
+      - ".githooks/**"
+      - ".mcp.json"
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - "README.pt-BR.md"
   pull_request:
-    paths: ["lighthouse/**", ".github/workflows/flutter.yml", ".github/actions/**"]
+    paths-ignore: *ignored
   workflow_dispatch:
     inputs:
       appimage:
@@ -51,9 +60,6 @@ jobs:
   checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: lighthouse
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -83,7 +89,7 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: lighthouse/coverage/lcov.info
+          files: coverage/lcov.info
           disable_search: true
           fail_ci_if_error: false
       - name: Server log on failure
@@ -96,9 +102,6 @@ jobs:
   linux:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: lighthouse
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -116,9 +119,6 @@ jobs:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: lighthouse
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -138,9 +138,6 @@ jobs:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.appimage)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: lighthouse
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -150,7 +147,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/lighthouse/tools
-          key: lighthouse-tools-${{ hashFiles('lighthouse/tool/build_appimage.sh') }}
+          key: lighthouse-tools-${{ hashFiles('tool/build_appimage.sh') }}
       - run: tool/build_appimage.sh
       # The source of every library the AppImage carries (~500 MB of Debian
       # source packages), downloaded once and kept in the cache, where the
@@ -160,15 +157,15 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/lighthouse/sources
-          key: appimage-sources-${{ hashFiles('lighthouse/build/Lighthouse-*-x86_64-libraries.tsv') }}
+          key: appimage-sources-${{ hashFiles('build/Lighthouse-*-x86_64-libraries.tsv') }}
           restore-keys: appimage-sources-
       - run: tool/appimage_sources.sh download build/Lighthouse-*-x86_64-libraries.tsv
       - uses: actions/upload-artifact@v7
         with:
           name: appimage
           path: |
-            lighthouse/build/Lighthouse-*-x86_64.AppImage
-            lighthouse/build/Lighthouse-*-x86_64-libraries.tsv
+            build/Lighthouse-*-x86_64.AppImage
+            build/Lighthouse-*-x86_64-libraries.tsv
           if-no-files-found: error
 
   # The web app: integration tests in Chrome, then the Jellyfin plugin end
@@ -177,9 +174,6 @@ jobs:
   web:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: lighthouse
     env:
       # Where the test server downloads the plugin from (tool/plugin_test.sh
       # serves a plugin repository on this runner).
@@ -205,7 +199,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: web
-          path: lighthouse/build/Lighthouse-*-web.zip
+          path: build/Lighthouse-*-web.zip
           if-no-files-found: error
       - run: tool/check.sh --only plugin
         env:
@@ -216,22 +210,19 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: jellyfin-plugin
-          path: lighthouse/build/Lighthouse-*-jellyfin-plugin.zip
+          path: build/Lighthouse-*-jellyfin-plugin.zip
           if-no-files-found: error
       - name: Server log on failure
         if: failure()
         run: docker logs jellyfin-test | tail -200
 
-  # The documentation site (lighthouse/website/: README.md and
+  # The documentation site (website/: README.md and
   # docs/guides/): built on every run, so a broken link fails here and not
   # on release day. A release uploads the build for docs-deploy, which
   # publishes it to GitHub Pages once the Release is out.
   docs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: lighthouse
     env:
       # Links to the code point at the release's tag; elsewhere, at main.
       DOCS_REF: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || 'main' }}
@@ -244,12 +235,12 @@ jobs:
           cache: npm
           # package.json, not the lockfile: it may not be committed yet
           # (tool/check.sh then runs npm install).
-          cache-dependency-path: lighthouse/website/package.json
+          cache-dependency-path: website/package.json
       - run: tool/check.sh --only docs
       - if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: lighthouse/website/build
+          path: website/build
 
   # The Release, started by hand (see the top of this file) with what it
   # carries: the AppImage and the source of the libraries it carries (mpv
@@ -283,9 +274,9 @@ jobs:
             echo "Started on $GITHUB_REF: pick the release's tag (vX.Y.Z) in \"Use workflow from\"." >&2
             exit 1
           }
-          version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' lighthouse/pubspec.yaml)
+          version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
           [[ $TAG == "v$version" ]] || {
-            echo "tag $TAG, but lighthouse/pubspec.yaml says $version" >&2
+            echo "tag $TAG, but pubspec.yaml says $version" >&2
             exit 1
           }
           [[ $APPIMAGE == true || $WEB == true || $PLUGIN == true ]] || {
@@ -324,11 +315,11 @@ jobs:
           # checkout can leave the tag without its message.
           git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
           changelog=$(git for-each-ref --format='%(contents)' "refs/tags/$TAG")
-          lighthouse/tool/release_manifest.py --zip "$zip" \
+          tool/release_manifest.py --zip "$zip" \
             --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$(basename "$zip")" \
             --image-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/thumb.png" \
             --changelog "$changelog" "${previous[@]}" --out dist/manifest.json
-          cp lighthouse/plugin/thumb.png dist/
+          cp plugin/thumb.png dist/
 
       # Debian source packages, ~500 MB: from the cache the appimage job
       # filled, not carried between jobs. Whatever it lacks is downloaded.
@@ -342,7 +333,7 @@ jobs:
         name: Source of the AppImage's libraries
         run: |
           libraries=$(ls dist/Lighthouse-*-x86_64-libraries.tsv)
-          lighthouse/tool/appimage_sources.sh fetch "$libraries" "${libraries%-libraries.tsv}-sources.tar"
+          tool/appimage_sources.sh fetch "$libraries" "${libraries%-libraries.tsv}-sources.tar"
 
       - name: Publish
         run: |

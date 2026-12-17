@@ -32,7 +32,7 @@ if [[ -z "$file" ]]; then
     exit 1
   fi
 else
-  # Relative to lighthouse/, whatever VS Code passes.
+  # Relative to the root, whatever VS Code passes.
   file="${file#"$PWD/"}"
   file="${file%/}"
   if [[ -d "$file" ]]; then

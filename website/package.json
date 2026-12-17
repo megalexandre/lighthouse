@@ -1,6 +1,6 @@
 {
   "name": "lighthouse-docs",
-  "description": "The documentation site: lighthouse/README.md and docs/guides/, published to GitHub Pages with each release.",
+  "description": "The documentation site: README.md and docs/guides/, published to GitHub Pages with each release.",
   "private": true,
   "license": "GPL-3.0-or-later",
   "scripts": {

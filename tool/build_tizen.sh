@@ -46,8 +46,8 @@ export TERM=${TERM:-dumb}
 command -v tizen > /dev/null ||
   fail 'No Tizen Studio in this container: run "Rebuild Container" (.devcontainer/Dockerfile, stage "tizen").'
 
-certs=../.devcontainer/tizen-certs
-secrets=../.devcontainer/secrets.env
+certs=.devcontainer/tizen-certs
+secrets=.devcontainer/secrets.env
 for file in author.p12 distributor.p12; do
   [[ -s $certs/$file ]] ||
     fail "No $certs/$file: make your Samsung certificate first (tool/tizen_certificate.sh; .devcontainer/README.md, \"Samsung TV\")."

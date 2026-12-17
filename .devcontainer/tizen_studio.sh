@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tizen Studio for the Samsung TV app (lighthouse/tool/build_tizen.sh,
+# Tizen Studio for the Samsung TV app (tool/build_tizen.sh,
 # tool/tizen_emulator.sh): its command line (tizen, sdb), the emulator with
 # the Samsung TV 7.0 image, and the Certificate Manager with Samsung's
 # certificate extension. The Dockerfile's "tizen" stage runs it; it runs on

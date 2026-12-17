@@ -1,45 +1,69 @@
 # Lighthouse
 
-Um cliente alternativo para o [Jellyfin](https://github.com/jellyfin/jellyfin),
-com interface nativa em Flutter.
+[Leia em português](README.pt-BR.md)
 
-O Jellyfin é um projeto incrível que você deveria conhecer e, quem sabe, apoiar!
+## What is Lighthouse?
 
-## O que ele faz
+Lighthouse is an alternative client for the
+[Jellyfin](https://github.com/jellyfin/jellyfin) server.
+It is written in Flutter, which lets it support a wide range of devices. You can use it as a
+plugin installed on your server, available at `<server>/Lighthouse/`, or on
+any of the platforms currently supported.
 
-- **Vídeo e música**, tocados com [media_kit](https://github.com/media-kit/media-kit) (libmpv).
-- **Livros**: PDF, quadrinhos em CBZ e EPUB, com a página que se curva ao virar.
-- **Temas** feitos a partir de tokens de design system.
-- Fala direto com a API REST do servidor, sem WebView.
+Lighthouse is an independent project, not affiliated with or endorsed by
+the Jellyfin project. We are big admirers of
+[Jellyfin](https://jellyfin.org/): an amazing free media server, built by
+its community, that you should get to know and, if you can,
+[support](https://opencollective.com/jellyfin).
 
-Roda no **Linux**, no **Android** e no **navegador** (servido por um plugin do
-próprio Jellyfin).
+### Home screen
 
-## Instalar
+![The home screen](docs/images/app/home-screen.png)
 
-Baixe a versão mais recente em
-[Releases](https://github.com/megalexandre/lighthouse/releases):
+### Books view
 
-| Plataforma | Arquivo |
-| --- | --- |
-| Linux | AppImage |
-| Android | APK |
-| Navegador | plugin do Jellyfin, que serve o app em `<servidor>/Lighthouse/` |
+![The book reader, open on Alice's Adventures in Wonderland](docs/images/book/book-alice-adventures-in-wondrland.png)
 
-## Por que
+<video src="/lighthouse/app/books-demo.mp4" controls muted loop width="100%"></video>
 
-<!-- TODO: completar a parte pessoal ("Eu, ...") -->
+## Supported Platforms
 
-## Desenvolvimento
+- Linux
+- Android
+- Web
 
-O código fica em [`lighthouse/`](lighthouse/). Comece pelo
-[README de lá](lighthouse/README.md), que aponta para os guias de
-desenvolvimento, testes e publicação.
+Download them from the
+[latest release](https://github.com/megalexandre/lighthouse/releases/latest).
 
-As versões do Flutter, do Dart, do SDK do Android, do servidor Jellyfin e
-das bibliotecas principais estão em
-[especificações técnicas](lighthouse/docs/guides/tech-stack.md).
+Coming soon:
 
-## Licença
+- Android TV
+- Samsung TV
+- Windows
 
-GPL-3.0-or-later. Veja [LICENSE](LICENSE).
+## Features
+
+- [Getting started](docs/guides/getting-started.md)
+- [Home and browsing](docs/guides/browsing.md)
+- [Video player](docs/guides/player.md)
+- [Series](docs/guides/series.md)
+  - [Episode wheel](docs/guides/episode-wheel.md)
+  - [Pause screen](docs/guides/pause-screen.md)
+- [Books](docs/guides/books.md)
+
+## Development
+
+- [Why Flutter](docs/guides/why-flutter.md)
+- [Technical overview](docs/guides/technical-overview.md)
+  - [Tech specs](docs/guides/tech-stack.md)
+- [Dev container, run options and tasks](docs/guides/dev-container.md)
+- [Development](docs/guides/development.md)
+- [Translations (i18n)](docs/guides/i18n.md)
+- [The reader screen and its overlays](docs/guides/reader-overlays.md)
+- [Tests](docs/guides/testing.md)
+- [Releasing](docs/guides/releasing.md)
+
+## Thanks
+
+To the people who share their work with everyone, seen in these screenshots:
+see [credits](docs/guides/credits.md).

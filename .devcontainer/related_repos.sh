@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Keeps the reference repositories in related-repos/ (git-ignored) current.
+# Keeps the reference repositories in .related-repos/ (git-ignored) current.
 # Runs on every container start (postStartCommand); safe to run again by hand.
 #
-#   related-repos/jellyfin           the server source (REST API, profiles)
-#   related-repos/jellyfin-desktop   the current Qt client (player, keys)
+#   .related-repos/jellyfin           the server source (REST API, profiles)
+#   .related-repos/jellyfin-desktop   the current Qt client (player, keys)
 #
 # A missing repository is cloned; an existing one is fetched and, when it is
 # on a clean branch with an upstream, fast-forwarded. Local work (changes, a
@@ -12,7 +12,7 @@
 set -uo pipefail
 
 workspace=$(cd "$(dirname "$0")/.." && pwd)
-dest="$workspace/related-repos"
+dest="$workspace/.related-repos"
 
 # HTTPS, not SSH: the container has no ssh client, and both are public.
 declare -A repos=(
@@ -22,19 +22,24 @@ declare -A repos=(
 
 warn() { echo "related-repos: $*" >&2; }
 
-# Before related-repos/ the repositories sat at the workspace root. Move such
-# a copy instead of downloading it again (and losing any local branches).
+# The repositories sat at the workspace root once, then in related-repos/
+# (no dot). Move such a copy instead of downloading it again (and losing any
+# local branches).
 migrate() {
-  local name=$1 old="$workspace/$1"
-  [ -d "$old/.git" ] || return 0
-  if [ -e "$dest/$name" ]; then
-    warn "$old is an old copy of related-repos/$name; delete it when you no longer need it."
-  elif mountpoint -q "$old"; then
-    warn "$old is still mounted by an older container; rebuild the container to move it."
-    return 1
-  else
-    mv "$old" "$dest/$name" && echo "related-repos: moved $old to related-repos/$name"
-  fi
+  local name=$1 old
+  for old in "$workspace/related-repos/$name" "$workspace/$name"; do
+    [ -d "$old/.git" ] || continue
+    if [ -e "$dest/$name" ]; then
+      warn "$old is an old copy of .related-repos/$name; delete it when you no longer need it."
+    elif mountpoint -q "$old"; then
+      warn "$old is still mounted by an older container; rebuild the container to move it."
+      return 1
+    else
+      mv "$old" "$dest/$name" && echo "related-repos: moved $old to .related-repos/$name"
+    fi
+  done
+  # The old folder, once empty.
+  rmdir "$workspace/related-repos" 2>/dev/null || true
 }
 
 update() {

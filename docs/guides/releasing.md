@@ -189,7 +189,7 @@ tag).
 
 ## License
 
-GPL-3.0-or-later ([LICENSE](../../../LICENSE)). It has to be the GPL: the Linux and
+GPL-3.0-or-later ([LICENSE](../../LICENSE)). It has to be the GPL: the Linux and
 Android builds bundle libmpv and ffmpeg built as GPL (v3 on Android), and
 the server plugin links against Jellyfin's GPL libraries. Code from
 jellyfin-desktop (GPLv2 only) cannot come in: port its logic, not its code.

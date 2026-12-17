@@ -72,7 +72,7 @@ RUN yes | /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/a
 # On its own, so a new emulator or system image does not download the SDK
 # again. x86_64, the host's own architecture: KVM runs it at full speed.
 # The emulator has no pinned versions: the latest. The system images (a
-# phone, a TV) are named in lighthouse/tool/emulator.sh too.
+# phone, a TV) are named in tool/emulator.sh too.
 FROM android AS emulator
 
 RUN /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/android-sdk \
@@ -112,7 +112,7 @@ RUN base="https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERS
 
 # --- Stage 5: .NET SDK ----------------------------------------------------
 # Builds the Jellyfin server plugin that serves the web app
-# (lighthouse/plugin, tool/build_plugin.sh). .NET 10, what Jellyfin 12.4
+# (plugin/, tool/build_plugin.sh). .NET 10, what Jellyfin 12.4
 # runs on. The official tarball, pinned and checked against the SHA-512 in
 # builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json.
 # CI installs the same version (.github/workflows/flutter.yml): bump both.
@@ -133,7 +133,7 @@ RUN curl -fsSL -o /tmp/dotnet.tgz \
     && rm /tmp/dotnet.tgz
 
 # --- Stage 6: Tizen Studio (Samsung TV) -------------------------------------
-# Builds, signs and runs the Samsung TV app (lighthouse/tool/build_tizen.sh,
+# Builds, signs and runs the Samsung TV app (tool/build_tizen.sh,
 # tool/tizen_emulator.sh): the command line (tizen, sdb), the TV 7.0 emulator
 # and the Certificate Manager. tizen_studio.sh says what is pinned and how;
 # it installs into dev's home, the only place Tizen's installer accepts, so
@@ -233,9 +233,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         # xcb plugin links: without them it aborts as it opens its window.
         libxi6 libpixman-1-0 libsdl1.2debian libv4l-0t64 acl \
         libxcb-render-util0 libxcb-image0 libxcb-icccm4 \
-        # Generates the test media in lighthouse/fixtures (tool/gen_fixtures.sh)
+        # Generates the test media in fixtures/ (tool/gen_fixtures.sh)
         ffmpeg \
-        # AppImage packing (lighthouse/tool/build_appimage.sh):
+        # AppImage packing (tool/build_appimage.sh):
         # appimagetool calls `file`
         file \
         # GitHub from the terminal: CI runs, releases, pull requests (the
@@ -243,7 +243,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         gh
 
 # --- Node.js ----------------------------------------------------------------
-# The documentation site (lighthouse/website, Docusaurus: Node 20 or newer;
+# The documentation site (website/, Docusaurus: Node 20 or newer;
 # Ubuntu's is 18) and the validators of the security-audit Claude Code skill
 # (in ~/.claude/skills, see README.md). An LTS, the same version as CI
 # (.github/workflows/flutter.yml, job docs).

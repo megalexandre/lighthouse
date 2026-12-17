@@ -137,7 +137,7 @@ and the emulator; none of it goes into the app:
 - **Jellyfin** 12.4 runs twice next to the app, in
   `.devcontainer/docker-compose.yml`: one server to try the app by hand,
   and one that the tests set up from scratch on every run.
-  `related-repos/jellyfin` holds the server's 13.x source, for reference
+  `.related-repos/jellyfin` holds the server's 13.x source, for reference
   only: where it differs from 12.4, 12.4 wins.
 - **bdd_widget_test** 3.0.4 turns the `.feature` files, scenarios written
   in plain English, into tests.

@@ -53,7 +53,7 @@ mkdir -p "$out"
 # rest, and a second copy in the plugin folder would be loaded beside it.
 cp build/plugin-dotnet/Jellyfin.Plugin.Lighthouse.dll "$out/"
 cp -r build/web "$out/web"
-cp ../LICENSE "$out/LICENSE"
+cp LICENSE "$out/LICENSE"
 # The card Dashboard > Plugins shows (tool/gen_icons.py); meta.json's
 # imagePath is read relative to the plugin's folder.
 cp plugin/thumb.png "$out/thumb.png"

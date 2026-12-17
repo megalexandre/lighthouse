@@ -28,9 +28,9 @@ services:
     
     volumes:
       # The whole workspace, read/write. Same layout as on the host:
-      #   /workspace/lighthouse      the Flutter client (we work here)
-      #   /workspace/related-repos   jellyfin and jellyfin-desktop, reference
-      #                              only; related_repos.sh keeps them current
+      #   /workspace                  the Flutter client (we work here)
+      #   /workspace/.related-repos   jellyfin and jellyfin-desktop, reference
+      #                               only; related_repos.sh keeps them current
       - ..:/workspace
       # Dart package cache survives container rebuilds.
       - pub-cache:/home/dev/.pub-cache
@@ -96,7 +96,7 @@ services:
 
 
   jellyfin:
-    # Latest stable server. The source in ../related-repos/jellyfin is master (13.x),
+    # Latest stable server. The source in ../.related-repos/jellyfin is master (13.x),
     # so small API differences between the two are expected.
     image: jellyfin/jellyfin:12.4
     volumes:
@@ -105,10 +105,10 @@ services:
       - jellyfin-cache:/cache
       # The generated fixtures (movies, a show, an album), the same media the
       # test server uses. tool/dev_server.sh creates one library per folder.
-      - ../lighthouse/fixtures/media:/media:ro
+      - ../fixtures/media:/media:ro
       # Real media to try the app with, for this server only (see
-      # lighthouse/dev_media/README.md); dev_server.sh adds its books.
-      - ../lighthouse/dev_media:/dev-media:ro
+      # dev_media/README.md); dev_server.sh adds its books.
+      - ../dev_media:/dev-media:ro
     ports:
       # Also reachable from the host at http://localhost:8096
       - "8096:8096"
@@ -124,7 +124,7 @@ services:
       - /cache
     volumes:
       # Generated test media (tool/gen_fixtures.sh), committed in the repo.
-      - ../lighthouse/fixtures/media:/media:ro
+      - ../fixtures/media:/media:ro
 
 volumes:
   pub-cache:

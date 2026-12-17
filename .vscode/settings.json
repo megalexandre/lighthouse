@@ -16,11 +16,11 @@
   // stray edit changes them: CI regenerates them and fails on any
   // difference. The generators still write them (this is editor-only).
   "files.readonlyInclude": {
-    "lighthouse/**/*.g.dart": true,
-    "lighthouse/**/*.freezed.dart": true,
-    "lighthouse/lib/l10n/generated/**": true,
-    "lighthouse/test/scenarios/**/*_test.dart": true,
-    "lighthouse/integration_test/features/*_test.dart": true
+    "**/*.g.dart": true,
+    "**/*.freezed.dart": true,
+    "lib/l10n/generated/**": true,
+    "test/scenarios/**/*_test.dart": true,
+    "integration_test/features/*_test.dart": true
   },
 
   // i18n Ally: shows each `l10n.<key>` text inline and lists the keys
@@ -28,7 +28,7 @@
   // ARB is JSON, so the JSON parser reads it; its "@key" metadata entries
   // show up as keys too (app_pt.arb has none), and tool/check.sh stays the
   // judge of what is untranslated.
-  "i18n-ally.localesPaths": ["lighthouse/lib/l10n"],
+  "i18n-ally.localesPaths": ["lib/l10n"],
   "i18n-ally.pathMatcher": "app_{locale}.arb",
   "i18n-ally.parsers.extendFileExtensions": { "arb": "json" },
   "i18n-ally.enabledParsers": ["json"],
@@ -37,7 +37,7 @@
   "i18n-ally.displayLanguage": "pt",
   // app_pt_BR.arb only names the locale; its texts come from app_pt.arb.
   "i18n-ally.ignoredLocales": ["pt_BR", "pt-BR"],
-  "i18n-ally.usage.scanningIgnore": ["lighthouse/lib/l10n/generated/**"],
+  "i18n-ally.usage.scanningIgnore": ["lib/l10n/generated/**"],
   // Keeps the ARB key order (gen-l10n does not sort).
   "i18n-ally.sortKeys": false,
   // Translation services would send the app's texts out; off.

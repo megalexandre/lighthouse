@@ -4,7 +4,7 @@ Settings → About → Open source licenses (`lib/core/licenses.dart`). The
 Dart packages and the Flutter engine (CanvasKit too) are listed by Flutter
 itself; these are what it cannot find:
 
-- `lighthouse.txt`: the app's own license, a copy of `../../../LICENSE`
+- `lighthouse.txt`: the app's own license, a copy of `../../LICENSE`
   (GPL-3.0-or-later). `test/core/licenses_test.dart` checks they are the same.
 - `hls.js.txt`: hls.js 1.4.10, which media_kit plays HLS with in a
   browser (`third_party/media_kit/assets/web/hls1.4.10.js`). Its LICENSE

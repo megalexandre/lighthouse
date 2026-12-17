@@ -1,5 +1,5 @@
 {
-  // Tasks for lighthouse/. Run with "Tasks: Run Task", or as a
+  // Tasks for the app. Run with "Tasks: Run Task", or as a
   // preLaunchTask from launch.json (which names "Dev server: prepare" and
   // the "Android: start ..." ones: rename them there too).
   //
@@ -15,7 +15,7 @@
   //
   // Each task has a terminal of its own, cleared on every run.
   "version": "2.0.0",
-  "options": { "cwd": "${workspaceFolder}/lighthouse" },
+  "options": { "cwd": "${workspaceFolder}" },
   "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
   "tasks": [
     // ---- Build ---------------------------------------------------------
@@ -30,7 +30,7 @@
     },
     {
       // Build, then pack it as build/Lighthouse-<version>-x86_64.AppImage
-      // (see lighthouse/tool/build_appimage.sh).
+      // (see tool/build_appimage.sh).
       "label": "Build: AppImage",
       "type": "shell",
       "command": "tool/build_appimage.sh",
@@ -39,7 +39,7 @@
     },
     {
       // The phone and TV app (arm64): build/app/outputs/flutter-apk/app-release.apk,
-      // signed with Flutter's debug key for now (see lighthouse/docs/guides/releasing.md,
+      // signed with Flutter's debug key for now (see docs/guides/releasing.md,
       // "Android"). No build lock: it does not touch linux/flutter/ephemeral/.
       "label": "Build: APK release",
       "type": "shell",
@@ -49,7 +49,7 @@
     },
     {
       // The web app, served at a site's root: build/Lighthouse-<version>-web.zip
-      // (see lighthouse/tool/build_web.sh for --base-href).
+      // (see tool/build_web.sh for --base-href).
       "label": "Build: web zip",
       "type": "shell",
       "command": "tool/build_web.sh",
@@ -59,7 +59,7 @@
     {
       // The Jellyfin plugin that serves the web app at <server>/Lighthouse/:
       // build/Lighthouse-<version>-jellyfin-plugin.zip (see
-      // lighthouse/tool/build_plugin.sh).
+      // tool/build_plugin.sh).
       "label": "Build: Jellyfin plugin zip",
       "type": "shell",
       "command": "tool/build_plugin.sh",
@@ -69,7 +69,7 @@
     {
       // The Samsung TV app: the web build in build/Lighthouse-<version>.wgt,
       // signed with your Samsung certificate (.devcontainer/tizen-certs/;
-      // see lighthouse/tool/build_tizen.sh). Needs Tizen Studio, in the image.
+      // see tool/build_tizen.sh). Needs Tizen Studio, in the image.
       "label": "Build: Samsung TV (.wgt)",
       "type": "shell",
       "command": "tool/build_tizen.sh",
@@ -89,7 +89,7 @@
     // ---- Test ----------------------------------------------------------
     {
       // Everything, as CI: format, analyze, unit / widget, server,
-      // integration (Linux and web), plugin and docs (see lighthouse/tool/check.sh).
+      // integration (Linux and web), plugin and docs (see tool/check.sh).
       "label": "Test: check (all)",
       "type": "shell",
       "command": "tool/check.sh",
@@ -140,7 +140,7 @@
     },
     {
       // The web integration tests (integration_test/web_*_test.dart) in
-      // Chrome (see lighthouse/tool/web_test.sh).
+      // Chrome (see tool/web_test.sh).
       "label": "Test: integration (web)",
       "type": "shell",
       "command": "tool/web_test.sh",
@@ -149,7 +149,7 @@
     },
     {
       // The plugin end to end: builds it, installs it on the test server
-      // and restarts that server (see lighthouse/tool/plugin_test.sh).
+      // and restarts that server (see tool/plugin_test.sh).
       "label": "Test: Jellyfin plugin (end to end)",
       "type": "shell",
       "command": "tool/plugin_test.sh",
@@ -158,7 +158,7 @@
     },
     {
       // How long the web app takes to load with the cache off, in headless
-      // Chrome (see lighthouse/tool/web_load_time.sh).
+      // Chrome (see tool/web_load_time.sh).
       "label": "Test: web load time",
       "type": "shell",
       "command": "tool/web_load_time.sh",
@@ -199,7 +199,7 @@
     {
       // Waits for the dev server and finishes its setup if it was never
       // done (user dev / dev, libraries over /media). Changes nothing on an
-      // already set-up server. See lighthouse/tool/dev_server.sh.
+      // already set-up server. See tool/dev_server.sh.
       "label": "Dev server: prepare",
       "type": "shell",
       "command": "tool/dev_server.sh",
@@ -208,7 +208,7 @@
     },
 
     // ---- Android -------------------------------------------------------
-    // The emulators in the container (lighthouse/tool/emulator.sh), the
+    // The emulators in the container (tool/emulator.sh), the
     // phone on emulator-5554 and the TV on emulator-5556; both can run.
     // Start returns once it has booted, at once when it is already up; its
     // terminal shows, as a failure (no X11 access, no KVM) says why there.
@@ -250,7 +250,7 @@
     },
 
     // ---- Samsung TV ----------------------------------------------------
-    // The Tizen 7.0 emulator in the container (lighthouse/tool/tizen_emulator.sh).
+    // The Tizen 7.0 emulator in the container (tool/tizen_emulator.sh).
     // Start returns once it is up, at once when it already is. From it the
     // dev server answers at http://jellyfin:8096.
     {
@@ -309,7 +309,7 @@
       "label": "Docs site: start",
       "type": "shell",
       "command": "npm install && npm start",
-      "options": { "cwd": "${workspaceFolder}/lighthouse/website" },
+      "options": { "cwd": "${workspaceFolder}/website" },
       "isBackground": true,
       "problemMatcher": []
     }

@@ -6,12 +6,13 @@
 # Claude cannot fix (someone else's work in progress) never trap it in a loop.
 set -uo pipefail
 
-app="${CLAUDE_PROJECT_DIR:-/workspace}/lighthouse"
+app="${CLAUDE_PROJECT_DIR:-/workspace}"
 stamp="$app/.dart_tool/claude_analyze.stamp"
 input=$(cat)
 
 # Folders count too: deleting a Dart file changes only its folder.
-changed=$(find "$app" \( -name build -o -name .dart_tool -o -name .git \) -prune \
+changed=$(find "$app" \( -name build -o -name .dart_tool -o -name .git -o -name .related-repos \
+  -o -name node_modules \) -prune \
   -o \( -name '*.dart' -o -type d \) -newer "$stamp" -print -quit 2>/dev/null)
 # No stamp yet: find fails on -newer and prints nothing, so check it apart.
 [[ -f $stamp && -z $changed ]] && exit 0

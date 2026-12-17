@@ -78,7 +78,7 @@ grep -q '"useLocalCanvasKit":true' build/web/flutter_bootstrap.js || {
 }
 
 # The GPL travels with every copy.
-cp ../LICENSE build/web/LICENSE
+cp LICENSE build/web/LICENSE
 
 $zip || exit 0
 
