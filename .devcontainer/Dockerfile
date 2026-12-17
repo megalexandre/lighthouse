@@ -229,8 +229,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         libicu74 \
         # The Samsung TV emulator (stage 6) is a QEMU that links these; acl
         # for its setfacl. Stage 6 also has bridge-utils and openvpn, which
-        # only its bridged networking uses.
+        # only its bridged networking uses. The libxcb-* are what its Qt's
+        # xcb plugin links: without them it aborts as it opens its window.
         libxi6 libpixman-1-0 libsdl1.2debian libv4l-0t64 acl \
+        libxcb-render-util0 libxcb-image0 libxcb-icccm4 \
         # Generates the test media in lighthouse/fixtures (tool/gen_fixtures.sh)
         ffmpeg \
         # AppImage packing (lighthouse/tool/build_appimage.sh):

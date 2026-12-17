@@ -157,6 +157,11 @@ vm_config=$HOME/tizen-studio-data/emulator/vms/$vm/vm_config.xml
 if ! grep -q '<hwGLAcceleration>true<' "$vm_config" 2> /dev/null; then
   em-cli modify -n "$vm" -g yes > /dev/null
 fi
+# And one made where /dev/kvm was not open has CPU virtualization off: it
+# then refuses to start ("Enable CPU-VT").
+if ! grep -q '<hwVirtualization>true<' "$vm_config" 2> /dev/null; then
+  em-cli modify -n "$vm" -w yes > /dev/null
+fi
 
 echo "Starting $vm..."
 em-cli launch -n "$vm" > /dev/null ||
