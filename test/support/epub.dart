@@ -17,6 +17,7 @@ Archive buildEpub(
   String? ncx,
   String? cover,
   bool coverAsMeta = false,
+  bool rightToLeft = false,
 }) {
   final manifest = StringBuffer();
   final spine = StringBuffer();
@@ -66,7 +67,9 @@ Archive buildEpub(
             '${cover != null && coverAsMeta ? '<meta name="cover" content="cover-img"/>' : ''}'
             '</metadata>'
             '<manifest>$manifest</manifest>'
-            '<spine${ncx != null ? ' toc="ncx"' : ''}>$spine</spine></package>',
+            '<spine${ncx != null ? ' toc="ncx"' : ''}'
+            '${rightToLeft ? ' page-progression-direction="rtl"' : ''}>'
+            '$spine</spine></package>',
       ),
     );
   if (nav != null) {
@@ -108,10 +111,15 @@ Archive buildEpub(
 }
 
 /// [buildEpub] as the bytes of a file.
-Uint8List epubBytes(List<String> chapters, {Map<String, List<int>>? files}) =>
-    Uint8List.fromList(
-      ZipEncoder().encode(buildEpub(chapters, files: files ?? const {})),
-    );
+Uint8List epubBytes(
+  List<String> chapters, {
+  Map<String, List<int>>? files,
+  bool rightToLeft = false,
+}) => Uint8List.fromList(
+  ZipEncoder().encode(
+    buildEpub(chapters, files: files ?? const {}, rightToLeft: rightToLeft),
+  ),
+);
 
 /// The smallest valid PNG header for a [width] × [height] image (enough
 /// for layout, which reads only the size).

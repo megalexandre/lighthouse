@@ -83,3 +83,16 @@ Feature: Page layout
     And I read it again
     And I press {'Right'}
     Then there is no page on the left
+
+  Scenario: An open book keeps its size past pages cut apart and a double page
+    Given the window is {1600} by {1000}
+    And a manga {'book-manga'} as {'cbz'} cut a little apart, then a double page
+    When I read {'book-manga'}
+    And I pick the {'double'} page layout
+    Then the page is on the desk, {200} by {300}
+    When I press {'Right'}
+    Then the reader shows {'Pages 2–3 of 5'}
+    And the page is on the desk, {200} by {300}
+    When I press {'Right'}
+    Then the reader shows {'Pages 4–5 of 5'}
+    And the page is on the desk, {200} by {300}

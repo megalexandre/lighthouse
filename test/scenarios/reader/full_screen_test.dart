@@ -27,6 +27,8 @@ import './step/the_page_has_a_books_shape.dart';
 import './step/a_manga_as_with_a_page_then_a_double_page.dart';
 import './step/the_page_is_on_the_desk_by.dart';
 import './step/i_turn_the_page_with_the_right_arrow_key.dart';
+import './step/a_manga_as_cut_a_little_apart_then_a_double_page.dart';
+import './step/the_picture_covers_the_page_cut_by.dart';
 
 void main() {
   setUpAll(() async {
@@ -265,6 +267,76 @@ void main() {
       } finally {
         await afterEach(
           '''On a wide screen a double page is the whole screen, in <format> ('epub')''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''Pages cut a little apart turn in the same sheet, in <format> ('cbz')''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Pages cut a little apart turn in the same sheet, in <format> ('cbz')''');
+        await bddSetUp(tester);
+        await theWindowIsBy(tester, 1600, 900);
+        await aMangaAsCutALittleApartThenADoublePage(
+            tester, 'book-manga', 'cbz');
+        await iRead(tester, 'book-manga');
+        await iPickThePageLayout(tester, 'single');
+        await iPress(tester, 'F');
+        await thePageIsOnTheDeskBy(tester, 200, 300);
+        await thePictureCoversThePageCutBy(tester, 200, 300);
+        await iTurnThePageWithTheRightArrowKey(tester);
+        await thePageIsOnTheDeskBy(tester, 200, 300);
+        await thePictureCoversThePageCutBy(tester, 190, 300);
+        await iTurnThePageWithTheRightArrowKey(tester);
+        await thePageIsOnTheDeskBy(tester, 200, 300);
+        await thePictureCoversThePageCutBy(tester, 210, 300);
+        await iTurnThePageWithTheRightArrowKey(tester);
+        await iTurnThePageWithTheRightArrowKey(tester);
+        await thePageFillsTheScreen(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Pages cut a little apart turn in the same sheet, in <format> ('cbz')''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''Pages cut a little apart turn in the same sheet, in <format> ('epub')''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Pages cut a little apart turn in the same sheet, in <format> ('epub')''');
+        await bddSetUp(tester);
+        await theWindowIsBy(tester, 1600, 900);
+        await aMangaAsCutALittleApartThenADoublePage(
+            tester, 'book-manga', 'epub');
+        await iRead(tester, 'book-manga');
+        await iPickThePageLayout(tester, 'single');
+        await iPress(tester, 'F');
+        await thePageIsOnTheDeskBy(tester, 200, 300);
+        await thePictureCoversThePageCutBy(tester, 200, 300);
+        await iTurnThePageWithTheRightArrowKey(tester);
+        await thePageIsOnTheDeskBy(tester, 200, 300);
+        await thePictureCoversThePageCutBy(tester, 190, 300);
+        await iTurnThePageWithTheRightArrowKey(tester);
+        await thePageIsOnTheDeskBy(tester, 200, 300);
+        await thePictureCoversThePageCutBy(tester, 210, 300);
+        await iTurnThePageWithTheRightArrowKey(tester);
+        await iTurnThePageWithTheRightArrowKey(tester);
+        await thePageFillsTheScreen(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Pages cut a little apart turn in the same sheet, in <format> ('epub')''',
           success,
         );
       }

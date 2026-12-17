@@ -16,18 +16,40 @@ Future<void> aMangaAsWithAPageThenADoublePage(
   WidgetTester tester,
   String itemId,
   String format,
-) async {
-  final single = greyPng(200, 300);
-  final wide = greyPng(400, 300, grey: 0x40);
+) async => giveManga(itemId, format, [
+  greyPng(200, 300),
+  greyPng(400, 300, grey: 0x40),
+]);
+
+/// Puts a manga of [pages] (encoded pictures, in order) in the library as
+/// [itemId]: a comic ({'cbz'}) or an EPUB ({'epub'}), a chapter per page.
+/// [rightToLeft]: it says so, as each format does (a comic's ComicInfo.xml,
+/// an EPUB's spine).
+void giveManga(
+  String itemId,
+  String format,
+  List<List<int>> pages, {
+  bool rightToLeft = false,
+}) {
+  final names = [for (var i = 0; i < pages.length; i++) 'p${i + 1}.png'];
+  final comic = Archive();
+  for (var i = 0; i < pages.length; i++) {
+    comic.add(ArchiveFile.bytes(names[i], Uint8List.fromList(pages[i])));
+  }
+  if (rightToLeft) {
+    comic.add(
+      ArchiveFile.string(
+        'ComicInfo.xml',
+        '<ComicInfo><Manga>YesAndRightToLeft</Manga></ComicInfo>',
+      ),
+    );
+  }
   final bytes = switch (format) {
-    'cbz' => ZipEncoder().encode(
-      Archive()
-        ..add(ArchiveFile.bytes('001.png', Uint8List.fromList(single)))
-        ..add(ArchiveFile.bytes('002.png', Uint8List.fromList(wide))),
-    ),
+    'cbz' => ZipEncoder().encode(comic),
     'epub' => epubBytes(
-      ['<img src="../p1.png"/>', '<img src="../p2.png"/>'],
-      files: {'p1.png': single, 'p2.png': wide},
+      [for (final name in names) '<img src="../$name"/>'],
+      files: {for (var i = 0; i < pages.length; i++) names[i]: pages[i]},
+      rightToLeft: rightToLeft,
     ),
     _ => throw ArgumentError.value(format, 'format'),
   };

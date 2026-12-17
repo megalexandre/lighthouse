@@ -23,6 +23,8 @@ import './step/each_page_is_at_most_half_the_window_wide.dart';
 import './step/i_pick_the_page_layout.dart';
 import './step/i_close_the_book.dart';
 import './step/i_read_it_again.dart';
+import './step/a_manga_as_cut_a_little_apart_then_a_double_page.dart';
+import './step/the_page_is_on_the_desk_by.dart';
 
 void main() {
   setUpAll(() async {
@@ -229,6 +231,36 @@ void main() {
       } finally {
         await afterEach(
           '''One page when asked, however wide the window, and kept''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''An open book keeps its size past pages cut apart and a double page''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''An open book keeps its size past pages cut apart and a double page''');
+        await bddSetUp(tester);
+        await theWindowIsBy(tester, 1600, 1000);
+        await aMangaAsCutALittleApartThenADoublePage(
+            tester, 'book-manga', 'cbz');
+        await iRead(tester, 'book-manga');
+        await iPickThePageLayout(tester, 'double');
+        await thePageIsOnTheDeskBy(tester, 200, 300);
+        await iPress(tester, 'Right');
+        await theReaderShows(tester, 'Pages 2–3 of 5');
+        await thePageIsOnTheDeskBy(tester, 200, 300);
+        await iPress(tester, 'Right');
+        await theReaderShows(tester, 'Pages 4–5 of 5');
+        await thePageIsOnTheDeskBy(tester, 200, 300);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''An open book keeps its size past pages cut apart and a double page''',
           success,
         );
       }

@@ -321,8 +321,8 @@ bordas, teclado), progresso no servidor.
   Igual em todas as plataformas. Cenários em `test/scenarios/reader/series.feature`; no servidor de teste a pasta
   "Test Author" faz de série (`test/server/books_test.dart`, e "The last page goes on to the next book of its
   folder" em `integration_test/features/reading.feature`).
-- **Zoom na página (feito):** para ler os balões pequenos de um mangá, num livro de páginas fixas (CBZ, PDF); o EPUB
-  não tem (o tamanho da letra é dele, em Exibição). Em todas as plataformas, cada uma com a sua entrada: toque duplo
+- **Zoom na página (feito):** para ler os balões pequenos de um mangá, num livro de páginas fixas (CBZ, PDF, e o
+  mangá em EPUB, lido como quadrinho); o EPUB de texto não tem (o tamanho da letra é dele, em Exibição). Em todas as plataformas, cada uma com a sua entrada: toque duplo
   (ou clique duplo) no meio amplia 2,5× ali, ou volta à página inteira; pinça no toque e no touchpad; Ctrl + roda,
   no ponteiro, e Ctrl + dois dedos no touchpad (no Linux, macOS e Windows o touchpad chega como pan, não como
   roda: `_onSwipe` vê o Ctrl e amplia com o passo da roda); **+** e **-** (o caractere digitado, e os do teclado numérico), **0** volta; o botão de zoom na ilha
@@ -731,6 +731,31 @@ Achados no código, que no Android quebram sem erro visível:
     estritamente do EPUB fica nele: reconhecer a página-imagem (uma imagem sozinha no capítulo, ou do tamanho da
     página: `EpubPage.picture`) e desenhá-la na forma dela, inteira (`pageHasOwnShape`, `pageAspectRatio`). O texto
     continua diagramado na mesma folha de livro de página a página, seja qual for a página mostrada (`textFills`).
+  - **Forma do livro, não de cada página:** scans quase nunca têm o mesmo recorte, e a folha na forma de cada página
+    mudava de tamanho a cada virada. Ao abrir o livro (no EPUB, quando ele é diagramado, antes da primeira página
+    aparecer) as páginas de forma própria se dividem em simples (mais altas que largas) e duplas, e cada grupo ganha
+    uma forma só, a mediana das suas (`BookShapes`, em `sheet_shape.dart`): uma capa de outro recorte não a desloca.
+    A folha só muda entre uma página simples e uma dupla. A posição de cada página na folha também é decidida antes
+    de ela ser desenhada (`placePage`), a mesma para a página parada e para a imagem da virada: uma página de recorte
+    próximo ao do livro (até 6% de diferença, `maxPageTrim`) preenche a folha inteira, aparando esse pouco da
+    margem, como a gráfica apara a sangria; uma bem diferente (a dupla na metade de um livro aberto) fica inteira, no
+    meio. Antes, cada uma cabia inteira do seu jeito: a de recorte um pouco mais largo ficava um pouco mais baixa, e o
+    desenho subia e descia a cada virada. Com duas páginas lado a lado, o livro aberto é
+    sempre de páginas simples (a dupla cabe na sua metade), e o `auto` decide entre uma e duas pela página simples
+    do livro, não pela mostrada: uma página dupla no caminho não troca o layout. Vale para CBZ, PDF e as
+    páginas-imagem de um EPUB (mangá em EPUB). Cenários em `full_screen.feature` e `layout.feature`.
+  - **Mangá em EPUB, lido como quadrinho:** um EPUB que só tem imagens desenháveis, e nada mais
+    (`EpubBook.isPictureBook`), abre como quadrinho, cada imagem uma página: tanto o de layout fixo, um capítulo
+    por imagem (a imagem dentro de um `<svg>` conta), quanto o que o Calibre faz de um PDF, todas as imagens num
+    capítulo só, cada uma depois de uma âncora (p1, p2...; o sumário aponta para elas). Abre como
+    quadrinho (`EpubComicDocument`, escolhido em `zipBookDocument`, o mesmo nos testes): páginas e formas
+    conhecidas ao abrir, sem diagramar nem repaginar quando a janela muda, zoom, imagem decodificada no tamanho
+    mostrado, opções de quadrinho em Exibição (layout, direção). O que decide é o conteúdo, não
+    `rendition:layout`: um livro de layout fixo com texto próprio perderia o texto como imagem, e segue EPUB. O
+    arquivo não é convertido: o servidor e os outros clientes continuam vendo um EPUB, e as posições ficam na
+    escala dele (a fração dos caracteres, uma imagem conta um; `fractionOf`/`pageAt` como o EPUB diagramado), assim
+    como o sumário (o nav ou o NCX). A direção vem do próprio arquivo, como o `ComicInfo.xml` de um CBZ: o
+    `page-progression-direction="rtl"` do spine. Cenários em `zoom.feature` e `direction.feature`.
     Cenário com CBZ e EPUB em `full_screen.feature`. As barras do
     leitor vêm por cima dela. O livro já abre sem barras (enquanto carrega, ou se falhar, as do Android ficam); o toque
     no meio mostra e esconde as do leitor e as do Android juntas (`AppWindow`, modo imersivo); sair do livro devolve

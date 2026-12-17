@@ -5,8 +5,10 @@ Feature: Reading direction
   edge, and the left arrow, a tap on the left edge and the bar's left
   button go to the next page. With two pages the cover is alone on the
   left, and each spread's first page is on the right. The choice is kept
-  for that book only. An EPUB has no such choice: its lines run left to
-  right.
+  for that book only. A manga whose file says so opens that way (a
+  comic's ComicInfo.xml, an EPUB's spine). An EPUB of text has no such
+  choice: its lines run left to right; one of pictures, a manga made into
+  an EPUB, reads as a comic.
 
   Background:
     Given the app is signed in
@@ -68,7 +70,19 @@ Feature: Reading direction
     And I press {'Right'}
     Then the reader shows {'Page 2 of 5'}
 
-  Scenario: No reading direction for an EPUB
+  Scenario: No reading direction for an EPUB of text
     When I read {'book-epub'}
     And I open the display settings
     Then I do not see {'Reading direction'}
+
+  Scenario Outline: A manga that says so opens right to left, in <format>
+    Given a manga {'book-manga'} as {<format>} read from right to left
+    When I read {'book-manga'}
+    And I pick the {'single'} page layout
+    And I press {'Left'}
+    Then the reader shows {'Page 2 of 3'}
+
+    Examples:
+      | format |
+      | 'cbz'  |
+      | 'epub' |

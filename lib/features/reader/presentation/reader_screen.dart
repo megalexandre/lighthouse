@@ -141,6 +141,9 @@ class ReaderScreen extends ConsumerStatefulWidget {
   static const coverStart = Key('reader.coverStart');
   static const coverContents = Key('reader.coverContents');
   static const ribbon = Key('reader.ribbon');
+
+  /// A picture of a page, placed on its sheet by the book's page.
+  static const picture = Key('reader.picture');
   static const hints = Key('reader.hints');
   static const searchPalette = Key('reader.searchPalette');
   static const searchField = Key('reader.searchField');
@@ -1276,13 +1279,47 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         : Stack(
             fit: StackFit.expand,
             children: [
-              Center(
-                child: session.document.buildPage(
-                  index,
-                  colors,
-                  marks: _marks(session, index),
+              switch (_pageShapes(session.document, index)) {
+                final shapes? => LayoutBuilder(
+                  builder: (context, box) {
+                    final place = placePage(
+                      box.biggest,
+                      book: shapes.book,
+                      own: shapes.own,
+                    );
+                    return Stack(
+                      children: [
+                        Positioned.fromRect(
+                          rect: place.clip,
+                          child: ClipRect(
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Positioned.fromRect(
+                                  rect: place.page.shift(-place.clip.topLeft),
+                                  key: ReaderScreen.picture,
+                                  child: session.document.buildPage(
+                                    index,
+                                    colors,
+                                    marks: _marks(session, index),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
-              ),
+                null => Center(
+                  child: session.document.buildPage(
+                    index,
+                    colors,
+                    marks: _marks(session, index),
+                  ),
+                ),
+              },
               if (session.isBookmarked(index))
                 IgnorePointer(
                   key: ReaderScreen.ribbon,
@@ -1296,6 +1333,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             ],
           ),
   );
+
+  /// The shapes page [index] is placed by on its sheet ([placePage]): the
+  /// book's for pages like it (with two pages side by side, its single
+  /// page's), and its own; null for a page of text, which is the sheet's.
+  PageShapes? _pageShapes(BookDocument document, int index) {
+    if (!document.pageHasOwnShape(index)) return null;
+    final own = document.pageAspectRatio(index);
+    final book = _spreads?.twoPages ?? false
+        ? _bookShapes.singlePage ?? own
+        : _bookShapes.of(own);
+    return (book: book, own: own);
+  }
 
   /// What a page's picture (for a turn, or the ruler's preview) draws: the
   /// highlights at rest, and the search's matches.
@@ -1322,6 +1371,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _imageMarks(session),
     session.isBookmarked(page) ? context.tokens.accent2 : null,
     _ribbonLeft(left: left),
+    _pageShapes(session.document, page),
   );
 
   /// Whether the ribbon of a page hangs near its left corner: the outer
@@ -1783,6 +1833,24 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   /// not go. A rebuild asks only on a change.
   (Size, EdgeInsets)? _laidOutFor;
 
+  /// The sheets of [_shapesOf]'s pages, worked out once per book and per
+  /// layout (an EPUB's pictures of pages are known once it is cut), before
+  /// its first page shows.
+  BookShapes _bookShapes = BookShapes.none;
+  (BookDocument, int, int)? _shapesOf;
+
+  BookShapes _shapesFor(BookDocument document, int pageCount) {
+    final key = (document, document.layoutVersion, pageCount);
+    if (key != _shapesOf) {
+      _shapesOf = key;
+      _bookShapes = BookShapes.of([
+        for (var page = 0; page < pageCount; page++)
+          if (document.pageHasOwnShape(page)) document.pageAspectRatio(page),
+      ]);
+    }
+    return _bookShapes;
+  }
+
   Widget _reading(BuildContext context, ReaderSession session) {
     if (!_focusAsked) {
       _focusAsked = true;
@@ -1818,6 +1886,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
           final small =
               WindowSize.of(context) == WindowSize.compact ||
               WindowSize.isShort(context);
+          final shapes = _shapesFor(document, session.pageCount);
+          // Whether two pages fit goes by the book's single page, not the
+          // one shown: a double page on the way does not change the layout.
           final twoPages =
               session.pageCount > 0 &&
               showsTwoPages(
@@ -1825,7 +1896,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                 room,
                 document.reflowable
                     ? 0.72
-                    : document.pageAspectRatio(session.page),
+                    : shapes.singlePage ??
+                          document.pageAspectRatio(session.page),
                 small: small,
               );
           final spreads = Spreads(session.pageCount, twoPages: twoPages);
@@ -1850,10 +1922,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
           }
           // The space each page gets.
           final pageRoom = twoPages ? Size(room.width / 2, room.height) : room;
-          // The page shown, with one page: its own shape when it has one (a
-          // PDF's or a comic's page, an EPUB's picture of a page, a double
-          // page wide), else the sheet's (an EPUB's text). Two pages of an
-          // EPUB side by side are both the sheet laid out for them.
+          // The page shown, with one page: when it has a shape of its own (a
+          // PDF's or a comic's page, an EPUB's picture of a page), the
+          // book's for pages like it, single or double ([BookShapes]), else
+          // the sheet's (an EPUB's text). Two pages of an EPUB side by side
+          // are both the sheet laid out for them.
           final shownPage = session.pageCount == 0
               ? null
               : spreads.right(spread) ?? spreads.left(spread)!;
@@ -1864,7 +1937,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
           final shape = SheetShape.of(
             screen: constraints.biggest,
             room: pageRoom,
-            ownAspect: ownShape ? document.pageAspectRatio(shownPage) : null,
+            // Two pages side by side: an open book of single pages, a double
+            // page fitted in its half, so the book never changes size.
+            ownAspect: !ownShape
+                ? null
+                : twoPages
+                ? shapes.singlePage ?? document.pageAspectRatio(shownPage)
+                : shapes.of(document.pageAspectRatio(shownPage)),
             bleed: bleed,
             twoPages: twoPages,
             small: small,
@@ -2283,8 +2362,14 @@ Future<ui.Image> sheetImage(
   List<PageMark> marks = const [],
   Color? ribbon,
   bool left = false,
+  PageShapes? shapes,
 ]) async {
-  final area = Offset.zero & size;
+  // A picture of a page goes where the page at rest has it ([placePage]):
+  // drawn for that size, trimmed to the book's page.
+  final place = shapes == null
+      ? null
+      : placePage(size, book: shapes.book, own: shapes.own);
+  final area = place?.page ?? Offset.zero & size;
   final page = await session.document.pageImage(
     index,
     Size(area.width * pixelRatio, area.height * pixelRatio),
@@ -2297,6 +2382,19 @@ Future<ui.Image> sheetImage(
 
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder)..drawColor(colors.paper, BlendMode.src);
+  // The ribbon, over the whole sheet, is not trimmed with the page.
+  canvas.save();
+  if (place != null) {
+    final clip = place.clip;
+    canvas.clipRect(
+      Rect.fromLTRB(
+        clip.left * pixelRatio,
+        clip.top * pixelRatio,
+        clip.right * pixelRatio,
+        clip.bottom * pixelRatio,
+      ),
+    );
+  }
   // In pixels: where the page goes on the sheet's image.
   final pixels = Rect.fromLTWH(
     target.left * pixelRatio,
@@ -2325,6 +2423,7 @@ Future<ui.Image> sheetImage(
       Paint()..filterQuality = FilterQuality.medium,
     );
   }
+  canvas.restore();
   if (ribbon != null) {
     canvas.scale(pixelRatio);
     _RibbonPainter.paintRibbon(canvas, size, ribbon, left: left);

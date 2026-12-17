@@ -8,7 +8,12 @@ Feature: Full screen with a mouse
   bars; a click in the middle brings them back over the page. Leaving the
   book leaves full screen too. Every format follows the same rule: a page
   of its own shape (a comic's, a PDF's, an EPUB's picture of a page) as
-  wide as the screen, such as a double page, is the whole screen.
+  wide as the screen, such as a double page, is the whole screen. Scans are
+  seldom cut alike: the sheet has the book's shape for a single page (the
+  median of its single pages) or for a double page, worked out before the
+  book shows, and stays still while pages a few pixels apart turn in it.
+  Each fills it, a hair of its margin trimmed, so none sits higher or lower
+  than the one before.
 
   Background:
     Given the app is signed in
@@ -89,6 +94,29 @@ Feature: Full screen with a mouse
     Then the window is full screen
     And the page is on the desk, {200} by {300}
     When I turn the page with the right arrow key
+    Then the page fills the screen
+
+    Examples:
+      | format |
+      | 'cbz'  |
+      | 'epub' |
+
+  Scenario Outline: Pages cut a little apart turn in the same sheet, in <format>
+    Given the window is {1600} by {900}
+    And a manga {'book-manga'} as {<format>} cut a little apart, then a double page
+    When I read {'book-manga'}
+    And I pick the {'single'} page layout
+    And I press {'F'}
+    Then the page is on the desk, {200} by {300}
+    And the picture covers the page, cut {200} by {300}
+    When I turn the page with the right arrow key
+    Then the page is on the desk, {200} by {300}
+    And the picture covers the page, cut {190} by {300}
+    When I turn the page with the right arrow key
+    Then the page is on the desk, {200} by {300}
+    And the picture covers the page, cut {210} by {300}
+    When I turn the page with the right arrow key
+    And I turn the page with the right arrow key
     Then the page fills the screen
 
     Examples:

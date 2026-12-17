@@ -33,6 +33,7 @@ import './step/the_bars_are_hidden.dart';
 import './step/i_use_the_phones_back.dart';
 import './step/i_press_on_the_remote.dart';
 import './step/i_press_on_the_remote_until_the_focus_is_on.dart';
+import './step/a_manga_as_with_a_page_then_a_double_page.dart';
 
 void main() {
   setUpAll(() async {
@@ -259,10 +260,10 @@ void main() {
         );
       }
     });
-    testWidgets('''An EPUB does not zoom''', (tester) async {
+    testWidgets('''An EPUB of text does not zoom''', (tester) async {
       var success = true;
       try {
-        await beforeEach('''An EPUB does not zoom''');
+        await beforeEach('''An EPUB of text does not zoom''');
         await bddSetUp(tester);
         await iRead(tester, 'book-epub');
         await iDoNotSeeAButton(tester, 'Zoom in');
@@ -273,7 +274,7 @@ void main() {
         rethrow;
       } finally {
         await afterEach(
-          '''An EPUB does not zoom''',
+          '''An EPUB of text does not zoom''',
           success,
         );
       }
@@ -333,6 +334,28 @@ void main() {
       } finally {
         await afterEach(
           '''On a TV, the zoom button, the arrows move the page, Back lets go''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A manga made into an EPUB zooms, as a comic''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''A manga made into an EPUB zooms, as a comic''');
+        await bddSetUp(tester);
+        await aMangaAsWithAPageThenADoublePage(tester, 'book-manga', 'epub');
+        await iRead(tester, 'book-manga');
+        await iDoubleTapTheMiddle(tester);
+        await thePageIsZoomedIn(tester);
+        await iDoubleTapTheMiddle(tester);
+        await thePageIsAtRest(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A manga made into an EPUB zooms, as a comic''',
           success,
         );
       }

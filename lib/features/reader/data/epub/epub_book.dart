@@ -22,6 +22,7 @@ class EpubBook {
     required this.chapters,
     required this.images,
     this.toc = const [],
+    this.rightToLeft = false,
   });
 
   final String? title;
@@ -33,6 +34,20 @@ class EpubBook {
   /// The table of contents, as the book gives it (its nav document, or
   /// the EPUB 2 NCX); empty when it has none.
   final List<EpubTocEntry> toc;
+
+  /// Whether its pages turn from right to left (a manga's): the spine's
+  /// `page-progression-direction="rtl"`.
+  final bool rightToLeft;
+
+  /// Whether it is a book of pictures (a manga or comic made into an
+  /// EPUB): everything in it is an image the reader draws, nothing else,
+  /// each a page, whether every one has its chapter (a fixed-layout book)
+  /// or all share one (Calibre's from a PDF). Such a book reads as a comic.
+  /// Not one with text of its own, even laid out on fixed pages
+  /// (`rendition:layout`): as pictures, its text would be lost.
+  late final bool isPictureBook = chapters.every(
+    (c) => c.blocks.every((b) => b is ImageBlock && images.containsKey(b.path)),
+  );
 
   /// Characters in the whole book, as [offsetOf] counts them.
   late final int length = chapters.fold(0, (sum, c) => sum + c.length);
@@ -208,7 +223,19 @@ class EpubBook {
     } on FormatException {
       toc = const []; // A broken table of contents: the book still reads.
     }
-    yield EpubBook(title: title, chapters: chapters, images: images, toc: toc);
+    final rightToLeft =
+        opf
+            .findAllElements('spine', namespaceUri: '*')
+            .firstOrNull
+            ?.getAttribute('page-progression-direction') ==
+        'rtl';
+    yield EpubBook(
+      title: title,
+      chapters: chapters,
+      images: images,
+      toc: toc,
+      rightToLeft: rightToLeft,
+    );
   }
 }
 

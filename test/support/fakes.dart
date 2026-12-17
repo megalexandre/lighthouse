@@ -49,7 +49,6 @@ import 'package:lighthouse/features/reader/data/book_format.dart';
 import 'package:lighthouse/features/reader/data/book_repository.dart';
 import 'package:lighthouse/features/reader/data/book_source.dart';
 import 'package:lighthouse/features/reader/data/bookmark.dart';
-import 'package:lighthouse/features/reader/data/epub/epub_document.dart';
 import 'package:lighthouse/features/reader/data/highlight.dart';
 import 'package:lighthouse/features/reader/data/page_sounds.dart';
 import 'package:lighthouse/features/reader/data/reader_fonts.dart';
@@ -1082,11 +1081,10 @@ Future<BookDocument> openBookForTests(BookSource source) async {
     BookFile(:final path) => File(path).readAsBytesSync(),
     BookBytes(:final bytes) => bytes,
   };
-  return switch (detectBookFormat(bytes)) {
-    BookFormat.comic => ComicBookDocument(readZipBook(bytes).pages),
-    BookFormat.pdf => const _BlankDocument(5),
-    BookFormat.epub => EpubBookDocument(readZipBook(bytes).epub!, slice: null),
-    BookFormat.unknown => throw const NotReadable('this file type'),
+  return switch (headFormat(bytes)) {
+    HeadFormat.pdf => const _BlankDocument(5),
+    HeadFormat.zip => zipBookDocument(readZipBook(bytes), epubSlice: null),
+    HeadFormat.unknown => throw const NotReadable('this file type'),
   };
 }
 

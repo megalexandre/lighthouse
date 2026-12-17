@@ -20,6 +20,8 @@ import './step/i_close_the_book.dart';
 import './step/i_read_it_again.dart';
 import './step/i_open_the_display_settings.dart';
 import './step/i_do_not_see.dart';
+import './step/a_manga_as_read_from_right_to_left.dart';
+import './step/i_pick_the_page_layout.dart';
 
 void main() {
   setUpAll(() async {
@@ -182,10 +184,10 @@ void main() {
         );
       }
     });
-    testWidgets('''No reading direction for an EPUB''', (tester) async {
+    testWidgets('''No reading direction for an EPUB of text''', (tester) async {
       var success = true;
       try {
-        await beforeEach('''No reading direction for an EPUB''');
+        await beforeEach('''No reading direction for an EPUB of text''');
         await bddSetUp(tester);
         await iRead(tester, 'book-epub');
         await iOpenTheDisplaySettings(tester);
@@ -195,7 +197,53 @@ void main() {
         rethrow;
       } finally {
         await afterEach(
-          '''No reading direction for an EPUB''',
+          '''No reading direction for an EPUB of text''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''A manga that says so opens right to left, in <format> ('cbz')''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A manga that says so opens right to left, in <format> ('cbz')''');
+        await bddSetUp(tester);
+        await aMangaAsReadFromRightToLeft(tester, 'book-manga', 'cbz');
+        await iRead(tester, 'book-manga');
+        await iPickThePageLayout(tester, 'single');
+        await iPress(tester, 'Left');
+        await theReaderShows(tester, 'Page 2 of 3');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A manga that says so opens right to left, in <format> ('cbz')''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''A manga that says so opens right to left, in <format> ('epub')''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A manga that says so opens right to left, in <format> ('epub')''');
+        await bddSetUp(tester);
+        await aMangaAsReadFromRightToLeft(tester, 'book-manga', 'epub');
+        await iRead(tester, 'book-manga');
+        await iPickThePageLayout(tester, 'single');
+        await iPress(tester, 'Left');
+        await theReaderShows(tester, 'Page 2 of 3');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A manga that says so opens right to left, in <format> ('epub')''',
           success,
         );
       }

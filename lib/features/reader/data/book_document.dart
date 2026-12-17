@@ -10,6 +10,7 @@ import '../../../core/failure.dart';
 import 'book_format.dart';
 import 'book_source.dart';
 import 'epub/epub_book.dart';
+import 'epub/epub_comic_document.dart';
 import 'epub/epub_document.dart';
 import 'epub/epub_layout.dart';
 import 'image_size.dart';
@@ -333,19 +334,29 @@ Future<BookDocument> openBook(BookSource source) async {
         BookBytes(:final bytes) =>
           kIsWeb ? readZipBookGradually(bytes) : compute(readZipBook, bytes),
       };
-      return switch (zip.format) {
-        BookFormat.comic => ComicBookDocument(
-          zip.pages,
-          rightToLeft: zip.rightToLeft,
-        ),
-        BookFormat.epub => switch (zip.epub) {
-          final EpubBook book => EpubBookDocument(book),
-          null => throw const NotReadable('this EPUB file'),
-        },
-        _ => throw const NotReadable('this file type'),
-      };
+      return zipBookDocument(zip);
   }
 }
+
+/// The document a zip book reads as: a comic, an EPUB of text, or an EPUB
+/// of pictures (a manga made into one), read as a comic. [epubSlice]: how
+/// long an EPUB of text is cut at a time, between frames (null: at once).
+/// Throws [NotReadable] for a zip that is neither.
+BookDocument zipBookDocument(
+  ZipBook zip, {
+  Duration? epubSlice = const Duration(milliseconds: 8),
+}) => switch (zip.format) {
+  BookFormat.comic => ComicBookDocument(
+    zip.pages,
+    rightToLeft: zip.rightToLeft,
+  ),
+  BookFormat.epub => switch (zip.epub) {
+    final EpubBook book when book.isPictureBook => EpubComicDocument(book),
+    final EpubBook book => EpubBookDocument(book, slice: epubSlice),
+    null => throw const NotReadable('this EPUB file'),
+  },
+  _ => throw const NotReadable('this file type'),
+};
 
 ZipBook _readZipFile(String path) => readZipBook(File(path).readAsBytesSync());
 

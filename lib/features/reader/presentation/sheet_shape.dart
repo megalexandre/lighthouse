@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 /// How the sheet that turns is shown, whatever the format: the whole
@@ -77,4 +79,104 @@ class SheetShape {
   @override
   String toString() =>
       'SheetShape(fills: $fills, aspect: $aspect, textFills: $textFills)';
+}
+
+/// The shapes the sheet takes in a book of pictures (a comic, a PDF, an
+/// EPUB's pictures of pages): one for every single page, one for every
+/// double page (two scanned as one), each the median of its pages' shapes.
+/// Scans are seldom cut alike, and a sheet in each page's own shape changed
+/// size at every turn; in one of these two it stays still, each page
+/// placed on it by [placePage]. It changes only between a single and a
+/// double page.
+@immutable
+class BookShapes {
+  const BookShapes({this.singlePage, this.doublePage});
+
+  /// From the shapes (width ÷ height) of the pages that have their own; a
+  /// page wider than tall is a double page.
+  factory BookShapes.of(Iterable<double> aspects) {
+    final singles = <double>[];
+    final doubles = <double>[];
+    for (final aspect in aspects) {
+      if (!aspect.isFinite || aspect <= 0) continue;
+      (aspect < 1 ? singles : doubles).add(aspect);
+    }
+    return BookShapes(
+      singlePage: _median(singles),
+      doublePage: _median(doubles),
+    );
+  }
+
+  /// No pictures: each page keeps its own shape.
+  static const none = BookShapes();
+
+  /// The sheet of a single page; null when the book has none.
+  final double? singlePage;
+
+  /// The sheet of a double page; null when the book has none.
+  final double? doublePage;
+
+  /// The sheet of a page whose own shape is [aspect].
+  double of(double aspect) => (aspect < 1 ? singlePage : doublePage) ?? aspect;
+
+  static double? _median(List<double> values) {
+    if (values.isEmpty) return null;
+    values.sort();
+    final middle = values.length ~/ 2;
+    return values.length.isOdd
+        ? values[middle]
+        : (values[middle - 1] + values[middle]) / 2;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is BookShapes &&
+      other.singlePage == singlePage &&
+      other.doublePage == doublePage;
+
+  @override
+  int get hashCode => Object.hash(singlePage, doublePage);
+
+  @override
+  String toString() =>
+      'BookShapes(singlePage: $singlePage, doublePage: $doublePage)';
+}
+
+/// A picture of a page's shapes, as [placePage] takes them: the book's for
+/// pages like it, and its own (width ÷ height).
+typedef PageShapes = ({double book, double own});
+
+/// How much of a page's picture may be trimmed, at two opposite edges in
+/// all, for it to fill the book's sheet: about the most two scans of one
+/// book are cut apart, and a printer trims as much off a page's bleed.
+const maxPageTrim = 0.06;
+
+/// Where a picture of a page, its own shape [own] (width ÷ height), goes on
+/// a sheet of [sheet], for a book whose pages are [book]: [clip] is the
+/// book's page, as large as fits in the middle of the sheet, the same for
+/// every page like it; [page] the picture, which fills it, trimmed by at
+/// most [maxPageTrim], or else fits in it whole, in the middle. Every page
+/// of a book then sits in one place: fitted each its own way, a page cut a
+/// little wider came out a little lower, and the drawing rose and fell
+/// from page to page.
+({Rect page, Rect clip}) placePage(
+  Size sheet, {
+  required double book,
+  required double own,
+}) {
+  final whole = Offset.zero & sheet;
+  final clip = Alignment.center.inscribe(
+    applyBoxFit(BoxFit.contain, Size(book, 1), sheet).destination,
+    whole,
+  );
+  final trim = own > book ? 1 - book / own : 1 - own / book;
+  // Filling: the larger of the two scales (applyBoxFit's cover gives the
+  // box, the picture cut to it); fitting whole: the smaller.
+  final byWidth = clip.width / own;
+  final byHeight = clip.height;
+  final height = trim <= maxPageTrim
+      ? math.max(byWidth, byHeight)
+      : math.min(byWidth, byHeight);
+  final size = Size(height * own, height);
+  return (page: Alignment.center.inscribe(size, clip), clip: clip);
 }

@@ -7,7 +7,8 @@ Feature: Zooming in on a page
   mouse a hand), and so do the wheel and the arrows; left and right, at
   the page's edge, turn it. A page turns at rest: the next one shows
   whole. Esc, or Back, lets go of the zoom before it leaves the book. An
-  EPUB does not zoom: its type has a size of its own.
+  EPUB of text does not zoom: its type has a size of its own; a manga made
+  into an EPUB, all pictures, reads as a comic and zooms as one.
 
   Background:
     Given the app is signed in
@@ -93,7 +94,7 @@ Feature: Zooming in on a page
     Then the reader shows {'Page 5 of 5'}
     And the page is at rest
 
-  Scenario: An EPUB does not zoom
+  Scenario: An EPUB of text does not zoom
     When I read {'book-epub'}
     Then I do not see a button {'Zoom in'}
     When I press {'+'}
@@ -126,3 +127,11 @@ Feature: Zooming in on a page
     When I press {'Back'} on the remote
     Then the page is at rest
     And the book is still open
+
+  Scenario: A manga made into an EPUB zooms, as a comic
+    Given a manga {'book-manga'} as {'epub'} with a page, then a double page
+    When I read {'book-manga'}
+    And I double tap the middle
+    Then the page is zoomed in
+    When I double tap the middle
+    Then the page is at rest
