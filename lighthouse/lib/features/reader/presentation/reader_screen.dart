@@ -605,6 +605,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   /// which runs again only when this changes, not at every step of a pinch.
   bool _isZoomed = false;
 
+  /// A mouse button is down on a zoomed page, dragging it.
+  bool _grabbing = false;
+
+  /// Over a zoomed page, a hand: open, closed while the mouse drags it.
+  MouseCursor get _zoomCursor => !_isZoomed
+      ? MouseCursor.defer
+      : _grabbing
+      ? SystemMouseCursors.grabbing
+      : SystemMouseCursors.grab;
+
   /// The spread that was zoomed: another one showing (the ruler, the
   /// contents) is at rest.
   int? _zoomedSpread;
@@ -747,6 +757,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             event.buttons == kPrimaryButton)) {
       _panPointer = event.pointer;
       _panAt = event.position;
+      if (event.kind == PointerDeviceKind.mouse) {
+        setState(() => _grabbing = true);
+      }
     }
   }
 
@@ -789,7 +802,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
   void _zoomPointerUp(PointerEvent event) {
     _fingers.remove(event.pointer);
-    if (event.pointer == _panPointer) _panPointer = null;
+    if (event.pointer == _panPointer) {
+      _panPointer = null;
+      if (_grabbing) setState(() => _grabbing = false);
+    }
     if (_pinching && _fingers.length < 2) {
       _pinchFrom = null;
       final settled = _zoom.value.settled;
@@ -809,6 +825,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   Offset _padAt = Offset.zero;
   bool _padZooms = false;
 
+  /// This touchpad gesture zoomed with Ctrl held, as Ctrl and the wheel
+  /// do: the rest of it neither turns nor moves the page.
+  bool _padControl = false;
+
   void _onPadStart(PointerPanZoomStartEvent event) {
     _swipeTurned = false;
     if (!_zoomable) return;
@@ -816,10 +836,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _padFrom = _zoom.value;
     _padAt = event.position;
     _padZooms = _isZoomed;
+    _padControl = false;
   }
 
   void _onPadEnd(PointerPanZoomEndEvent event) {
-    if (_padFrom != null && _padZooms) {
+    if (_padFrom != null && (_padZooms || _padControl)) {
       final settled = _zoom.value.settled;
       if (settled != _zoom.value) _animateZoom(settled);
     }
@@ -881,6 +902,27 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   /// next in a book read from right to left). (Its
   /// scrolls are not wheel turns: Flutter hands them over as a pan.)
   void _onSwipe(PointerPanZoomUpdateEvent event) {
+    if (_padFrom != null) {
+      final keyboard = HardwareKeyboard.instance;
+      final control = keyboard.isControlPressed || keyboard.isMetaPressed;
+      if (control || _padControl) {
+        _padControl = true;
+        // Let go of Ctrl halfway: the rest of the gesture does nothing.
+        if (!control) return;
+        // Ctrl and two fingers zoom about the pointer, as Ctrl and the
+        // wheel do: a touchpad's scroll comes here as a pan (the way the
+        // fingers go, against a wheel's), never as the wheel's events.
+        final d = event.panDelta;
+        final zoom = _zoom.value;
+        return _setZoom(
+          zoom.zoomTo(
+            zoom.scale * wheelZoomFactor(-(d.dy != 0 ? d.dy : d.dx)),
+            _inZoomView(_padAt),
+            _zoomView,
+          ),
+        );
+      }
+    }
     if (_padFrom case final from?) {
       // A pinch, or two fingers on a zoomed page: the zoom, not a turn.
       if (!_padZooms && !_swipeTurned && (event.scale - 1).abs() > 0.02) {
@@ -1992,84 +2034,87 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             children: [
               // Sees every touch without taking part in deciding what it is
               // (a tap, a page turn).
-              Listener(
-                onPointerSignal: _onPointerSignal,
-                onPointerPanZoomStart: _onPadStart,
-                onPointerPanZoomUpdate: _onSwipe,
-                onPointerPanZoomEnd: _onPadEnd,
-                onPointerDown: (event) {
-                  _focus.requestFocus();
-                  _setHints(false);
-                  _dismissing = _menuRange != null;
-                  if (_dismissing) setState(_clearSelection);
-                  _zoomPointerDown(event);
-                },
-                onPointerMove: _zoomPointerMove,
-                onPointerUp: _zoomPointerUp,
-                onPointerCancel: _zoomPointerUp,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapUp: (details) {
-                    if (_dismissing || _gestureZoomed) return;
-                    // A voice note's button plays it (or stops it), with
-                    // no menu.
-                    if (_voiceBadgeAt(details.globalPosition)
-                        case final highlight?) {
-                      unawaited(_playVoice(highlight));
-                      return;
-                    }
-                    if (document.reflowable &&
-                        _followLink(details.globalPosition)) {
-                      return;
-                    }
-                    if (_highlightAt(details.globalPosition) case (
-                      final page,
-                      final highlight,
-                    )) {
-                      setState(() {
-                        _clearSelection();
-                        _selectionPage = page;
-                        _openHighlight = highlight;
-                      });
-                      return;
-                    }
-                    final x = details.localPosition.dx / constraints.maxWidth;
-                    if (x < ReaderScreen.edge) {
-                      _towardLeft();
-                    } else if (x > 1 - ReaderScreen.edge) {
-                      _towardRight();
-                    } else if (_zoomable) {
-                      _onCenterTap(details.globalPosition);
-                    } else {
-                      _showChrome(!_chromeVisible);
-                    }
+              MouseRegion(
+                cursor: _zoomCursor,
+                child: Listener(
+                  onPointerSignal: _onPointerSignal,
+                  onPointerPanZoomStart: _onPadStart,
+                  onPointerPanZoomUpdate: _onSwipe,
+                  onPointerPanZoomEnd: _onPadEnd,
+                  onPointerDown: (event) {
+                    _focus.requestFocus();
+                    _setHints(false);
+                    _dismissing = _menuRange != null;
+                    if (_dismissing) setState(_clearSelection);
+                    _zoomPointerDown(event);
                   },
-                  // The sheet: the whole screen (a page of another shape
-                  // fits in it, its paper around); or the page's shape, as
-                  // large as fits, on the desk; with two, side by side as an
-                  // open book.
-                  child: fills
-                      ? pages
-                      : Padding(
-                          padding: margin,
-                          child: Center(
-                            // A picture of a page keeps its own shape.
-                            child: reflowSheet != null && !ownShape
-                                ? SizedBox(
-                                    width: twoPages
-                                        ? reflowSheet.width * 2
-                                        : reflowSheet.width,
-                                    height: reflowSheet.height,
-                                    child: pages,
-                                  )
-                                : AspectRatio(
-                                    aspectRatio: twoPages
-                                        ? pageAspect * 2
-                                        : pageAspect,
-                                    child: pages,
-                                  ),
+                  onPointerMove: _zoomPointerMove,
+                  onPointerUp: _zoomPointerUp,
+                  onPointerCancel: _zoomPointerUp,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapUp: (details) {
+                      if (_dismissing || _gestureZoomed) return;
+                      // A voice note's button plays it (or stops it), with
+                      // no menu.
+                      if (_voiceBadgeAt(details.globalPosition)
+                          case final highlight?) {
+                        unawaited(_playVoice(highlight));
+                        return;
+                      }
+                      if (document.reflowable &&
+                          _followLink(details.globalPosition)) {
+                        return;
+                      }
+                      if (_highlightAt(details.globalPosition) case (
+                        final page,
+                        final highlight,
+                      )) {
+                        setState(() {
+                          _clearSelection();
+                          _selectionPage = page;
+                          _openHighlight = highlight;
+                        });
+                        return;
+                      }
+                      final x = details.localPosition.dx / constraints.maxWidth;
+                      if (x < ReaderScreen.edge) {
+                        _towardLeft();
+                      } else if (x > 1 - ReaderScreen.edge) {
+                        _towardRight();
+                      } else if (_zoomable) {
+                        _onCenterTap(details.globalPosition);
+                      } else {
+                        _showChrome(!_chromeVisible);
+                      }
+                    },
+                    // The sheet: the whole screen (a page of another shape
+                    // fits in it, its paper around); or the page's shape, as
+                    // large as fits, on the desk; with two, side by side as an
+                    // open book.
+                    child: fills
+                        ? pages
+                        : Padding(
+                            padding: margin,
+                            child: Center(
+                              // A picture of a page keeps its own shape.
+                              child: reflowSheet != null && !ownShape
+                                  ? SizedBox(
+                                      width: twoPages
+                                          ? reflowSheet.width * 2
+                                          : reflowSheet.width,
+                                      height: reflowSheet.height,
+                                      child: pages,
+                                    )
+                                  : AspectRatio(
+                                      aspectRatio: twoPages
+                                          ? pageAspect * 2
+                                          : pageAspect,
+                                      child: pages,
+                                    ),
+                            ),
                           ),
-                        ),
+                  ),
                 ),
               ),
               // Under the islands: their keys show over its scrim.

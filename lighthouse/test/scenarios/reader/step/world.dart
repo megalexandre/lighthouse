@@ -51,6 +51,12 @@ EpubBookDocument epubShown(WidgetTester tester, String itemId) =>
 /// touchpad swipe (see `I swipe two fingers on the touchpad`).
 bool liftedMidSwipe = false;
 
+/// The mouse `I point the mouse at the page` brought in (the hooks take
+/// it away after each scenario), and its device: flutter_test's mice are
+/// all device 1.
+TestGesture? mouse;
+const mouseDevice = 1;
+
 /// What the last copy put on the clipboard (see `I copy it`).
 String? clipboard;
 

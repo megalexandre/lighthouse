@@ -20,6 +20,11 @@ import './step/i_press.dart';
 import './step/the_book_is_still_open.dart';
 import './step/i_scroll_the_mouse_wheel_with_ctrl.dart';
 import './step/i_scroll_the_mouse_wheel.dart';
+import './step/i_swipe_two_fingers_on_the_touchpad_with_ctrl.dart';
+import './step/i_point_the_mouse_at_the_page.dart';
+import './step/the_mouse_cursor_is.dart';
+import './step/i_start_dragging_the_page_with_the_mouse.dart';
+import './step/i_let_go_of_the_mouse_button.dart';
 import './step/i_do_not_see_a_button.dart';
 import './step/the_app_runs_on_a.dart';
 import './step/i_tap_the_middle.dart';
@@ -176,6 +181,60 @@ void main() {
       } finally {
         await afterEach(
           '''Ctrl and the wheel zoom; the wheel alone moves the zoomed page''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''Ctrl and two fingers on a touchpad zoom, as Ctrl and the wheel''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Ctrl and two fingers on a touchpad zoom, as Ctrl and the wheel''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-comic');
+        await iSwipeTwoFingersOnTheTouchpadWithCtrl(tester, 'down');
+        await thePageIsZoomedIn(tester);
+        await theReaderShows(tester, 'Page 1 of 5');
+        await iSwipeTwoFingersOnTheTouchpadWithCtrl(tester, 'up');
+        await thePageIsAtRest(tester);
+        await theReaderShows(tester, 'Page 1 of 5');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Ctrl and two fingers on a touchpad zoom, as Ctrl and the wheel''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''Over a zoomed page the mouse is a hand, closed while it drags''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Over a zoomed page the mouse is a hand, closed while it drags''');
+        await bddSetUp(tester);
+        await iRead(tester, 'book-comic');
+        await iPointTheMouseAtThePage(tester);
+        await theMouseCursorIs(tester, 'basic');
+        await iPress(tester, '+');
+        await theMouseCursorIs(tester, 'grab');
+        await iStartDraggingThePageWithTheMouse(tester);
+        await theMouseCursorIs(tester, 'grabbing');
+        await iLetGoOfTheMouseButton(tester);
+        await theMouseCursorIs(tester, 'grab');
+        await iPress(tester, '0');
+        await theMouseCursorIs(tester, 'basic');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Over a zoomed page the mouse is a hand, closed while it drags''',
           success,
         );
       }

@@ -63,11 +63,12 @@ A comic's or a PDF's page zooms in, to read a manga's small balloons:
 
 | Action | Keyboard | Mouse and touch |
 | --- | --- | --- |
-| Zoom in or out | + · - | Ctrl and the wheel, a pinch, or the zoom button |
+| Zoom in or out | + · - | Ctrl and the wheel (or two fingers on a touchpad), a pinch, or the zoom button |
 | In on a spot, or back to the whole page | 0 (whole page) | Double click or double tap the middle |
 | Move the zoomed page | Arrows | Drag it, or the wheel |
 
-Zoomed in, a drag moves the page instead of turning it. ← and → turn it
+Zoomed in, a drag moves the page instead of turning it (the mouse shows
+an open hand over it, closed while it drags). ← and → turn it
 once the page's edge shows, and so do the screen's edges and Page Down;
 the next page shows whole. Esc, or Back, goes back to the whole page
 before it leaves the book. With a TV's remote, the zoom button is in the

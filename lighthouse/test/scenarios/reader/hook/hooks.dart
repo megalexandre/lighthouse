@@ -20,6 +20,8 @@ abstract class Hooks {
     bool success, [
     List<String>? tags,
   ]) async {
+    await mouse?.removePointer();
+    mouse = null;
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   }

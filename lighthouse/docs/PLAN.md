@@ -324,10 +324,11 @@ bordas, teclado), progresso no servidor.
 - **Zoom na página (feito):** para ler os balões pequenos de um mangá, num livro de páginas fixas (CBZ, PDF); o EPUB
   não tem (o tamanho da letra é dele, em Exibição). Em todas as plataformas, cada uma com a sua entrada: toque duplo
   (ou clique duplo) no meio amplia 2,5× ali, ou volta à página inteira; pinça no toque e no touchpad; Ctrl + roda,
-  no ponteiro; **+** e **-** (o caractere digitado, e os do teclado numérico), **0** volta; o botão de zoom na ilha
+  no ponteiro, e Ctrl + dois dedos no touchpad (no Linux, macOS e Windows o touchpad chega como pan, não como
+  roda: `_onSwipe` vê o Ctrl e amplia com o passo da roda); **+** e **-** (o caractere digitado, e os do teclado numérico), **0** volta; o botão de zoom na ilha
   de ferramentas (no toque e na TV, esconde as barras). De 1× a 4× (`PageZoom`, `presentation/page_zoom.dart`, Dart
   puro e testado: o ponto sob os dedos fica sob eles, e a página nunca sai de cima da folha). Ampliada, arrastar
-  (dedo ou mouse) move a página em vez de virar (`PageCurlView.dragTurns`), a roda também, e as setas andam 1/4 da
+  (dedo ou mouse; o cursor é a mão aberta, fechada enquanto arrasta) move a página em vez de virar (`PageCurlView.dragTurns`), a roda também, e as setas andam 1/4 da
   vista; ← e → na borda da página viram. A página vira sempre em repouso: as teclas, os toques nas bordas e a régua
   soltam o zoom antes, e uma pinça que começa com um dedo já levantando a folha a deixa cair de volta
   (`PageCurlView.cancelDrag`). Esc e o Voltar soltam o zoom antes de sair do livro; na TV, ampliada, as quatro

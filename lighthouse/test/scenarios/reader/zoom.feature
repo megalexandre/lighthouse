@@ -1,13 +1,13 @@
 Feature: Zooming in on a page
 
   A comic's or a PDF's page zooms in, to read a manga's small balloons: a
-  double tap in the middle, a pinch, Ctrl and the wheel, + and - (0 back
-  to the whole page), or the zoom button in the bar. Zoomed in, a drag
-  moves the page instead of turning it, and so do the wheel and the
-  arrows; left and right, at the page's edge, turn it. A page turns at
-  rest: the next one shows whole. Esc, or Back, lets go of the zoom
-  before it leaves the book. An EPUB does not zoom: its type has a size
-  of its own.
+  double tap in the middle, a pinch, Ctrl and the wheel (or two fingers on
+  a touchpad), + and - (0 back to the whole page), or the zoom button in
+  the bar. Zoomed in, a drag moves the page instead of turning it (the
+  mouse a hand), and so do the wheel and the arrows; left and right, at
+  the page's edge, turn it. A page turns at rest: the next one shows
+  whole. Esc, or Back, lets go of the zoom before it leaves the book. An
+  EPUB does not zoom: its type has a size of its own.
 
   Background:
     Given the app is signed in
@@ -63,6 +63,28 @@ Feature: Zooming in on a page
     Then the reader shows {'Page 1 of 5'}
     When I scroll the mouse wheel {'down'} with Ctrl
     Then the page is at rest
+
+  Scenario: Ctrl and two fingers on a touchpad zoom, as Ctrl and the wheel
+    When I read {'book-comic'}
+    And I swipe two fingers {'down'} on the touchpad with Ctrl
+    Then the page is zoomed in
+    And the reader shows {'Page 1 of 5'}
+    When I swipe two fingers {'up'} on the touchpad with Ctrl
+    Then the page is at rest
+    And the reader shows {'Page 1 of 5'}
+
+  Scenario: Over a zoomed page the mouse is a hand, closed while it drags
+    When I read {'book-comic'}
+    And I point the mouse at the page
+    Then the mouse cursor is {'basic'}
+    When I press {'+'}
+    Then the mouse cursor is {'grab'}
+    When I start dragging the page with the mouse
+    Then the mouse cursor is {'grabbing'}
+    When I let go of the mouse button
+    Then the mouse cursor is {'grab'}
+    When I press {'0'}
+    Then the mouse cursor is {'basic'}
 
   Scenario: Another page shows whole
     When I read {'book-comic'}
