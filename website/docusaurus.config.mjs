@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { themes as prismThemes } from 'prism-react-renderer';
+import analytics from './plugins/analytics.mjs';
 import featureFiles from './plugins/feature-files.mjs';
 import outsideLinks from './plugins/outside-links.mjs';
 
@@ -14,6 +15,9 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const repo = 'megalexandre/lighthouse';
 // The release's tag in CI, so links to the code match the release.
 const ref = process.env.DOCS_REF || 'main';
+// GA4's measurement id, from the repository's variable of that name in CI
+// (.github/workflows/flutter.yml, job docs). Unset, the site counts nobody.
+const measurementId = process.env.GA_MEASUREMENT_ID || '';
 const version = fs
   .readFileSync(path.join(repoRoot, 'pubspec.yaml'), 'utf8')
   .match(/^version:\s*([^+\s]+)/m)[1];
@@ -75,9 +79,12 @@ export default {
         },
         blog: false,
         pages: false,
+        theme: { customCss: './src/css/custom.css' },
       }),
     ],
   ],
+
+  plugins: [[analytics, { measurementId }]],
 
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
@@ -97,7 +104,12 @@ export default {
       },
       footer: {
         style: 'dark',
-        copyright: 'Lighthouse is free software, under the GPL-3.0-or-later.',
+        copyright:
+          'Lighthouse is free software, under the GPL-3.0-or-later.' +
+          // Shown only where the site loads analytics (src/theme/Root.js).
+          (measurementId
+            ? ' <button type="button" data-cookie-settings>Cookie settings</button>'
+            : ''),
       },
       prism: {
         theme: prismThemes.github,

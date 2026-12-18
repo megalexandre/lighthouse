@@ -172,6 +172,19 @@ are working notes): a guide's link to them, or to any other file the site
 does not carry, leads to that file on GitHub, at the release's tag
 (`website/plugins/outside-links.mjs`).
 
+The published site counts its visits with Google Analytics 4, and only
+for visitors who allow it: a notice asks on the first visit, and "Cookie
+settings" in the footer asks again. Until the visitor says yes, Google
+gets no cookies (consent mode, `analytics_storage: denied`); saying no
+later also clears the `_ga` cookies already set. The measurement id
+(`G-...`) is the repository's Actions variable `GA_MEASUREMENT_ID`
+(Settings → Secrets and variables → Actions → Variables), which the
+`docs` job hands to the build. A build without it (forks, `npm start`)
+loads no analytics and shows no notice. See
+`website/plugins/analytics.mjs` and `website/src/theme/Root.js`. Page
+views on the site's own navigation come from GA4's enhanced measurement
+("page changes based on browser history events"), which must stay on.
+
 It is published with each release, so it always describes the newest
 one, at:
 

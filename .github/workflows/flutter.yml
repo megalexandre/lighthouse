@@ -226,6 +226,10 @@ jobs:
     env:
       # Links to the code point at the release's tag; elsewhere, at main.
       DOCS_REF: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || 'main' }}
+      # Google Analytics for the published site, behind its cookie notice
+      # (website/plugins/analytics.mjs). A repository variable, not a
+      # secret: the id is in every page's HTML anyway. Unset, none.
+      GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
     steps:
       - uses: actions/checkout@v7
       # The version the dev container has (.devcontainer/Dockerfile).
