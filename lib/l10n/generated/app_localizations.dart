@@ -2006,6 +2006,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'“{query}”'**
   String searchQuoted(String query);
+
+  /// Highlight menu: opens the quote card of the selected text, to share it.
+  ///
+  /// In en, this message translates to:
+  /// **'Share…'**
+  String get shareQuote;
+
+  /// Title of the dialog that makes a quote card of a passage.
+  ///
+  /// In en, this message translates to:
+  /// **'Share passage'**
+  String get shareQuoteTitle;
+
+  /// Quote card dialog: the heading over the card's shapes.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get quoteFormat;
+
+  /// Quote card dialog: a square card (1080 × 1080), for a feed.
+  ///
+  /// In en, this message translates to:
+  /// **'Square'**
+  String get quoteSquare;
+
+  /// Quote card dialog: a tall card (1080 × 1920), for stories.
+  ///
+  /// In en, this message translates to:
+  /// **'Story'**
+  String get quoteStory;
+
+  /// Quote card dialog: the heading over the card's looks.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get quoteStyle;
+
+  /// Quote card look: sepia paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper'**
+  String get quoteStylePaper;
+
+  /// Quote card look: a dark card.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get quoteStyleNight;
+
+  /// Quote card look: white paper, the passage highlighted as on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlighter'**
+  String get quoteStyleMarker;
+
+  /// Quote card look: the book cover's colour, with the cover in the corner.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get quoteStyleCover;
+
+  /// Quote card dialog: switch that puts the highlight's note on the card.
+  ///
+  /// In en, this message translates to:
+  /// **'Include my note'**
+  String get quoteIncludeNote;
+
+  /// Quote card dialog: switch that puts the app's name in the card's corner.
+  ///
+  /// In en, this message translates to:
+  /// **'Show “Lighthouse”'**
+  String get quoteShowBrand;
+
+  /// On the quote card image, over the reader's note. In capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'MY NOTE'**
+  String get quoteNoteLabel;
+
+  /// Quote card dialog: copies the quote, with the book's title and authors.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy text'**
+  String get quoteCopyText;
+
+  /// Quote card dialog: opens the system's share sheet with the card's image.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get quoteShare;
+
+  /// Quote card dialog (Linux): saves the card's image in the pictures folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Save image'**
+  String get quoteSave;
+
+  /// Snackbar after saving a quote card's image.
+  ///
+  /// In en, this message translates to:
+  /// **'Image saved in {folder}'**
+  String quoteSaved(String folder);
+
+  /// Snackbar action: opens the folder the quote card was saved in.
+  ///
+  /// In en, this message translates to:
+  /// **'Open folder'**
+  String get quoteOpenFolder;
+
+  /// Snackbar when a quote card could not be saved or shared.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not make the image'**
+  String get quoteFailed;
+
+  /// Quote card dialog: the image's format and size, e.g. PNG 1080 × 1080.
+  ///
+  /// In en, this message translates to:
+  /// **'PNG {size}'**
+  String quoteImageSize(String size);
 }
 
 class _AppLocalizationsDelegate

@@ -1174,4 +1174,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String searchQuoted(String query) {
     return '“$query”';
   }
+
+  @override
+  String get shareQuote => 'Share…';
+
+  @override
+  String get shareQuoteTitle => 'Share passage';
+
+  @override
+  String get quoteFormat => 'Format';
+
+  @override
+  String get quoteSquare => 'Square';
+
+  @override
+  String get quoteStory => 'Story';
+
+  @override
+  String get quoteStyle => 'Style';
+
+  @override
+  String get quoteStylePaper => 'Paper';
+
+  @override
+  String get quoteStyleNight => 'Night';
+
+  @override
+  String get quoteStyleMarker => 'Highlighter';
+
+  @override
+  String get quoteStyleCover => 'Cover';
+
+  @override
+  String get quoteIncludeNote => 'Include my note';
+
+  @override
+  String get quoteShowBrand => 'Show “Lighthouse”';
+
+  @override
+  String get quoteNoteLabel => 'MY NOTE';
+
+  @override
+  String get quoteCopyText => 'Copy text';
+
+  @override
+  String get quoteShare => 'Share';
+
+  @override
+  String get quoteSave => 'Save image';
+
+  @override
+  String quoteSaved(String folder) {
+    return 'Image saved in $folder';
+  }
+
+  @override
+  String get quoteOpenFolder => 'Open folder';
+
+  @override
+  String get quoteFailed => 'Could not make the image';
+
+  @override
+  String quoteImageSize(String size) {
+    return 'PNG $size';
+  }
 }

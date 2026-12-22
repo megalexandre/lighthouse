@@ -4,7 +4,9 @@ Feature: Highlights and notes
   over with a mouse. A menu over the selection highlights it in yellow,
   red or blue, writes a note on it, records a voice note, or copies it. A tap on a highlight
   brings the menu back, to change its colour or note, play or delete its
-  voice note, or remove it.
+  voice note, or remove it. Share makes a quote card of the passage: an image
+  of it, with the book's title and authors (and its note, if asked), to share
+  or, on Linux, to save in the pictures folder.
   Highlights are listed under Notes, beside the contents. They are kept on
   the server by the Lighthouse plugin, where the user's other devices find
   them, and on this device (voice notes stay on the device that recorded
@@ -91,6 +93,7 @@ Feature: Highlights and notes
     When I read {'book-epub'} past its cover
     And I hold the word {'first'}
     Then I see {'Copy'}
+    And I see {'Share…'}
     And I do not see {'Add note'}
     And I do not see {'Remove highlight'}
     When I press {'Esc'}
@@ -223,3 +226,30 @@ Feature: Highlights and notes
     And I press {'Esc'}
     And I tap the voice button of {'first'}
     Then no voice note plays
+
+  Scenario: A passage becomes a quote card, saved in the pictures folder on Linux
+    When I read {'book-epub'} past its cover
+    And I hold the word {'first'}
+    And I tap {'Share…'}
+    Then I see {'Share passage'}
+    When I tap {'Night'}
+    And I tap {'Story'}
+    And I send the quote card
+    Then a {'story'} quote card of {'first'} was sent
+    And I see {'Image saved in /home/reader/Pictures/Lighthouse'}
+    When I tap {'Open folder'}
+    Then the file manager opens {'/home/reader/Pictures/Lighthouse'}
+
+  Scenario: A highlight's note goes on its quote card, unless left out
+    When I read {'book-epub'} past its cover
+    And I hold the word {'test'}
+    And I tap {'Add note'}
+    And I write the note {'A good start'}
+    And I tap the word {'test'}
+    And I tap {'Share…'}
+    Then I see {'A good start'}
+    When I tap {'Include my note'}
+    Then I do not see {'A good start'}
+    When I copy the quote's text
+    Then the clipboard holds {'“test”\n— Test Novel'}
+    And I see {'Text copied'}

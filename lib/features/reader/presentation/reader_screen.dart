@@ -37,6 +37,7 @@ import 'page_zoom.dart';
 import 'reader_chrome.dart';
 import 'reader_overlays.dart';
 import 'search_palette.dart';
+import 'share_quote_dialog.dart';
 import 'sheet_shape.dart';
 import 'spreads.dart';
 
@@ -122,6 +123,7 @@ class ReaderScreen extends ConsumerStatefulWidget {
       Key('reader.highlight.${color.name}');
   static const noteButton = Key('reader.note');
   static const copyButton = Key('reader.copy');
+  static const shareButton = Key('reader.share');
   static const removeHighlightButton = Key('reader.removeHighlight');
   static const noteField = Key('reader.noteField');
   static const recordVoiceButton = Key('reader.recordVoice');
@@ -1652,6 +1654,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       ..showSnackBar(SnackBar(content: Text(context.l10n.textCopied)));
   }
 
+  /// Opens the quote card of the selection, or of the highlight open.
+  Future<void> _share(ReaderSession session) async {
+    final range = _menuRange;
+    final open = _openHighlight;
+    setState(_clearSelection);
+    if (range == null) return _focus.requestFocus();
+    await showShareQuote(
+      context,
+      quote: session.document.textOf(range),
+      item: session.item,
+      // Notes are the plugin's: without it a highlight's would be stale.
+      note: session.annotations ? open?.note ?? '' : '',
+      color: open?.color ?? HighlightColor.yellow,
+    );
+    _focus.requestFocus();
+  }
+
   Future<void> _remove() async {
     final open = _openHighlight;
     setState(_clearSelection);
@@ -1759,6 +1778,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
           onColor: (c) => unawaited(_color(c)),
           onNote: () => unawaited(_note()),
           onCopy: () => unawaited(_copy()),
+          // Making and posting an image is not a thing done from a sofa.
+          onShare: ref.watch(televisionProvider)
+              ? null
+              : () => unawaited(_share(session)),
           onRecord: ref.watch(microphoneProvider)
               ? () => unawaited(_recordVoice())
               : null,

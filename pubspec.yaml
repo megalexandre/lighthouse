@@ -51,6 +51,10 @@ dependencies:
   # Pinned to the version that resolves with it.
   wakelock_plus: 1.8.2
   flutter_secure_storage: ^11.2.0
+  # Android: the system's share sheet, for a passage's quote card (an image
+  # and its text). Linux has no share sheet (the card is saved), the web uses
+  # the browser's Web Share API itself. Pinned: native code.
+  share_plus: 13.3.1
   # Book reader: PDF pages (PDFium), comics (CBZ = a zip of images).
   # Pinned: versions with a few weeks of use behind them.
   pdfrx: 2.11.0

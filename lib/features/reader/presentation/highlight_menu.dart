@@ -6,7 +6,7 @@ import 'reader_screen.dart';
 
 /// What can be done with the text selected, or with a highlight tapped:
 /// write a note, record a voice note (or play and delete the one it has),
-/// copy, remove the highlight, and a colour for it (picking one is what
+/// copy, share as a quote card, remove the highlight, and a colour for it (picking one is what
 /// highlights a selection).
 class HighlightMenu extends StatelessWidget {
   const HighlightMenu({
@@ -15,6 +15,7 @@ class HighlightMenu extends StatelessWidget {
     required this.onNote,
     required this.onCopy,
     required this.onRecord,
+    this.onShare,
     this.color,
     this.note = '',
     this.onRemove,
@@ -33,6 +34,9 @@ class HighlightMenu extends StatelessWidget {
   final ValueChanged<HighlightColor> onColor;
   final VoidCallback onNote;
   final VoidCallback onCopy;
+
+  /// Null: no sharing here (a TV).
+  final VoidCallback? onShare;
 
   /// Null for a selection.
   final VoidCallback? onRemove;
@@ -153,6 +157,13 @@ class HighlightMenu extends StatelessWidget {
               l10n.copyText,
               onCopy,
             ),
+            if (onShare case final share?)
+              action(
+                ReaderScreen.shareButton,
+                Icons.share_outlined,
+                l10n.shareQuote,
+                share,
+              ),
             if (onRemove case final remove? when annotations)
               action(
                 ReaderScreen.removeHighlightButton,

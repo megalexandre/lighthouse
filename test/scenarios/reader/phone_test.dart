@@ -34,6 +34,11 @@ import './step/i_pick_the_page_layout.dart';
 import './step/the_reader_shows.dart';
 import './step/there_is_no_page_on_the_left.dart';
 import './step/there_is_a_page_on_the_left.dart';
+import './step/i_hold_the_word.dart';
+import './step/i_tap.dart';
+import './step/i_do_not_see.dart';
+import './step/i_send_the_quote_card.dart';
+import './step/a_quote_card_of_was_sent.dart';
 
 void main() {
   setUpAll(() async {
@@ -306,6 +311,30 @@ void main() {
       } finally {
         await afterEach(
           '''A tablet shows two pages when asked''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A passage goes to Android's share sheet as a quote card''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A passage goes to Android's share sheet as a quote card''');
+        await bddSetUp(tester);
+        await iReadPastItsCover(tester, 'book-epub');
+        await iHoldTheWord(tester, 'first');
+        await iTap(tester, 'Share…');
+        await iDoNotSee(tester, 'Save image');
+        await iSendTheQuoteCard(tester);
+        await aQuoteCardOfWasSent(tester, 'square', 'first');
+        await iDoNotSee(tester, 'Share passage');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A passage goes to Android's share sheet as a quote card''',
           success,
         );
       }

@@ -51,6 +51,7 @@ import 'package:lighthouse/features/reader/data/book_source.dart';
 import 'package:lighthouse/features/reader/data/bookmark.dart';
 import 'package:lighthouse/features/reader/data/highlight.dart';
 import 'package:lighthouse/features/reader/data/page_sounds.dart';
+import 'package:lighthouse/features/reader/data/quote_sharer.dart';
 import 'package:lighthouse/features/reader/data/reader_fonts.dart';
 import 'package:lighthouse/features/reader/data/voice_note.dart';
 import 'package:lighthouse/features/server/application/connection_controller.dart';
@@ -1548,6 +1549,7 @@ class TestApp {
     pageServerProvider.overrideWithValue(pageServer),
     televisionProvider.overrideWithValue(television),
     microphoneProvider.overrideWithValue(microphone),
+    quoteSharerProvider.overrideWithValue(quoteSharer),
     tizenTvProvider.overrideWithValue(tizen),
   ];
 
@@ -1559,6 +1561,9 @@ class TestApp {
 
   /// Whether the device has a microphone (a TV, as most, has none).
   bool microphone = true;
+
+  /// Takes the quote cards shared or saved, instead of the system.
+  final quoteSharer = FakeQuoteSharer();
 
   /// The Samsung TV the app runs on ([TestDevice.samsungTv]), or null.
   FakeTizenTv? tizen;
@@ -1574,6 +1579,8 @@ class TestApp {
     television = device.input == InputKind.remote;
     microphone = !television;
     tizen = device.samsung ? FakeTizenTv() : null;
+    // Android, and the Samsung TV's browser: a share sheet.
+    quoteSharer.kind = QuoteShareKind.share;
     floating.android = true;
     appFiles.values['appearance'] = '{"chosenTheme":"$prime"}';
   }
@@ -1789,3 +1796,24 @@ final builtInThemesForTests = [
         source: file.readAsStringSync(),
       ),
 ];
+
+/// Keeps the quote cards [sent], instead of sharing or saving them.
+class FakeQuoteSharer implements QuoteSharer {
+  @override
+  QuoteShareKind kind = QuoteShareKind.save;
+
+  /// The folder a saved card is said to be in.
+  String folder = '/home/reader/Pictures/Lighthouse';
+
+  final sent = <({Uint8List png, String name, String text})>[];
+
+  @override
+  Future<String?> send({
+    required Uint8List png,
+    required String name,
+    required String text,
+  }) async {
+    sent.add((png: png, name: name, text: text));
+    return kind == QuoteShareKind.save ? folder : null;
+  }
+}

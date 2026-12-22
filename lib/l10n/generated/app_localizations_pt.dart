@@ -1175,6 +1175,70 @@ class AppLocalizationsPt extends AppLocalizations {
   String searchQuoted(String query) {
     return '“$query”';
   }
+
+  @override
+  String get shareQuote => 'Compartilhar…';
+
+  @override
+  String get shareQuoteTitle => 'Compartilhar trecho';
+
+  @override
+  String get quoteFormat => 'Formato';
+
+  @override
+  String get quoteSquare => 'Quadrado';
+
+  @override
+  String get quoteStory => 'Story';
+
+  @override
+  String get quoteStyle => 'Estilo';
+
+  @override
+  String get quoteStylePaper => 'Papel';
+
+  @override
+  String get quoteStyleNight => 'Noite';
+
+  @override
+  String get quoteStyleMarker => 'Marca-texto';
+
+  @override
+  String get quoteStyleCover => 'Capa';
+
+  @override
+  String get quoteIncludeNote => 'Incluir minha nota';
+
+  @override
+  String get quoteShowBrand => 'Mostrar “Lighthouse”';
+
+  @override
+  String get quoteNoteLabel => 'MINHA NOTA';
+
+  @override
+  String get quoteCopyText => 'Copiar texto';
+
+  @override
+  String get quoteShare => 'Compartilhar';
+
+  @override
+  String get quoteSave => 'Salvar imagem';
+
+  @override
+  String quoteSaved(String folder) {
+    return 'Imagem salva em $folder';
+  }
+
+  @override
+  String get quoteOpenFolder => 'Abrir pasta';
+
+  @override
+  String get quoteFailed => 'Não foi possível gerar a imagem';
+
+  @override
+  String quoteImageSize(String size) {
+    return 'PNG $size';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

@@ -99,3 +99,12 @@ Feature: Reading on a phone
     And I pick the {'double'} page layout
     Then the reader shows {'Pages 2–3 of 5'}
     And there is a page on the left
+
+  Scenario: A passage goes to Android's share sheet as a quote card
+    When I read {'book-epub'} past its cover
+    And I hold the word {'first'}
+    And I tap {'Share…'}
+    Then I do not see {'Save image'}
+    When I send the quote card
+    Then a {'square'} quote card of {'first'} was sent
+    And I do not see {'Share passage'}

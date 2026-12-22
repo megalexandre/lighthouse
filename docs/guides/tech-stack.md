@@ -88,6 +88,10 @@ All three are pinned exactly, because they carry native code.
 - **html** 0.15.7 reads an EPUB's chapters leniently, as browsers do,
   because real books are often sloppy.
 - **record** 7.1.2 records voice notes from the microphone.
+- **share_plus** 13.3.1 hands a passage's quote card to Android's share
+  sheet, and to the browser's (Web Share API, or a download where the
+  browser takes no files). Linux has no share sheet: the app saves the
+  image itself. Pinned exactly: native code.
 - **path_provider** 2.1.6 finds where downloaded books are kept.
 
 The page curl is a shader of our own, `shaders/page_curl.frag`.

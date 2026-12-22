@@ -48,6 +48,10 @@ import './step/has_no_voice_note.dart';
 import './step/the_file_of_is_deleted.dart';
 import './step/the_microphone_cannot_be_used.dart';
 import './step/i_tap_the_voice_button_of.dart';
+import './step/i_send_the_quote_card.dart';
+import './step/a_quote_card_of_was_sent.dart';
+import './step/the_file_manager_opens.dart';
+import './step/i_copy_the_quotes_text.dart';
 
 void main() {
   setUpAll(() async {
@@ -260,6 +264,7 @@ void main() {
         await iReadPastItsCover(tester, 'book-epub');
         await iHoldTheWord(tester, 'first');
         await iSee(tester, 'Copy');
+        await iSee(tester, 'Share…');
         await iDoNotSee(tester, 'Add note');
         await iDoNotSee(tester, 'Remove highlight');
         await iPress(tester, 'Esc');
@@ -592,6 +597,65 @@ void main() {
       } finally {
         await afterEach(
           '''A voice note deleted takes its play button with it''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''A passage becomes a quote card, saved in the pictures folder on Linux''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A passage becomes a quote card, saved in the pictures folder on Linux''');
+        await bddSetUp(tester);
+        await iReadPastItsCover(tester, 'book-epub');
+        await iHoldTheWord(tester, 'first');
+        await iTap(tester, 'Share…');
+        await iSee(tester, 'Share passage');
+        await iTap(tester, 'Night');
+        await iTap(tester, 'Story');
+        await iSendTheQuoteCard(tester);
+        await aQuoteCardOfWasSent(tester, 'story', 'first');
+        await iSee(tester, 'Image saved in /home/reader/Pictures/Lighthouse');
+        await iTap(tester, 'Open folder');
+        await theFileManagerOpens(tester, '/home/reader/Pictures/Lighthouse');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A passage becomes a quote card, saved in the pictures folder on Linux''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''A highlight's note goes on its quote card, unless left out''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A highlight's note goes on its quote card, unless left out''');
+        await bddSetUp(tester);
+        await iReadPastItsCover(tester, 'book-epub');
+        await iHoldTheWord(tester, 'test');
+        await iTap(tester, 'Add note');
+        await iWriteTheNote(tester, 'A good start');
+        await iTapTheWord(tester, 'test');
+        await iTap(tester, 'Share…');
+        await iSee(tester, 'A good start');
+        await iTap(tester, 'Include my note');
+        await iDoNotSee(tester, 'A good start');
+        await iCopyTheQuotesText(tester);
+        await theClipboardHolds(tester, '“test”\n— Test Novel');
+        await iSee(tester, 'Text copied');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A highlight's note goes on its quote card, unless left out''',
           success,
         );
       }

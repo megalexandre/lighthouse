@@ -114,7 +114,7 @@ the progress bar, and the arrows at the top move between them.
 
 For EPUB books, when the server has the Lighthouse plugin. Select some text
 (on touch, press and hold) to highlight it in yellow, red or blue, write a
-note, record a voice note or copy it.
+note, record a voice note, copy it or share it as an image.
 
 ![The menu over a selected word](../images/book/highlight-menu.png)
 
@@ -124,7 +124,25 @@ Your highlights are listed in the **Notes** tab, beside the contents.
 
 ![The Notes tab](../images/book/notes.png)
 
-Without the plugin, selected text can only be copied.
+Without the plugin, selected text can only be copied or shared.
+
+### Sharing a passage
+
+**Share…**, in the same menu, makes a quote card of the passage: an image
+with the quote, the book's title and authors and, if you like, your note on
+it. Pick a square (1080 × 1080, for a feed) or a story (1080 × 1920), and a
+look: **Paper** (sepia), **Night**, **Highlighter** (the passage marked as on
+the page) or **Cover** (the book cover's colour, with the cover in the
+corner).
+
+![A quote card, on Paper, with a note](../images/book/quote-card.png)
+
+On Android, **Share** opens the system's share sheet, to send the image to
+any app. On Linux, **Save image** puts it in your pictures folder, under
+`Lighthouse`; **Open folder** shows it there. In the browser, **Share** uses
+the browser's own sharing where it can send files, and downloads the image
+where it cannot. **Copy text** copies the quote with its book. TVs don't
+offer it.
 
 ## Appearance
 

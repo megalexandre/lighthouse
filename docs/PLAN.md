@@ -458,6 +458,31 @@ bordas, teclado), progresso no servidor.
     É desenhado com a página (`PageMark.badge`, `EpubLayout.badgeOf`), então vira junto com a folha. Tocar nele
     toca a nota, ou para (o botão mostra um quadrado enquanto toca), sem abrir o menu; a área de toque é um
     pouco maior que o desenho.
+  - **Compartilhar um trecho (feita):** "Compartilhar…", no menu do trecho e do destaque (logo abaixo de Copiar),
+    abre um diálogo que faz um cartão de citação: uma imagem com o trecho, o título e os autores do livro e,
+    se o usuário quiser, a observação do destaque ("Incluir minha nota", ligado quando há uma). Protótipo aprovado
+    no canvas "Cartão de citação — Lighthouse" (Lanterna).
+    - Como Copiar, existe sem o plugin (o texto é do livro); sem ele não há observação para incluir.
+    - Formatos: quadrado (1080 × 1080, para o feed) e story (1080 × 1920). Estilos: Papel (sépia), Noite
+      (escuro, itálico), Marca-texto (papel branco, o trecho com a faixa da cor do destaque, como na página) e
+      Capa (um tom escuro da cor média da capa, que pesa mais as cores vivas que os cinzas, com a miniatura no
+      canto; sem capa, verde-escuro). As aspas grandes usam a cor do destaque. "Mostrar 'Lighthouse'" põe o
+      nome do app no rodapé (ligado por padrão). As escolhas não ficam guardadas.
+    - O cartão (`QuoteCard`) é desenhado sempre em 540 pontos de largura, sem a escala de texto do sistema, e
+      vira PNG a 2× pelo `RepaintBoundary.toImage`: a imagem é a mesma em qualquer tela. Literata e Noto Sans,
+      as fontes do app. A letra começa pelo tamanho do trecho (curto, maior) e diminui até caber; acima de
+      480 caracteres o trecho é cortado numa palavra, com reticências.
+    - Onde vai (`QuoteSharer`): no Android, a folha de compartilhar do sistema (`share_plus`), com a imagem e
+      o texto. No Linux não há folha de compartilhar: "Salvar imagem" grava em `<Imagens>/Lighthouse/`
+      (a pasta de imagens do `xdg-user-dir`, senão `~/Pictures`), com o nome do livro e a hora, e o aviso
+      traz "Abrir pasta". No navegador, a Web Share API com o arquivo onde ela aceita arquivos; onde não
+      aceita, a imagem é baixada. "Copiar texto" copia `“trecho”` e, na linha de baixo, `— Título, Autores`.
+    - Na TV não há (limite da plataforma): lá não se seleciona texto, e fazer e postar uma imagem não é coisa
+      de controle remoto. O item some do menu quando `televisionProvider` é verdadeiro.
+    - Testes: os goldens `quote_*.png` (cada estilo, com as fontes reais), `quote_sharer_test.dart` (nome do
+      arquivo, texto) e cenários em `highlights.feature` (salvar no Linux e abrir a pasta; a nota no cartão e
+      fora dele; copiar o texto; sem plugin ainda compartilha) e `phone.feature` (folha de compartilhar do
+      Android). O PNG é conferido pelo cabeçalho: 1080 de largura, 1080 ou 1920 de altura.
 - **L4 — Capa, ilhas, pesquisa e atalhos (feita):** inspirada no Play Livros, com a identidade do Lanterna
   (protótipo aprovado e camadas desenhadas em ASCII em [guides/reader-overlays.md](guides/reader-overlays.md)).
   - **Capa:** a primeira página do EPUB vinha em branco. A capa costuma ser um SVG com
@@ -1160,6 +1185,7 @@ Decisões:
         e o centro anda entre eles.
     - Destaques: na TV não se cria um destaque (escolher palavras pede toque ou mouse, limite da plataforma). Os
       feitos em outro aparelho aparecem no texto e nas Notas, e o centro numa nota vai até ela.
+    - Compartilhar um trecho (cartão de citação): não há na TV, pelo mesmo motivo (ver "Compartilhar um trecho").
     - Notas de voz: o botão de gravar só aparece onde há microfone (`FEATURE_MICROPHONE` pelo canal
       `lighthouse/device`, lido uma vez em `main.dart`; fora do Android, sempre). A maioria das TVs não tem. As
       notas de voz ficam no aparelho que gravou, então a TV não ouve as gravadas no celular.
