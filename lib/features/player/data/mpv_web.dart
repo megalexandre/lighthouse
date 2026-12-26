@@ -1,6 +1,7 @@
 import 'package:media_kit/media_kit.dart';
 
 import '../../streaming/domain/buffer_plan.dart';
+import '../../streaming/domain/network_sample.dart';
 
 /// No mpv in a browser: nothing to set.
 Future<void> setMpvProperty(Player player, String name, String value) async {}
@@ -17,3 +18,7 @@ Future<void> setBuffer(Player player, BufferPlan plan) async {
     seconds: plan.ahead.inSeconds,
   );
 }
+
+/// None: a `<video>` does not say how fast its file loads, and what hls.js
+/// plays is a transcode, which comes in as fast as the server makes it.
+Stream<NetworkSample> networkSamplesOf(Player player) => const Stream.empty();

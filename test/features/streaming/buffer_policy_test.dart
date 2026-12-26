@@ -10,7 +10,7 @@ void main() {
 
   BufferPlan on(int megabits) => policy.planFor(
     stream: film,
-    network: NetworkEstimate(Bitrate(megabits * 1000000)),
+    network: NetworkEstimate(Bitrate(megabits * 1000000), at: DateTime(2026)),
   );
 
   test('nothing known of the network: two minutes, playing at once', () {
@@ -23,7 +23,7 @@ void main() {
   });
 
   test('nothing known of the stream: the same', () {
-    const network = NetworkEstimate(Bitrate(1000000));
+    final network = NetworkEstimate(const Bitrate(1000000), at: DateTime(2026));
     expect(policy.planFor(network: network), policy.planFor());
     // What a server could say of a file it did not probe.
     expect(

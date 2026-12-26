@@ -10,6 +10,7 @@ import '../../auth/application/auth_controller.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/data/library_repository.dart';
 import '../../streaming/application/streaming_advisor.dart';
+import '../../streaming/domain/network_sample.dart';
 import '../data/audio_focus.dart';
 import '../data/media_controls.dart';
 import '../data/playback_plan.dart';
@@ -105,6 +106,9 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
   BaseItemDto? _failed;
   final _subscriptions = <StreamSubscription<Object?>>[];
 
+  /// The advisor's, on the stream now playing.
+  StreamSubscription<NetworkSample>? _loading;
+
   /// The last position seen while playing: after the stream ends, the
   /// player's own position no longer tells where it stopped.
   Duration _lastPosition = Duration.zero;
@@ -121,6 +125,8 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
     if (ref.mounted) state = AsyncData(session);
   }
 
+  StreamingAdvisor get _advisor => ref.read(streamingAdvisorProvider);
+
   PlaybackRepository get _repository => ref.read(playbackRepositoryProvider);
 
   String get _baseUrl =>
@@ -130,6 +136,9 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
   Future<PlayerSession> build() async {
     ref.onDispose(_release);
     final item = await ref.read(libraryRepositoryProvider).item(request.itemId);
+    // Beside the request below. Not for a song: it needs little, and should
+    // start at once.
+    if (item.type != BaseItemKind.audio) _advisor.lookAtNetwork();
     final plan = await _repository.prepare(item, start: request.start);
     if (!ref.mounted) throw const PlayerError('closed while starting');
 
@@ -254,13 +263,21 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
   }
 
   Future<void> _open(PlayerEngine engine, PlaybackPlan plan) async {
-    final buffer = ref.read(streamingAdvisorProvider).bufferFor(plan.bitrate);
+    final advisor = _advisor;
+    final buffer = await advisor.bufferFor(plan.bitrate);
+    if (!ref.mounted) throw const PlayerError('closed while starting');
     log.info(
       'player',
       '${plan.item.type.name} "${plan.item.name}": ${plan.method.name}, '
           'from ${plan.start}, audio ${plan.audioStreamIndex}, '
           'subtitle ${plan.subtitleStreamIndex}, buffer $buffer, '
           '${plan.url.path}',
+    );
+    unawaited(_loading?.cancel());
+    _loading = advisor.follow(
+      engine.networkSamples,
+      bitrate: plan.bitrate,
+      plan: buffer,
     );
     try {
       await engine.open(
@@ -555,6 +572,7 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
 
   void _release() {
     _diagnostics?.cancel();
+    unawaited(_loading?.cancel());
     for (final s in _subscriptions) {
       unawaited(s.cancel());
     }

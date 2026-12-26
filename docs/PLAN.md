@@ -1619,7 +1619,7 @@ Etapas (como na A e na TV, primeiro o maior risco):
   aceita): a decidir entre o CI entregar o `.wgt` sem assinar (cada um assina com o seu certificado Samsung) ou o
   certificado do projeto nos secrets do GitHub.
 
-**R — Rede: buffer e qualidade automáticos (R1 feita; R2 a R4 planejadas)**
+**R — Rede: buffer e qualidade automáticos (R1 e R2 feitas; R3 e R4 planejadas)**
 O app mede a rede até o servidor, escolhe a transmissão que cabe nela e decide quanto deixar carregado. Os números
 abaixo saíram da libmpv 0.37 do container contra um servidor HTTP de velocidade controlada (2026-12-26).
 
@@ -1649,7 +1649,7 @@ Decisões:
 
 - **R1, buffer (feita):**
   - `Bitrate` (bits/s, para não confundir com os bytes/s do mpv), `NetworkEstimate`, `BufferBudget`, `BufferPlan`,
-    `BufferPolicy` (a tabela) e `StreamingAdvisor`. Sem medição ainda, o alvo é sempre 120 s.
+    `BufferPolicy` (a tabela) e `StreamingAdvisor`.
   - `PlayerEngine.open` pede um `BufferPlan`. No mpv vira `cache-secs`, `demuxer-max-bytes` e
     `demuxer-max-back-bytes`, sem cache em disco; no hls.js, `maxBufferSize` e `maxMaxBufferLength` (patch do
     media_kit). `MediaSourceInfo.bitrate` é o do arquivo; o de uma transcodificação fica desconhecido até a R3.
@@ -1657,13 +1657,21 @@ Decisões:
     usa o hls.js onde ele funciona, e o HLS do navegador só onde não. Vale também para o Safari, ainda não testado.
   - Pausa longa: com o buffer cheio a conexão fica parada, e um proxy pode fechá-la. Conferido com um servidor que
     derruba quem não lê por 5 s: o mpv reconecta de onde estava, sem falha na posição nem no buffer.
-  - Limites do navegador: um arquivo tocado direto no `<video>` é ele quem carrega, e o hls.js não tem como esperar
-    antes de tocar (`startAfter`): ver na R2.
+  - Limite do navegador: um arquivo tocado direto no `<video>` é ele quem carrega.
   - Falta: conferir num aparelho Android que nada mais vai para o disco e o consumo de memória, e o mesmo na TV.
-- **R2, medição:** `NetworkProbe` (`/Playback/BitrateTest`, até 2 s antes de tocar; falhar não impede de tocar),
-  `NetworkEstimateStore` (a última por servidor), `NetworkSample` e `NetworkMeter` (o `cache-speed` do mpv, só
-  enquanto o buffer enche: com ele cheio, mostra o consumo do vídeo, uns 7 Mbps num link de 400). No log, a
-  estimativa e o buffer.
+- **R2, medição (feita):**
+  - `NetworkProbe` baixa bytes do `/Playback/BitrateTest` (500 kB, 2 MB, 10 MB, até um download durar 400 ms), em no
+    máximo 2 s; o que veio até ali também conta. Corre ao lado do `PlaybackInfo`, para o vídeo abrir quase no mesmo
+    tempo. Falhar não impede de tocar: vale o plano de rede desconhecida.
+  - `NetworkEstimateStore` guarda a última estimativa por endereço do servidor (o mesmo servidor em casa e de fora são
+    duas redes), nos arquivos do app. Vale por 10 minutos: o celular troca de rede sem o app saber.
+  - `NetworkMeter` aprende com o próprio vídeo: a velocidade que o mpv informa (`demuxer-cache-state`, uma vez por
+    segundo), só com o buffer claramente abaixo dos limites; média das últimas 10. Assim o próximo vídeo muitas vezes
+    não mede nada.
+  - Uma transcodificação não ensina nada: chega na velocidade em que o servidor a faz. Música não espera medição.
+  - O log mostra a estimativa, o buffer de cada vídeo e, nos diagnósticos, `cache-speed` e `demuxer-cache-duration`.
+  - Limites do navegador: o `<video>` não diz a velocidade do que carrega, então na web só há o teste antes de tocar.
+    E o `startAfter` não vale lá: tocar segundos depois do clique, com som, alguns navegadores bloqueiam.
 - **R3, qualidade "Automática":** `QualityChoice` e `QualityPolicy`. O limite enviado é 75 % do medido, sem passar do
   escolhido pelo usuário; se o arquivo couber, o servidor manda o original. `prepare` recebe `maxBitrate`. Se o
   servidor não puder converter, toca o original com o maior buffer possível.

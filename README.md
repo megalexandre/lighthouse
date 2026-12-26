@@ -58,6 +58,7 @@ Coming soon:
   - [Tech specs](docs/guides/tech-stack.md)
 - [Dev container, run options and tasks](docs/guides/dev-container.md)
 - [Development](docs/guides/development.md)
+- [Buffering and the network](docs/guides/streaming.md)
 - [Translations (i18n)](docs/guides/i18n.md)
 - [The reader screen and its overlays](docs/guides/reader-overlays.md)
 - [Tests](docs/guides/testing.md)

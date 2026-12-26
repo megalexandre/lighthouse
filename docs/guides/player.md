@@ -28,6 +28,16 @@ it.
 Your preferred audio and subtitle languages are set in **Settings**, and the
 server picks the tracks from them.
 
+## On a slow network
+
+Before a video, the app measures the network to your server, which takes two
+seconds at most. The less it has to spare, the more of the video is loaded
+ahead, and when it is hardly enough, a few seconds load before the video
+starts. If a video still stops to load, choose a lower **Maximum quality** in
+**Settings**: the server then converts the video down.
+
+How it decides is in [Buffering and the network](streaming.md).
+
 ## Paused
 
 A big play button shows in the middle. After 5 seconds, an episode or a
@@ -85,6 +95,7 @@ in plain English (Gherkin):
 - [Touch](../../test/scenarios/player/touch.feature)
 - [Lock](../../test/scenarios/player/lock.feature)
 - [The connection drops](../../test/scenarios/player/connection_lost.feature)
+- [The network](../../test/scenarios/player/network.feature)
 - [Player controls, in the real app against a Jellyfin server](../../integration_test/features/player_controls.feature)
 - [Audio and subtitles, in the real app](../../integration_test/features/audio_and_subtitles.feature)
 

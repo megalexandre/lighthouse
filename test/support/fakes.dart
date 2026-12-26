@@ -61,7 +61,10 @@ import 'package:lighthouse/features/server/data/server_repository.dart';
 import 'package:lighthouse/features/server/presentation/connect_screen.dart';
 import 'package:lighthouse/features/settings/data/settings_repository.dart';
 import 'package:lighthouse/features/settings/presentation/settings_screen.dart';
+import 'package:lighthouse/features/streaming/data/network_probe.dart';
+import 'package:lighthouse/features/streaming/domain/bitrate.dart';
 import 'package:lighthouse/features/streaming/domain/buffer_plan.dart';
+import 'package:lighthouse/features/streaming/domain/network_sample.dart';
 import 'package:lighthouse/l10n/l10n.dart';
 import 'package:lighthouse/router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -499,6 +502,9 @@ class FakeLibraryRepository implements LibraryRepository {
 /// reports. A method listed in [failures] throws that failure instead.
 class FakePlaybackRepository implements PlaybackRepository {
   final failures = <String, Failure>{};
+
+  /// The files', in bits per second.
+  int? bitrate;
   final started = <PlaybackProgressInfo>[];
   final progress = <PlaybackProgressInfo>[];
   final stopped = <PlaybackStopInfo>[];
@@ -596,6 +602,7 @@ class FakePlaybackRepository implements PlaybackRepository {
       item: item,
       source: MediaSourceInfo(
         id: item.id,
+        bitrate: bitrate,
         supportsDirectPlay: method != PlayMethod.transcode,
         mediaStreams: [
           for (final s in streams)
@@ -659,6 +666,20 @@ class FakePlaybackRepository implements PlaybackRepository {
     positions[itemId] = position;
     onPosition?.call(itemId, position);
     return UserItemDataDto(playbackPositionTicks: durationToTicks(position));
+  }
+}
+
+/// A network of a [speed] the test sets; none: it cannot be measured.
+class FakeNetworkProbe implements NetworkProbe {
+  Bitrate? speed;
+
+  /// How many times it was measured.
+  int measured = 0;
+
+  @override
+  Future<Bitrate?> measure() async {
+    measured++;
+    return speed;
   }
 }
 
@@ -773,6 +794,12 @@ class FakePlayerEngine implements PlayerEngine {
   @override
   Stream<Duration> get bufferStream => _buffer.stream;
 
+  /// Add to it what the engine would see of the stream loading.
+  final loading = StreamController<NetworkSample>.broadcast();
+
+  @override
+  Stream<NetworkSample> get networkSamples => loading.stream;
+
   /// The media loaded up to [to].
   void buffered(Duration to) {
     buffer = to;
@@ -861,6 +888,7 @@ class FakePlayerEngine implements PlayerEngine {
   @override
   Future<void> dispose() async {
     disposed = true;
+    await loading.close();
     await _position.close();
     await _duration.close();
     await _playing.close();
@@ -1526,6 +1554,7 @@ class TestApp {
     authRepositoryProvider.overrideWithValue(auth),
     libraryRepositoryProvider.overrideWithValue(library),
     playbackRepositoryProvider.overrideWithValue(playback),
+    networkProbeProvider.overrideWithValue(network),
     appWindowProvider.overrideWithValue(window),
     floatingWindowProvider.overrideWithValue(floating),
     deviceLevelsProvider.overrideWithValue(levels),
@@ -1559,6 +1588,9 @@ class TestApp {
 
   ProviderContainer container() =>
       ProviderContainer.test(overrides: overrides, retry: noAutomaticRetry);
+
+  /// The network to the server.
+  final network = FakeNetworkProbe();
 
   /// Whether the app runs on a TV ([useTv]): a remote drives it.
   bool television = false;

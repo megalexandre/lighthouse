@@ -40,6 +40,7 @@ export default {
         ]),
         'docs/guides/dev-container',
         'docs/guides/development',
+        'docs/guides/streaming',
         'docs/guides/i18n',
         'docs/guides/reader-overlays',
         'docs/guides/testing',

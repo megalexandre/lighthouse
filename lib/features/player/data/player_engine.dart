@@ -9,6 +9,7 @@ import '../../../core/log.dart';
 import '../../../core/platform.dart';
 import '../../../core/system_certificates.dart';
 import '../../streaming/domain/buffer_plan.dart';
+import '../../streaming/domain/network_sample.dart';
 import 'mpv.dart';
 import 'stalled_end.dart';
 
@@ -45,6 +46,10 @@ abstract interface class PlayerEngine {
   /// position).
   Duration get buffer;
   Stream<Duration> get bufferStream;
+
+  /// How the stream loads, while listened to. Silent when the engine cannot
+  /// tell (a browser).
+  Stream<NetworkSample> get networkSamples;
 
   /// Playback speed: 1 is normal.
   double get rate;
@@ -312,7 +317,8 @@ class MediaKitEngine implements PlayerEngine {
   Future<String> mpvProperty(String name) => mpvPropertyOf(_player, name);
 
   /// mpv's view of smoothness: is decoding on the GPU, at which rates,
-  /// and how many frames were dropped or shown late.
+  /// how many frames were dropped or shown late, and how the stream loads
+  /// (bytes per second, seconds ahead).
   static const diagnosticProperties = [
     'hwdec-current',
     'hwdec-interop',
@@ -329,6 +335,8 @@ class MediaKitEngine implements PlayerEngine {
     'mistimed-frame-count',
     'vo-delayed-frame-count',
     'current-vo',
+    'cache-speed',
+    'demuxer-cache-duration',
   ];
 
   @override
@@ -375,6 +383,9 @@ class MediaKitEngine implements PlayerEngine {
 
   @override
   Stream<Duration> get bufferStream => _player.stream.buffer;
+
+  @override
+  Stream<NetworkSample> get networkSamples => networkSamplesOf(_player);
 
   @override
   double get rate => _player.state.rate;

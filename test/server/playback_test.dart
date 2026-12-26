@@ -22,12 +22,15 @@ import 'package:lighthouse/features/player/application/playback_reporter.dart';
 import 'package:lighthouse/features/player/data/playback_plan.dart';
 import 'package:lighthouse/features/player/data/playback_repository.dart';
 import 'package:lighthouse/features/server/data/server_repository.dart';
+import 'package:lighthouse/features/streaming/data/network_probe.dart';
 
 void main() {
   late TestServer server;
   late TestUser user;
   late JellyfinLibraryRepository library;
   late JellyfinPlaybackRepository playback;
+
+  late JellyfinNetworkProbe probe;
 
   /// The same, as the web build plays (a browser's <video> and hls.js).
   late JellyfinPlaybackRepository browser;
@@ -50,6 +53,11 @@ void main() {
       onUnauthorized: () {},
     );
     playback = JellyfinPlaybackRepository(
+      session,
+      () async => client,
+      onUnauthorized: () {},
+    );
+    probe = JellyfinNetworkProbe(
       session,
       () async => client,
       onUnauthorized: () {},
@@ -245,6 +253,13 @@ void main() {
       (frame.width, frame.height),
       (info.width * info.tileWidth, info.height * info.tileHeight),
     );
+  });
+
+  test('the network to the server can be measured', () async {
+    final clock = Stopwatch()..start();
+    final measured = await probe.measure();
+    expect(measured!.bitsPerSecond, greaterThan(1000000));
+    expect(clock.elapsed, lessThan(const Duration(seconds: 4)));
   });
 
   group('in a browser', () {

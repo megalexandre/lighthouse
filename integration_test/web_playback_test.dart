@@ -3,14 +3,17 @@
 // tool/web_test.sh through `flutter drive`; tool/check.sh leaves web_*
 // files out of the desktop's integration run. (Here, not in a folder of
 // their own: the web compiler only reads files under the test's folder.)
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:jellyfin_test_server/jellyfin_test_server.dart';
 import 'package:lighthouse/api/models/playback_report.dart';
 import 'package:lighthouse/core/platform.dart';
+import 'package:lighthouse/features/home/presentation/home_screen.dart';
 import 'package:lighthouse/features/item/presentation/item_screen.dart';
 import 'package:lighthouse/features/player/data/player_engine.dart';
 import 'package:lighthouse/features/player/presentation/player_screen.dart';
+import 'package:lighthouse/features/streaming/data/network_probe.dart';
 import 'package:lighthouse/features/streaming/domain/buffer_plan.dart';
 import 'package:web/web.dart' as web;
 
@@ -74,6 +77,15 @@ void main() {
     expect(find.byKey(PlayerScreen.positionText), findsOneWidget);
   });
 
+  testWidgets('the network to the server can be measured', (tester) async {
+    await signInAsANewUser(tester);
+    final probe = ProviderScope.containerOf(
+      tester.element(find.byType(HomeScreen)),
+    ).read(networkProbeProvider);
+    final measured = await probe.measure();
+    expect(measured?.bitsPerSecond, greaterThan(1000000));
+  });
+
   testWidgets('hls.js loads as far ahead as the plan says', (tester) async {
     await signInAsANewUser(tester);
     await play(tester, Fixtures.testMovie, 'Movies');
@@ -90,8 +102,15 @@ void main() {
     );
     await engine.pause();
     // hls.js, not the browser's own HLS, which takes no limit.
-    final video = web.document.querySelector('video')! as web.HTMLVideoElement;
-    expect(video.currentSrc, startsWith('blob:'));
+    // (The page gets the <video> a few frames after the stream opens.)
+    web.HTMLVideoElement? video() =>
+        web.document.querySelector('video') as web.HTMLVideoElement?;
+    await waitUntil(
+      tester,
+      () => video()?.currentSrc.isNotEmpty ?? false,
+      reason: 'the <video> on the page',
+    );
+    expect(video()!.currentSrc, startsWith('blob:'));
     // It loads whole segments, 3 s each.
     await loadsNoMoreThan(tester, engine, const Duration(seconds: 8));
   });

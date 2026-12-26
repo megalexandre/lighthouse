@@ -57,9 +57,12 @@ Jellyfin desktop client uses. Both are copied into `third_party/` with a
 patch, because their browser version broke subtitles and switching audio
 tracks (see `third_party/README.md`).
 
-The app decides how much of a video is loaded ahead: two minutes, or less when
-that does not fit in the memory set aside for it (300 MB on a desktop, 100 MB
-on a phone or in a browser, 64 MB on a TV). In a browser that holds for
+The app decides how much of a video is loaded ahead. Before one plays, it
+measures the network to the server (two seconds at most, and only if it did not
+in the last ten minutes): the less there is to spare, the more is loaded, from
+one minute to as much as fits in the memory set aside for it (300 MB on a
+desktop, 100 MB on a phone or in a browser, 64 MB on a TV). See
+[Buffering and the network](streaming.md). In a browser that holds for
 converted video; a file played as it is, the browser loads as it sees fit.
 
 mpv itself is a native library, so each platform needs its own copy:

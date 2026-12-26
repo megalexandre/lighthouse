@@ -23,6 +23,26 @@ extension PlaybackApi on JellyfinApi {
     retryable: true,
   );
 
+  /// Downloads [size] random bytes, to time the network. [onReceived] hears
+  /// how many came so far; [cancel] cuts it short, which is no failure.
+  Future<void> bitrateTest(
+    int size, {
+    required void Function(int bytes) onReceived,
+    required CancelToken cancel,
+  }) => guard((dio) async {
+    try {
+      await dio.get<List<int>>(
+        '/Playback/BitrateTest',
+        queryParameters: {'size': size},
+        options: Options(responseType: ResponseType.bytes),
+        onReceiveProgress: (bytes, _) => onReceived(bytes),
+        cancelToken: cancel,
+      );
+    } on DioException catch (e) {
+      if (e.type != DioExceptionType.cancel) rethrow;
+    }
+  });
+
   Future<void> reportPlaybackStart(PlaybackProgressInfo info) =>
       post('/Sessions/Playing', body: info.toJson());
 

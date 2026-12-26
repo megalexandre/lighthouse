@@ -160,6 +160,12 @@ const apiContract = [
     response: PlaybackInfoResponse.jsonShape,
   ),
   ApiEndpoint(
+    'GET',
+    '/Playback/BitrateTest',
+    query: ['size'],
+    kind: ResponseKind.file,
+  ),
+  ApiEndpoint(
     'POST',
     '/Sessions/Playing',
     request: PlaybackProgressInfo.jsonShape,
