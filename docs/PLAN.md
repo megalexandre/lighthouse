@@ -53,6 +53,7 @@ campo usado contra o `/api-docs/openapi.json` do servidor de teste (já confirma
       item/       detalhes de filme / série / temporada / episódio / álbum
       player/     PlayerController (media_kit), OSD, faixas, PlaybackReporter
       search/  settings/
+      streaming/  quanto carregar adiante; medir a rede e escolher a qualidade (fases R)
       (cada feature: data/ repositório, application/ providers, presentation/ widgets)
   test/                    unitários + widget (sem rede, API fake)
   test/server/             testes do cliente da API contra o servidor real (tag `server`)
@@ -1338,7 +1339,7 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     web (`audio_service_web`) por cima da Media Session. Iniciado uma vez por processo (um segundo `init`
     dispara um assert), porque os testes reabrem o app na mesma página. Só para música, como no Android: o
     vídeo usa a Media Session que o próprio `<video>` já dá. O teste no Chrome confere título, álbum e estado.
-  - Falta: Firefox e Safari (o Safari toca HLS sozinho, sem o hls.js).
+  - Falta: Firefox e Safari (o Safari toca HLS sozinho; desde a R1 usa o hls.js, se ele funcionar lá).
 - **W3, leitor (feita, no Chrome):**
   - O repositório entrega um `BookSource` (`reader/data/book_source.dart`) em vez de um `File`: o caminho no
     disco (desktop, Android) ou os bytes (navegador). O `openBook` abre os dois: PDF por `openFile` ou
@@ -1617,6 +1618,58 @@ Etapas (como na A e na TV, primeiro o maior risco):
   certificado, instalar); o `.wgt` no CI e no release. O certificado Tizen genérico não serve (nem o emulador o
   aceita): a decidir entre o CI entregar o `.wgt` sem assinar (cada um assina com o seu certificado Samsung) ou o
   certificado do projeto nos secrets do GitHub.
+
+**R — Rede: buffer e qualidade automáticos (R1 feita; R2 a R4 planejadas)**
+O app mede a rede até o servidor, escolhe a transmissão que cabe nela e decide quanto deixar carregado. Os números
+abaixo saíram da libmpv 0.37 do container contra um servidor HTTP de velocidade controlada (2026-12-26).
+
+Decisões:
+- **Módulo próprio, `lib/features/streaming/`.** Quem decide não acessa rede nem player: `domain/` (pasta nova no
+  padrão das features) é Dart puro, `data/` mede e guarda, `application/` coordena. O player usa o módulo pelo
+  `StreamingAdvisor`, a única porta de entrada; o módulo não conhece o player. Só `player/data/mpv_*.dart` sabe das
+  opções do mpv e do hls.js.
+- **Buffer em segundos, com teto em bytes por aparelho** (`BufferBudget`: 300 MB no desktop, 100 MB no celular e no
+  navegador, 64 MB na TV, já com o que fica para trás). Só segundos não bastam: 60 s de um vídeo de 80 Mbps são
+  600 MB. São valores iniciais, a calibrar nos aparelhos.
+- **Só em memória (decidido com o usuário).** O media_kit liga `cache-on-disk`, e nesse modo o `demuxer-max-bytes` só
+  conta metadados: num link de 400 Mbps o mpv baixou 1 GB em 20 s para `~/.cache/mpv`, o filme inteiro. O custo:
+  uma queda longa da rede não é mais coberta por um filme já baixado.
+- **"Automática" será a qualidade padrão (decidido com o usuário)**, sem mexer em quem já escolheu uma. O custo é o
+  servidor converter mais em redes lentas.
+- **Sem o HLS adaptativo do servidor:** no 12.4 ele não atua na rede local e só oferece variações pequenas de bitrate
+  (`DynamicHlsHelper`).
+
+| Rede ÷ bitrate do vídeo | Buffer alvo | Carrega antes de tocar |
+|---|---|---|
+| 4× ou mais | 60 s | nada |
+| 2 a 4× | 120 s | nada |
+| 1,3 a 2× | 300 s | 5 s |
+| menos de 1,3× | o que couber no teto | 10 s |
+| não se sabe | 120 s | nada |
+
+- **R1, buffer (feita):**
+  - `Bitrate` (bits/s, para não confundir com os bytes/s do mpv), `NetworkEstimate`, `BufferBudget`, `BufferPlan`,
+    `BufferPolicy` (a tabela) e `StreamingAdvisor`. Sem medição ainda, o alvo é sempre 120 s.
+  - `PlayerEngine.open` pede um `BufferPlan`. No mpv vira `cache-secs`, `demuxer-max-bytes` e
+    `demuxer-max-back-bytes`, sem cache em disco; no hls.js, `maxBufferSize` e `maxMaxBufferLength` (patch do
+    media_kit). `MediaSourceInfo.bitrate` é o do arquivo; o de uma transcodificação fica desconhecido até a R3.
+  - O Chrome (visto no 158) toca HLS sozinho, e o media_kit preferia isso ao hls.js: o limite não valia. O patch agora
+    usa o hls.js onde ele funciona, e o HLS do navegador só onde não. Vale também para o Safari, ainda não testado.
+  - Pausa longa: com o buffer cheio a conexão fica parada, e um proxy pode fechá-la. Conferido com um servidor que
+    derruba quem não lê por 5 s: o mpv reconecta de onde estava, sem falha na posição nem no buffer.
+  - Limites do navegador: um arquivo tocado direto no `<video>` é ele quem carrega, e o hls.js não tem como esperar
+    antes de tocar (`startAfter`): ver na R2.
+  - Falta: conferir num aparelho Android que nada mais vai para o disco e o consumo de memória, e o mesmo na TV.
+- **R2, medição:** `NetworkProbe` (`/Playback/BitrateTest`, até 2 s antes de tocar; falhar não impede de tocar),
+  `NetworkEstimateStore` (a última por servidor), `NetworkSample` e `NetworkMeter` (o `cache-speed` do mpv, só
+  enquanto o buffer enche: com ele cheio, mostra o consumo do vídeo, uns 7 Mbps num link de 400). No log, a
+  estimativa e o buffer.
+- **R3, qualidade "Automática":** `QualityChoice` e `QualityPolicy`. O limite enviado é 75 % do medido, sem passar do
+  escolhido pelo usuário; se o arquivo couber, o servidor manda o original. `prepare` recebe `maxBitrate`. Se o
+  servidor não puder converter, toca o original com o maior buffer possível.
+- **R4, adaptação durante o vídeo:** `StreamHealth`, `AdaptationPolicy` e `StreamMonitor`. Baixa a qualidade com
+  menos de 15 s de buffer, caindo, e a rede sem acompanhar; sobe só no próximo item ou ao retomar, porque a troca
+  reabre o stream. Qualidade no menu do player.
 
 **F5+ — Pós-MVP (planejar em detalhe ao chegar)**
 MPRIS (D-Bus), gamepads (demais inputmaps; o controle remoto da TV entra na TV1), WebSocket de sessão (controle

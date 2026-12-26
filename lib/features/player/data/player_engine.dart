@@ -8,6 +8,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import '../../../core/log.dart';
 import '../../../core/platform.dart';
 import '../../../core/system_certificates.dart';
+import '../../streaming/domain/buffer_plan.dart';
 import 'mpv.dart';
 import 'stalled_end.dart';
 
@@ -15,10 +16,12 @@ import 'stalled_end.dart';
 /// player controller can be tested with a fake. The real one is
 /// [MediaKitEngine] (libmpv).
 abstract interface class PlayerEngine {
-  /// Opens [url] and starts playing at [start]. Without [video], only its
-  /// sound: a song's embedded cover is a video track too.
+  /// Opens [url] and starts playing at [start], keeping as much of it
+  /// loaded as [buffer] says. Without [video], only its sound: a song's
+  /// embedded cover is a video track too.
   Future<void> open(
     Uri url, {
+    required BufferPlan buffer,
     Map<String, String> headers = const {},
     Duration start = Duration.zero,
     bool video = true,
@@ -159,6 +162,7 @@ class MediaKitEngine implements PlayerEngine {
   @override
   Future<void> open(
     Uri url, {
+    required BufferPlan buffer,
     Map<String, String> headers = const {},
     Duration start = Duration.zero,
     bool video = true,
@@ -184,8 +188,10 @@ class MediaKitEngine implements PlayerEngine {
     }
     if (!options.audio) await setMpvProperty(_player, 'ao', 'null');
     await setMpvProperty(_player, 'audio-fallback-to-null', 'yes');
-    await setMpvProperty(_player, 'demuxer-max-bytes', '${150 * 1024 * 1024}');
-    // A short network drop: reconnect instead of ending the stream.
+    await setBuffer(_player, buffer);
+    // A short network drop: reconnect instead of ending the stream. Also
+    // after a long pause: with the buffer full nothing is read, and a proxy
+    // in front of the server closes a connection that sits idle.
     await setMpvProperty(_player, 'network-timeout', '20');
     await setMpvProperty(
       _player,

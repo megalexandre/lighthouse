@@ -10,6 +10,7 @@ import 'package:lighthouse/api/models/playback_report.dart';
 import 'package:lighthouse/core/failure.dart';
 import 'package:lighthouse/features/player/data/device_profile.dart';
 import 'package:lighthouse/features/player/data/playback_plan.dart';
+import 'package:lighthouse/features/streaming/domain/bitrate.dart';
 
 import '../../support/fakes.dart';
 
@@ -47,6 +48,21 @@ void main() {
     final external = p.subtitleStreams.first;
     expect(external.deliveryMethod, SubtitleDeliveryMethod.external);
     expect(external.deliveryUrl, contains('/Subtitles/'));
+  });
+
+  test("the stream's bitrate: the file's, unknown for a transcode", () {
+    expect(plan(captured).bitrate, const Bitrate(204290));
+    final source = captured.mediaSources.single;
+    final transcode = PlaybackInfoResponse(
+      mediaSources: [
+        source.copyWith(
+          supportsDirectPlay: false,
+          supportsDirectStream: false,
+          transcodingUrl: '/videos/x/master.m3u8',
+        ),
+      ],
+    );
+    expect(plan(transcode).bitrate, isNull);
   });
 
   test('direct play: the file itself, with the auth header', () {

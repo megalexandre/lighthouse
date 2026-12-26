@@ -4,8 +4,8 @@
 
 [media_kit](https://github.com/media-kit/media-kit) 1.2.6 from pub.dev (MIT,
 see `media_kit/LICENSE`), without its `example/`, `screenshots/` and `test/`,
-with one patch: `media_kit-web.patch` (`lib/src/player/web/player/real.dart`,
-`lib/src/player/web/utils/hls.dart`). `pubspec.yaml` points at this copy
+with one patch: `media_kit-web.patch` (`lib/src/player/web/player/real.dart`
+and `stub.dart`, `lib/src/player/web/utils/hls.dart`). `pubspec.yaml` points at this copy
 through `dependency_overrides`.
 
 **Why.** In a browser (the web build) a subtitle file is a `<track>` on the
@@ -21,11 +21,18 @@ And it never destroyed an hls.js instance: each `open` (a new stream for
 another audio track) added one more loading into the same `<video>`, which
 then stood still, and the last kept loading after the player was gone.
 
+Nor is there a way to say how much hls.js loads ahead: its own limits are
+60 MB or, for a low bitrate, 10 minutes.
+
 **What the patch does.** Removes the last subtitle's `<track>` before
 setting another (or none); listens on the new `<track>`'s own `TextTrack`
 with a handler made a JS function (`.toJS`); reads the active cues' text as
 `VTTCue`s. Keeps the one hls.js instance and destroys it before another
 source, on `stop` and on `dispose` (`Hls.destroy`, added to the bindings).
+Plays HLS with hls.js wherever it runs: upstream leaves it to a browser that
+can by itself (Chrome 158 does), which takes no limit on what it loads.
+Adds `WebPlayer.hlsBuffer`, the bytes and seconds given to hls.js as
+`maxBufferSize` and `maxMaxBufferLength` for the next source.
 Native players (mpv) are unchanged.
 
 **Updating media_kit.** Copy the new version here (no `example/`,

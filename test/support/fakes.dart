@@ -61,6 +61,7 @@ import 'package:lighthouse/features/server/data/server_repository.dart';
 import 'package:lighthouse/features/server/presentation/connect_screen.dart';
 import 'package:lighthouse/features/settings/data/settings_repository.dart';
 import 'package:lighthouse/features/settings/presentation/settings_screen.dart';
+import 'package:lighthouse/features/streaming/domain/buffer_plan.dart';
 import 'package:lighthouse/l10n/l10n.dart';
 import 'package:lighthouse/router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -666,6 +667,7 @@ class FakePlayerEngine implements PlayerEngine {
   Uri? openedUrl;
   Map<String, String>? openedHeaders;
   Duration? openedStart;
+  BufferPlan? openedBuffer;
   bool disposed = false;
 
   /// Thrown by [open], when set.
@@ -688,6 +690,7 @@ class FakePlayerEngine implements PlayerEngine {
   @override
   Future<void> open(
     Uri url, {
+    required BufferPlan buffer,
     Map<String, String> headers = const {},
     Duration start = Duration.zero,
     bool video = true,
@@ -698,6 +701,7 @@ class FakePlayerEngine implements PlayerEngine {
     opened.add(url);
     openedHeaders = headers;
     openedStart = start;
+    openedBuffer = buffer;
     position = start;
     duration = const Duration(minutes: 10);
     _duration.add(duration);

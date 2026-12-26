@@ -7,6 +7,7 @@ import '../../../api/models/playback_info_response.dart';
 import '../../../api/models/playback_report.dart';
 import '../../../api/playback.dart';
 import '../../../core/failure.dart';
+import '../../streaming/domain/bitrate.dart';
 
 /// Everything needed to start playing one item: which source, how, from
 /// which URL, and the tracks to start with.
@@ -41,6 +42,13 @@ class PlaybackPlan {
   /// subtitle means none.
   final int? audioStreamIndex;
   final int? subtitleStreamIndex;
+
+  /// The bitrate of what is streamed: the file's. Null when the server did
+  /// not say, or makes the stream itself (a transcode has another).
+  Bitrate? get bitrate => switch (source.bitrate) {
+    final int bits when method != PlayMethod.transcode => Bitrate(bits),
+    _ => null,
+  };
 
   /// Whether the player can pick one of the file's own tracks (mpv). A
   /// browser plays the file's default audio and no subtitle in it: another

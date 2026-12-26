@@ -9,6 +9,7 @@ import './step/the_app_is_signed_in.dart';
 import './step/i_play.dart';
 import './step/is_playing.dart';
 import './step/it_started_at_seconds.dart';
+import './step/at_most_seconds_of_it_are_loaded_ahead.dart';
 import './step/the_server_is_told_started.dart';
 import './step/was_stopped_at_seconds.dart';
 import './step/i_open_the_page_of.dart';
@@ -71,6 +72,7 @@ void main() {
         await iPlay(tester, 'movie-1');
         await isPlaying(tester, 'movie-1');
         await itStartedAtSeconds(tester, 0);
+        await atMostSecondsOfItAreLoadedAhead(tester, 120);
         await theServerIsToldStarted(tester, 'movie-1');
       } catch (_) {
         success = false;

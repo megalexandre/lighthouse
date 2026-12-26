@@ -1505,12 +1505,13 @@ class WebPlayer extends PlatformPlayer {
         // plain file below), not at 0.
         final start = media.start;
         final hls = Hls(
-          start == null
-              ? HlsOptions(xhrSetup: xhrSetup)
-              : HlsOptions.from(
-                  xhrSetup: xhrSetup,
-                  startPosition: start.inMilliseconds / 1000,
-                ),
+          HlsOptions.from(
+            xhrSetup: xhrSetup,
+            // -1: hls.js's own default.
+            startPosition: start == null ? -1 : start.inMilliseconds / 1000,
+            maxBufferSize: hlsBuffer.bytes,
+            maxMaxBufferLength: hlsBuffer.seconds,
+          ),
         );
 
         _hls = hls;
@@ -1539,20 +1540,11 @@ class WebPlayer extends PlatformPlayer {
     }
   }
 
-  bool _isHLS(String src) {
-    final userAgent = web.window.navigator.userAgent;
-    final isAndroidChrome =
-        userAgent.contains("Android") && userAgent.contains("Chrome");
-
-    if (!isAndroidChrome &&
-        element.canPlayType('application/vnd.apple.mpegurl') != '') {
-      return false;
-    }
-    if (isHLSSupported() && src.toLowerCase().contains('m3u8')) {
-      return true;
-    }
-    return false;
-  }
+  /// Lighthouse patch: hls.js wherever it runs, even in a browser that plays
+  /// HLS by itself (upstream left those to it; Chrome 158 is one):
+  /// only hls.js takes a limit on what it loads ([hlsBuffer]).
+  bool _isHLS(String src) =>
+      isHLSSupported() && src.toLowerCase().contains('m3u8');
 
   Future<void> _transition() async {
     // PlayerState.state.playing & PlayerState.stream.playing
@@ -1660,6 +1652,10 @@ class WebPlayer extends PlatformPlayer {
   /// another source, on stop and on dispose. Left alone, every open added
   /// one more, all loading into the same <video> (and on after dispose).
   Hls? _hls;
+
+  /// Lighthouse patch: how much hls.js loads ahead, for the next source:
+  /// [bytes] (but 30 s at least), never past [seconds]. Its own defaults.
+  ({int bytes, int seconds}) hlsBuffer = (bytes: 60000000, seconds: 600);
 
   void _destroyHls() {
     _hls?.destroy();

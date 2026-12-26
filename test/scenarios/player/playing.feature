@@ -11,6 +11,7 @@ Feature: Playing
     When I play {'movie-1'}
     Then {'movie-1'} is playing
     And it started at {0} seconds
+    And at most {120} seconds of it are loaded ahead
     And the server is told {'movie-1'} started
 
   Scenario: A movie stopped partway offers to resume

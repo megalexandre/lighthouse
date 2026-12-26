@@ -12,6 +12,9 @@ void webEnsureInitialized({String? libmpv}) {}
 class WebPlayer extends PlatformPlayer {
   WebPlayer({required super.configuration});
 
+  /// Lighthouse patch: see real.dart.
+  ({int bytes, int seconds}) hlsBuffer = (bytes: 60000000, seconds: 600);
+
   /// Whether the [WebPlayer] is initialized for unit-testing.
   @visibleForTesting
   static bool test = false;

@@ -1,6 +1,6 @@
 diff -ru a/lib/src/player/web/player/real.dart b/lib/src/player/web/player/real.dart
 --- a/lib/src/player/web/player/real.dart	2026-11-20 13:12:30.303835703 +0000
-+++ b/lib/src/player/web/player/real.dart	2026-11-28 16:56:23.181757189 +0000
++++ b/lib/src/player/web/player/real.dart	2026-12-26 19:49:12.090103265 +0000
 @@ -55,6 +55,9 @@
          // Do not add autoplay=false attribute: https://stackoverflow.com/a/19664804/12825435
          /* ..autoplay = false */
@@ -126,7 +126,7 @@ diff -ru a/lib/src/player/web/player/real.dart b/lib/src/player/web/player/real.
      try {
        if (_isHLS(media.uri)) {
          void setHlsHTTPHeaders(web.XMLHttpRequest xhr, String url) {
-@@ -1497,14 +1498,22 @@
+@@ -1497,14 +1498,23 @@
            }
          }
  
@@ -141,20 +141,46 @@ diff -ru a/lib/src/player/web/player/real.dart b/lib/src/player/web/player/real.
 -            xhrSetup: media.httpHeaders != null
 -                ? setHlsHTTPHeaders.toJS as XHRSetupCallback
 -                : null,
--          ),
-+          start == null
-+              ? HlsOptions(xhrSetup: xhrSetup)
-+              : HlsOptions.from(
-+                  xhrSetup: xhrSetup,
-+                  startPosition: start.inMilliseconds / 1000,
-+                ),
++          HlsOptions.from(
++            xhrSetup: xhrSetup,
++            // -1: hls.js's own default.
++            startPosition: start == null ? -1 : start.inMilliseconds / 1000,
++            maxBufferSize: hlsBuffer.bytes,
++            maxMaxBufferLength: hlsBuffer.seconds,
+           ),
          );
  
 +        _hls = hls;
          hls.loadSource(media.uri);
          hls.attachMedia(element);
        } else {
-@@ -1643,6 +1652,20 @@
+@@ -1530,20 +1540,11 @@
+     }
+   }
+ 
+-  bool _isHLS(String src) {
+-    final userAgent = web.window.navigator.userAgent;
+-    final isAndroidChrome =
+-        userAgent.contains("Android") && userAgent.contains("Chrome");
+-
+-    if (!isAndroidChrome &&
+-        element.canPlayType('application/vnd.apple.mpegurl') != '') {
+-      return false;
+-    }
+-    if (isHLSSupported() && src.toLowerCase().contains('m3u8')) {
+-      return true;
+-    }
+-    return false;
+-  }
++  /// Lighthouse patch: hls.js wherever it runs, even in a browser that plays
++  /// HLS by itself (upstream left those to it; Chrome 158 is one):
++  /// only hls.js takes a limit on what it loads ([hlsBuffer]).
++  bool _isHLS(String src) =>
++      isHLSSupported() && src.toLowerCase().contains('m3u8');
+ 
+   Future<void> _transition() async {
+     // PlayerState.state.playing & PlayerState.stream.playing
+@@ -1643,6 +1644,24 @@
    /// [html.VideoElement] instance reference.
    late web.HTMLVideoElement element;
  
@@ -167,6 +193,10 @@ diff -ru a/lib/src/player/web/player/real.dart b/lib/src/player/web/player/real.
 +  /// one more, all loading into the same <video> (and on after dispose).
 +  Hls? _hls;
 +
++  /// Lighthouse patch: how much hls.js loads ahead, for the next source:
++  /// [bytes] (but 30 s at least), never past [seconds]. Its own defaults.
++  ({int bytes, int seconds}) hlsBuffer = (bytes: 60000000, seconds: 600);
++
 +  void _destroyHls() {
 +    _hls?.destroy();
 +    _hls = null;
@@ -175,25 +205,41 @@ diff -ru a/lib/src/player/web/player/real.dart b/lib/src/player/web/player/real.
    /// Whether the [Player] has been disposed.
    bool disposed = false;
  
+diff -ru a/lib/src/player/web/player/stub.dart b/lib/src/player/web/player/stub.dart
+--- a/lib/src/player/web/player/stub.dart	2026-11-20 13:12:30.306313308 +0000
++++ b/lib/src/player/web/player/stub.dart	2026-12-26 19:40:03.712534311 +0000
+@@ -12,6 +12,9 @@
+ class WebPlayer extends PlatformPlayer {
+   WebPlayer({required super.configuration});
+ 
++  /// Lighthouse patch: see real.dart.
++  ({int bytes, int seconds}) hlsBuffer = (bytes: 60000000, seconds: 600);
++
+   /// Whether the [WebPlayer] is initialized for unit-testing.
+   @visibleForTesting
+   static bool test = false;
 diff -ru a/lib/src/player/web/utils/hls.dart b/lib/src/player/web/utils/hls.dart
 --- a/lib/src/player/web/utils/hls.dart	2026-11-20 13:12:30.309133850 +0000
-+++ b/lib/src/player/web/utils/hls.dart	2026-11-28 16:56:23.181554086 +0000
-@@ -95,6 +95,14 @@
++++ b/lib/src/player/web/utils/hls.dart	2026-12-26 19:40:03.712573555 +0000
+@@ -95,6 +95,17 @@
    external factory HlsOptions({
      XHRSetupCallback? xhrSetup,
    });
 +
 +  /// Lighthouse patch: [startPosition] (seconds), where hls.js starts
 +  /// loading: a seek after it began at 0 asks the server for segments out
-+  /// of order, and its transcode restarts.
++  /// of order, and its transcode restarts. [maxBufferSize] (bytes) and
++  /// [maxMaxBufferLength] (seconds): how much it loads ahead.
 +  external factory HlsOptions.from({
 +    XHRSetupCallback? xhrSetup,
 +    double startPosition,
++    int maxBufferSize,
++    int maxMaxBufferLength,
 +  });
  }
  
  @JS()
-@@ -106,6 +114,9 @@
+@@ -106,6 +117,9 @@
  extension ExtensionHls on Hls {
    external void loadSource(String src);
    external void attachMedia(web.HTMLVideoElement video);

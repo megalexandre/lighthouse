@@ -98,10 +98,13 @@ class HlsOptions {
 
   /// Lighthouse patch: [startPosition] (seconds), where hls.js starts
   /// loading: a seek after it began at 0 asks the server for segments out
-  /// of order, and its transcode restarts.
+  /// of order, and its transcode restarts. [maxBufferSize] (bytes) and
+  /// [maxMaxBufferLength] (seconds): how much it loads ahead.
   external factory HlsOptions.from({
     XHRSetupCallback? xhrSetup,
     double startPosition,
+    int maxBufferSize,
+    int maxMaxBufferLength,
   });
 }
 

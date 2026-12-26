@@ -57,6 +57,11 @@ Jellyfin desktop client uses. Both are copied into `third_party/` with a
 patch, because their browser version broke subtitles and switching audio
 tracks (see `third_party/README.md`).
 
+The app decides how much of a video is loaded ahead: two minutes, or less when
+that does not fit in the memory set aside for it (300 MB on a desktop, 100 MB
+on a phone or in a browser, 64 MB on a TV). In a browser that holds for
+converted video; a file played as it is, the browser loads as it sees fit.
+
 mpv itself is a native library, so each platform needs its own copy:
 
 - **media_kit_libs_linux** 1.2.1 uses the system's libmpv: Ubuntu 24.04's

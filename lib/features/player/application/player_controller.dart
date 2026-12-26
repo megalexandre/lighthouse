@@ -9,6 +9,7 @@ import '../../../core/log.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/data/library_repository.dart';
+import '../../streaming/application/streaming_advisor.dart';
 import '../data/audio_focus.dart';
 import '../data/media_controls.dart';
 import '../data/playback_plan.dart';
@@ -253,15 +254,18 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
   }
 
   Future<void> _open(PlayerEngine engine, PlaybackPlan plan) async {
+    final buffer = ref.read(streamingAdvisorProvider).bufferFor(plan.bitrate);
     log.info(
       'player',
       '${plan.item.type.name} "${plan.item.name}": ${plan.method.name}, '
           'from ${plan.start}, audio ${plan.audioStreamIndex}, '
-          'subtitle ${plan.subtitleStreamIndex}, ${plan.url.path}',
+          'subtitle ${plan.subtitleStreamIndex}, buffer $buffer, '
+          '${plan.url.path}',
     );
     try {
       await engine.open(
         plan.url,
+        buffer: buffer,
         headers: plan.headers,
         start: plan.start,
         video: plan.item.type != BaseItemKind.audio,

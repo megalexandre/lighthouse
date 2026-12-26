@@ -11,6 +11,7 @@ import 'package:lighthouse/core/platform.dart';
 import 'package:lighthouse/features/item/presentation/item_screen.dart';
 import 'package:lighthouse/features/player/data/player_engine.dart';
 import 'package:lighthouse/features/player/presentation/player_screen.dart';
+import 'package:lighthouse/features/streaming/domain/buffer_plan.dart';
 import 'package:web/web.dart' as web;
 
 import 'features/step/i_am_signed_in_as_a_new_user.dart';
@@ -71,6 +72,28 @@ void main() {
       timeout: const Duration(seconds: 30),
     );
     expect(find.byKey(PlayerScreen.positionText), findsOneWidget);
+  });
+
+  testWidgets('hls.js loads as far ahead as the plan says', (tester) async {
+    await signInAsANewUser(tester);
+    await play(tester, Fixtures.testMovie, 'Movies');
+    final session = playerSession(tester);
+    final engine = session.engine;
+    // The app's plan: more than the 10 s movie has, so all of it.
+    await loadsAllOf(tester, engine);
+    await engine.open(
+      session.plan.url,
+      buffer: const BufferPlan(
+        ahead: Duration(seconds: 2),
+        budget: BufferBudget.browser,
+      ),
+    );
+    await engine.pause();
+    // hls.js, not the browser's own HLS, which takes no limit.
+    final video = web.document.querySelector('video')! as web.HTMLVideoElement;
+    expect(video.currentSrc, startsWith('blob:'));
+    // It loads whole segments, 3 s each.
+    await loadsNoMoreThan(tester, engine, const Duration(seconds: 8));
   });
 
   testWidgets('an MP3 plays as it is, the token in its URL', (tester) async {
