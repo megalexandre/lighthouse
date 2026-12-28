@@ -1,19 +1,43 @@
 # Buffering and the network
 
-How the app decides how much of a video to load ahead, and how it finds out
-what the network can carry. The code is in
+How the app finds out what the network can carry, and from that picks a video's
+quality and how much of it to load ahead. The code is in
 [lib/features/streaming/](../../lib/features/streaming/).
 
 ## In short
 
-1. Before a video plays, the app times a short download from the server.
-2. It compares that speed with the video's bitrate. The less the network has
-   to spare, the more is loaded ahead.
-3. While the video loads, the app keeps learning the speed, so the next one
+1. When the page of a movie, a series, a season or an episode opens, the app
+   times a short download from the server.
+2. In the **Automatic** quality, it asks the server for a stream that fits in
+   that speed. A video that fits is sent as it is; any other is converted down.
+3. It compares the speed with the stream's bitrate. The less the network has to
+   spare, the more is loaded ahead.
+4. While the video loads, the app keeps learning the speed, so the next one
    often needs no measuring.
 
-The app does not change the quality by itself yet. That comes next, in phases
-R3 and R4 of [the plan](../PLAN.md) (in Portuguese).
+The quality is picked when a video starts, and does not change while it plays.
+That comes next, in phase R4 of [the plan](../PLAN.md) (in Portuguese).
+
+## Which quality
+
+The setting is **Maximum quality**, in Settings. It belongs to the device, not
+to the user: it depends on the network the device is on.
+
+| Setting | The most the server may send | When the server cannot convert |
+| --- | --- | --- |
+| Automatic (the default) | 75 % of the measured speed, at least 420 kbps | The file plays as it is |
+| Maximum | no limit | |
+| 60 Mbps to 420 kbps | that, whatever the network | The video does not play |
+
+For example, on a 20 Mbps network the limit is 15 Mbps: a 10 Mbps film plays as
+it is, and a 40 Mbps one is converted to 15.
+
+- **Speed not known**, or a limit that would pass 1 Gbps: Automatic sets none.
+- **Songs:** Automatic never limits them. A fixed limit does.
+- **A server that cannot convert:** Jellyfin offers a converted video even to a
+  user who is not allowed one, and playing it then fails. So before playing a
+  converted video, Automatic asks for the user's permissions, and without that
+  one asks for the file as it is.
 
 ## How much is loaded
 
@@ -29,7 +53,7 @@ For example, a 10 Mbps film on a 15 Mbps network is in the third row.
 
 The speed is not known when measuring failed, or when nothing measured it (a
 song played first). The bitrate is not known when the server converts the
-video.
+video for another reason than its size, such as a format a browser cannot play.
 
 Memory sets a second limit, because seconds say little about size: one minute
 of an 80 Mbps film is 600 MB. Whichever limit comes first stops the loading.
@@ -48,10 +72,17 @@ whole film was downloaded to `~/.cache/mpv`. The app turns that cache off.
 
 ## How the network is measured
 
-**Before a video.** The app downloads random bytes from the server's
+**When its page opens.** The app downloads random bytes from the server's
 `/Playback/BitrateTest`: 500 kB, then 2 MB, then 10 MB, stopping at the first
-download that takes 0.4 seconds. All of it takes 2 seconds at most, and runs
-beside the request for the video. If it fails, the video plays all the same.
+download that takes 0.4 seconds. All of it takes 2 seconds at most. If it
+fails, the video plays all the same.
+
+A video played from elsewhere, such as **Continue watching** on the home screen,
+may have no estimate yet. It is measured then, so in Automatic it can start up
+to 2 seconds later. With another quality, the server is asked for the video
+meanwhile.
+
+On a fast network this downloads up to 12.5 MB, at most once in 10 minutes.
 
 **While a video loads.** On Linux and Android, mpv tells the speed of the data
 coming in, once a second. It counts only while the buffer is filling. Once the
@@ -72,7 +103,7 @@ Two things are left out:
 
 - The app sets the buffer only for converted video, which hls.js plays. A file
   played as it is, the browser loads as it sees fit.
-- The network is measured only before a video: a browser does not tell how
+- The network is measured only by that download: a browser does not tell how
   fast a video loads.
 - A video never waits for its first seconds to load. Some browsers block sound
   that starts long after the click.
@@ -86,13 +117,17 @@ player, so their tests need neither.
 | Class | What it does |
 | --- | --- |
 | [StreamingAdvisor](../../lib/features/streaming/application/streaming_advisor.dart) | What the player talks to. Holds the current estimate |
-| [BufferPolicy](../../lib/features/streaming/domain/buffer_policy.dart) | The first table above |
+| [QualityChoice](../../lib/features/streaming/domain/quality_choice.dart) | What the user picked in Settings |
+| [QualityPolicy, QualityLimit](../../lib/features/streaming/domain/quality_policy.dart) | The table in "Which quality", and what it decided |
+| [BufferPolicy](../../lib/features/streaming/domain/buffer_policy.dart) | The first table in "How much is loaded" |
 | [BufferBudget, BufferPlan](../../lib/features/streaming/domain/buffer_plan.dart) | The memory of each device, and what the policy decided |
-| [NetworkProbe](../../lib/features/streaming/data/network_probe.dart) | The download before a video |
+| [NetworkProbe](../../lib/features/streaming/data/network_probe.dart) | The download that measures |
 | [NetworkMeter](../../lib/features/streaming/application/network_meter.dart) | The speed, from a video that is loading |
 | [NetworkEstimateStore](../../lib/features/streaming/data/network_estimate_store.dart) | Keeps the last estimate on the device |
 
-A `BufferPlan` becomes mpv's options in
+A `QualityLimit` goes to the server in
+[playback_repository.dart](../../lib/features/player/data/playback_repository.dart),
+which also asks again when the server cannot convert. A `BufferPlan` becomes mpv's options in
 [mpv_native.dart](../../lib/features/player/data/mpv_native.dart), and hls.js's
 in [mpv_web.dart](../../lib/features/player/data/mpv_web.dart).
 
@@ -103,7 +138,7 @@ each video:
 
 ```
 INFO [streaming] network: 94.3 Mbps
-INFO [player] movie "Test Movie (2020)": directPlay, ... buffer 60 s ahead, at most 240 MB, ...
+INFO [player] movie "Test Movie (2020)": directPlay, ... limit 70.7 Mbps, buffer 60 s ahead, at most 240 MB, ...
 ```
 
 The line that starts with `mpv:`, written 5 seconds into a video and then every
@@ -112,6 +147,7 @@ The line that starts with `mpv:`, written 5 seconds into a video and then every
 
 ## Changing the numbers
 
+- **The share of the network, and the lowest quality:** `QualityPolicy`.
 - **Seconds, and where each row starts:** `BufferPolicy`.
 - **Memory per device:** `BufferBudget`.
 - **Size and time of the download:** `JellyfinNetworkProbe`.
@@ -123,4 +159,6 @@ Update the tables on this page and in the plan too.
 
 - [The network, in plain English](../../test/scenarios/player/network.feature)
 - [The rules, the measuring and the estimates](../../test/features/streaming/)
-- [The limits and the speed, in the real mpv](../../integration_test/buffer_test.dart)
+- [The quality limit, asked of the server](../../test/features/player/quality_limit_test.dart)
+- [A user who may not convert, on a real server](../../test/server/settings_test.dart)
+- [The buffer's limits and the speed, in the real mpv](../../integration_test/buffer_test.dart)

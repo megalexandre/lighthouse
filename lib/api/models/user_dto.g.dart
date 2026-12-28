@@ -16,6 +16,9 @@ _UserDto _$UserDtoFromJson(Map<String, dynamic> json) => _UserDto(
       : UserConfiguration.fromJson(
           json['Configuration'] as Map<String, dynamic>,
         ),
+  policy: json['Policy'] == null
+      ? null
+      : UserPolicy.fromJson(json['Policy'] as Map<String, dynamic>),
 );
 
 const _$UserDtoFieldMap = <String, String>{
@@ -24,6 +27,7 @@ const _$UserDtoFieldMap = <String, String>{
   'serverId': 'ServerId',
   'hasPassword': 'HasPassword',
   'configuration': 'Configuration',
+  'policy': 'Policy',
 };
 
 Map<String, dynamic> _$UserDtoToJson(_UserDto instance) => <String, dynamic>{
@@ -32,4 +36,5 @@ Map<String, dynamic> _$UserDtoToJson(_UserDto instance) => <String, dynamic>{
   'ServerId': ?instance.serverId,
   'HasPassword': ?instance.hasPassword,
   'Configuration': ?instance.configuration?.toJson(),
+  'Policy': ?instance.policy?.toJson(),
 };

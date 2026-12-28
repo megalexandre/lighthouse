@@ -136,10 +136,10 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
   Future<PlayerSession> build() async {
     ref.onDispose(_release);
     final item = await ref.read(libraryRepositoryProvider).item(request.itemId);
-    // Beside the request below. Not for a song: it needs little, and should
-    // start at once.
+    // Known by now when the item's page was open. Not for a song: it needs
+    // little, and should start at once.
     if (item.type != BaseItemKind.audio) _advisor.lookAtNetwork();
-    final plan = await _repository.prepare(item, start: request.start);
+    final plan = await _prepare(item, start: request.start);
     if (!ref.mounted) throw const PlayerError('closed while starting');
 
     final engine = _engine = ref.read(playerEngineFactoryProvider)();
@@ -219,7 +219,7 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
     _system?.changing();
     try {
       await stop();
-      final plan = await _repository.prepare(item);
+      final plan = await _prepare(item);
       if (!ref.mounted) return;
       _lastPosition = Duration.zero;
       // As with a new engine: the speed is the last song's only.
@@ -262,6 +262,29 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
         : playInstead(previous));
   }
 
+  /// Asks the server for a stream of the quality the advisor says.
+  Future<PlaybackPlan> _prepare(
+    BaseItemDto item, {
+    Duration start = Duration.zero,
+    int? audioStreamIndex,
+    int? subtitleStreamIndex,
+    String? mediaSourceId,
+  }) async {
+    // Read before the wait: the player may be closed meanwhile.
+    final repository = _repository;
+    final limit = await _advisor.qualityLimit(
+      song: item.type == BaseItemKind.audio,
+    );
+    return repository.prepare(
+      item,
+      start: start,
+      audioStreamIndex: audioStreamIndex,
+      subtitleStreamIndex: subtitleStreamIndex,
+      mediaSourceId: mediaSourceId,
+      limit: limit,
+    );
+  }
+
   Future<void> _open(PlayerEngine engine, PlaybackPlan plan) async {
     final advisor = _advisor;
     final buffer = await advisor.bufferFor(plan.bitrate);
@@ -270,13 +293,14 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
       'player',
       '${plan.item.type.name} "${plan.item.name}": ${plan.method.name}, '
           'from ${plan.start}, audio ${plan.audioStreamIndex}, '
-          'subtitle ${plan.subtitleStreamIndex}, buffer $buffer, '
+          'subtitle ${plan.subtitleStreamIndex}, '
+          'limit ${plan.limit?.megabits ?? 'none'}, buffer $buffer, '
           '${plan.url.path}',
     );
     unawaited(_loading?.cancel());
     _loading = advisor.follow(
       engine.networkSamples,
-      bitrate: plan.bitrate,
+      converted: plan.converted,
       plan: buffer,
     );
     try {
@@ -466,7 +490,7 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
     // The new stream first: if the server cannot give one, the old stream
     // keeps playing and keeps being reported (stopping the reporter first
     // lost the place on the server).
-    final plan = await _repository.prepare(
+    final plan = await _prepare(
       session.item,
       start: position,
       audioStreamIndex: audio,

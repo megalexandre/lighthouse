@@ -41,10 +41,13 @@ Feature: Settings
 
   Scenario: The quality is kept on this device
     When I open Settings
-    And I pick {'2 Mbps'} in the {'quality'} setting
+    Then I see {'Automatic'}
+    When I pick {'2 Mbps'} in the {'quality'} setting
     Then this device keeps the quality at {'2 Mbps'}
     When I pick {'Maximum'} in the {'quality'} setting
     Then this device keeps the quality at {'Maximum'}
+    When I pick {'Automatic'} in the {'quality'} setting
+    Then this device keeps the quality at {'Automatic'}
 
   Scenario: A save that fails says so
     Given the server cannot save settings

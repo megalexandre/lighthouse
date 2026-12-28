@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/models/culture_dto.dart';
 import '../../../api/models/user_configuration.dart';
+import '../../streaming/domain/bitrate.dart';
+import '../../streaming/domain/quality_choice.dart';
 import '../data/settings_repository.dart';
 
 /// The signed-in user's server settings. Changing one saves it on the
@@ -38,22 +40,19 @@ final languagesProvider = FutureProvider.autoDispose<List<CultureDto>>(
   (ref) => ref.watch(settingsRepositoryProvider).languages(),
 );
 
-/// This device's streaming quality limit (bits/s; null = none).
-final maxStreamingBitrateProvider =
-    AsyncNotifierProvider<MaxStreamingBitrateController, int?>(
-      MaxStreamingBitrateController.new,
-    );
+/// This device's streaming quality.
+final qualityProvider = AsyncNotifierProvider<QualityController, QualityChoice>(
+  QualityController.new,
+);
 
-class MaxStreamingBitrateController extends AsyncNotifier<int?> {
+class QualityController extends AsyncNotifier<QualityChoice> {
   @override
-  Future<int?> build() =>
-      ref.watch(settingsRepositoryProvider).maxStreamingBitrate();
+  Future<QualityChoice> build() =>
+      ref.watch(settingsRepositoryProvider).quality();
 
-  Future<void> set(int? bitsPerSecond) async {
-    await ref
-        .read(settingsRepositoryProvider)
-        .setMaxStreamingBitrate(bitsPerSecond);
-    if (ref.mounted) state = AsyncData(bitsPerSecond);
+  Future<void> set(QualityChoice quality) async {
+    await ref.read(settingsRepositoryProvider).setQuality(quality);
+    if (ref.mounted) state = AsyncData(quality);
   }
 }
 
@@ -74,17 +73,16 @@ class SwipeSettingsController extends AsyncNotifier<SwipeSettings> {
   }
 }
 
-/// The choices of the quality setting: (bits/s or null, label).
-const qualityOptions = <(int?, String)>[
-  (null, 'Maximum'),
-  (60000000, '60 Mbps'),
-  (40000000, '40 Mbps'),
-  (20000000, '20 Mbps'),
-  (10000000, '10 Mbps'),
-  (8000000, '8 Mbps'),
-  (4000000, '4 Mbps'),
-  (2000000, '2 Mbps'),
-  (1000000, '1 Mbps'),
-  (720000, '720 kbps'),
-  (420000, '420 kbps'),
+/// The limits the quality setting offers, after Automatic and Maximum.
+const qualityLimits = <(Bitrate, String)>[
+  (Bitrate(60000000), '60 Mbps'),
+  (Bitrate(40000000), '40 Mbps'),
+  (Bitrate(20000000), '20 Mbps'),
+  (Bitrate(10000000), '10 Mbps'),
+  (Bitrate(8000000), '8 Mbps'),
+  (Bitrate(4000000), '4 Mbps'),
+  (Bitrate(2000000), '2 Mbps'),
+  (Bitrate(1000000), '1 Mbps'),
+  (Bitrate(720000), '720 kbps'),
+  (Bitrate(420000), '420 kbps'),
 ];

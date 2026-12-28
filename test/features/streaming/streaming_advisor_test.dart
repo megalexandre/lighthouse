@@ -7,11 +7,14 @@ import 'package:lighthouse/core/storage.dart';
 import 'package:lighthouse/core/tizen.dart';
 import 'package:lighthouse/features/streaming/application/streaming_advisor.dart';
 import 'package:lighthouse/features/streaming/data/network_estimate_store.dart';
+import 'package:lighthouse/features/streaming/data/network_probe.dart';
 import 'package:lighthouse/features/streaming/domain/bitrate.dart';
 import 'package:lighthouse/features/streaming/domain/buffer_plan.dart';
 import 'package:lighthouse/features/streaming/domain/buffer_policy.dart';
 import 'package:lighthouse/features/streaming/domain/network_estimate.dart';
 import 'package:lighthouse/features/streaming/domain/network_sample.dart';
+import 'package:lighthouse/features/streaming/domain/quality_choice.dart';
+import 'package:lighthouse/features/streaming/domain/quality_policy.dart';
 
 import '../../support/fakes.dart';
 
@@ -39,17 +42,20 @@ void main() {
   late DateTime now;
   late FakeNetworkProbe probe;
   late NetworkEstimateStore estimates;
+  late QualityChoice choice;
 
   StreamingAdvisor newAdvisor() => StreamingAdvisor(
     buffer: const BufferPolicy(BufferBudget.desktop),
     probe: probe,
     estimates: estimates,
+    choice: () async => choice,
     now: () => now,
   );
 
   setUp(() {
     now = DateTime(2026, 12, 26, 20);
     probe = FakeNetworkProbe();
+    choice = const AutomaticQuality();
     estimates = NetworkEstimateStore(MemoryKeyValueStore(), address: 'home');
   });
 
@@ -69,7 +75,7 @@ void main() {
     probe.speed = const Bitrate(15000000);
     final advisor = newAdvisor()..lookAtNetwork();
     expect(await minutesAhead(advisor), 5);
-    // Not told the bitrate (a transcode): the plan for the unknown.
+    // Not told the bitrate: the plan for the unknown.
     expect(await minutesAhead(advisor, of: null), 2);
   });
 
@@ -106,6 +112,43 @@ void main() {
     expect(await minutesAhead(newAdvisor()..lookAtNetwork()), 2);
   });
 
+  group('the quality limit', () {
+    const most = QualityLimit.advised(Bitrate(15000000));
+
+    test('automatic: waits for the look, and follows what it saw', () async {
+      probe.speed = const Bitrate(20000000);
+      final advisor = newAdvisor()..lookAtNetwork();
+      expect(await advisor.qualityLimit(song: false), most);
+    });
+
+    test('automatic: none for a song, nor for an unknown network', () async {
+      final advisor = newAdvisor()..lookAtNetwork();
+      expect(await advisor.qualityLimit(song: false), isNull);
+      probe.speed = const Bitrate(20000000);
+      advisor.lookAtNetwork();
+      expect(await advisor.qualityLimit(song: true), isNull);
+      expect(await advisor.qualityLimit(song: false), most);
+    });
+
+    test("the user's own: at once, for songs too", () async {
+      final network = Completer<Bitrate?>();
+      final advisor = StreamingAdvisor(
+        buffer: const BufferPolicy(BufferBudget.desktop),
+        probe: _SlowProbe(network.future),
+        estimates: estimates,
+        choice: () async => choice,
+        now: () => now,
+      )..lookAtNetwork();
+      choice = const LimitedQuality(Bitrate(4000000));
+      const limit = QualityLimit.chosen(Bitrate(4000000));
+      expect(await advisor.qualityLimit(song: false), limit);
+      expect(await advisor.qualityLimit(song: true), limit);
+      choice = const MaximumQuality();
+      expect(await advisor.qualityLimit(song: false), isNull);
+      network.complete(null);
+    });
+  });
+
   group('a stream that plays', () {
     late StreamController<NetworkSample> samples;
     setUp(() => samples = StreamController(sync: true));
@@ -123,7 +166,7 @@ void main() {
     test('teaches the speed the next one is planned by', () async {
       final advisor = newAdvisor();
       final plan = await advisor.bufferFor(film);
-      advisor.follow(samples.stream, bitrate: film, plan: plan);
+      advisor.follow(samples.stream, converted: false, plan: plan);
       for (var i = 0; i < 5; i++) {
         load(15);
       }
@@ -138,7 +181,7 @@ void main() {
     test('is not written down at every look', () async {
       final advisor = newAdvisor();
       final plan = await advisor.bufferFor(film);
-      advisor.follow(samples.stream, bitrate: film, plan: plan);
+      advisor.follow(samples.stream, converted: false, plan: plan);
       for (var i = 0; i < 4; i++) {
         load(15);
       }
@@ -155,11 +198,23 @@ void main() {
       );
     });
 
-    test('of unknown bitrate, a transcode, teaches nothing', () async {
+    test('converted by the server, teaches nothing', () async {
       final advisor = newAdvisor();
       final plan = await advisor.bufferFor(null);
-      expect(advisor.follow(samples.stream, bitrate: null, plan: plan), isNull);
+      expect(
+        advisor.follow(samples.stream, converted: true, plan: plan),
+        isNull,
+      );
       expect(samples.hasListener, isFalse);
     });
   });
+}
+
+class _SlowProbe implements NetworkProbe {
+  _SlowProbe(this.answer);
+
+  final Future<Bitrate?> answer;
+
+  @override
+  Future<Bitrate?> measure() => answer;
 }

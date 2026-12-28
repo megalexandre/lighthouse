@@ -1,15 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lighthouse/features/streaming/domain/bitrate.dart';
+import 'package:lighthouse/features/streaming/domain/quality_choice.dart';
 
 import 'world.dart';
 
 /// Usage: Then this device keeps the quality at {'2 Mbps'}
 ///
-/// Not the server: Jellyfin keeps no such setting per user. 'Maximum' is
-/// no limit.
+/// Not the server: Jellyfin keeps no such setting per user.
 Future<void> thisDeviceKeepsTheQualityAt(
   WidgetTester tester,
   String quality,
 ) async {
-  final mbps = int.tryParse(quality.split(' ').first);
-  expect(app.settings.bitrate, mbps == null ? null : mbps * 1000000);
+  expect(app.settings.choice, switch (quality) {
+    'Automatic' => const AutomaticQuality(),
+    'Maximum' => const MaximumQuality(),
+    _ => LimitedQuality(Bitrate(int.parse(quality.split(' ').first) * 1000000)),
+  });
 }

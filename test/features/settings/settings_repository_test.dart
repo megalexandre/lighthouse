@@ -4,8 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lighthouse/api/client_info.dart';
 import 'package:lighthouse/api/models/user_configuration.dart';
 import 'package:lighthouse/core/storage.dart';
-import 'package:lighthouse/features/player/data/playback_repository.dart';
 import 'package:lighthouse/features/settings/data/settings_repository.dart';
+import 'package:lighthouse/features/streaming/domain/bitrate.dart';
+import 'package:lighthouse/features/streaming/domain/quality_choice.dart';
 
 import '../../support/fake_http.dart';
 import '../../support/fakes.dart';
@@ -91,60 +92,51 @@ void main() {
     expect(names, {'Default', 'Always', 'OnlyForced', 'None', 'Smart'});
   });
 
-  test('the quality limit stays on this device', () async {
-    expect(await repo.maxStreamingBitrate(), isNull);
-    await repo.setMaxStreamingBitrate(4000000);
-    expect(await repo.maxStreamingBitrate(), 4000000);
+  test('the quality stays on this device', () async {
+    expect(await repo.quality(), const AutomaticQuality());
+    const limit = LimitedQuality(Bitrate(4000000));
+    await repo.setQuality(limit);
+    expect(await repo.quality(), limit);
     expect(adapter.requests, isEmpty);
     expect(jsonDecode(store.values['playback_settings']!), {
       'maxStreamingBitrate': 4000000,
     });
-    await repo.setMaxStreamingBitrate(null);
-    expect(await repo.maxStreamingBitrate(), isNull);
+    await repo.setQuality(const MaximumQuality());
+    expect(await repo.quality(), const MaximumQuality());
+    await repo.setQuality(const AutomaticQuality());
+    expect(await repo.quality(), const AutomaticQuality());
+  });
+
+  test('a quality chosen before there was Automatic holds', () async {
+    store.values['playback_settings'] = '{"maxStreamingBitrate": null}';
+    expect(await repo.quality(), const MaximumQuality());
+    store.values['playback_settings'] = '{"maxStreamingBitrate": 8000000}';
+    expect(await repo.quality(), const LimitedQuality(Bitrate(8000000)));
+    // Other settings saved, this one never touched.
+    store.values['playback_settings'] = '{"swipeSeek": false}';
+    expect(await repo.quality(), const AutomaticQuality());
   });
 
   group('a stored value of another shape', () {
     // Valid JSON, but not what this app writes (another version of it,
-    // a damaged keyring entry): no limit, and saving writes it anew.
+    // a damaged keyring entry): automatic, and saving writes it anew.
     for (final stored in [
       '[]',
       '"8000000"',
       'null',
       '{"maxStreamingBitrate": "8000000"}',
       '{"maxStreamingBitrate": 8.5}',
+      '{"maxStreamingBitrate": 0}',
       'not json',
     ]) {
       test(stored, () async {
         store.values['playback_settings'] = stored;
-        expect(await repo.maxStreamingBitrate(), isNull);
+        expect(await repo.quality(), const AutomaticQuality());
 
-        await repo.setMaxStreamingBitrate(4000000);
-        expect(await repo.maxStreamingBitrate(), 4000000);
+        const limit = LimitedQuality(Bitrate(4000000));
+        await repo.setQuality(limit);
+        expect(await repo.quality(), limit);
       });
     }
-  });
-
-  test('the quality limit goes into PlaybackInfo', () async {
-    final http = FakeAdapter(
-      (_) async => json({
-        'MediaSources': [
-          {'Id': 's', 'SupportsDirectPlay': true},
-        ],
-      }),
-    );
-    final playback = JellyfinPlaybackRepository(
-      testSession,
-      () async => client,
-      onUnauthorized: () {},
-      adapter: http,
-      maxStreamingBitrate: () async => 2000000,
-    );
-    await playback.prepare(TestItems.testMovie);
-    final body = http.requests.single.data as Map<String, dynamic>;
-    expect(body['MaxStreamingBitrate'], 2000000);
-    expect(
-      (body['DeviceProfile'] as Map<String, dynamic>)['MaxStreamingBitrate'],
-      2000000,
-    );
   });
 }

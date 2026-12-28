@@ -14,6 +14,7 @@ import '../../library/application/library_providers.dart';
 import '../../library/presentation/item_card.dart';
 import '../../player/data/playback_repository.dart';
 import '../../reader/data/book_repository.dart';
+import '../../streaming/application/streaming_advisor.dart';
 import 'item_screen.dart';
 
 /// Play (or Resume + Start over when partly watched), and watched / not.
@@ -33,6 +34,15 @@ class _PlayButtonsState extends ConsumerState<PlayButtons> {
   bool _saving = false;
 
   BaseItemDto get item => widget.item;
+
+  @override
+  void initState() {
+    super.initState();
+    // The video waits for this to start: better while its page is read.
+    if (item.type != BaseItemKind.audio) {
+      ref.read(streamingAdvisorProvider).lookAtNetwork();
+    }
+  }
 
   Future<void> _play(Duration start) async {
     await context.push(Routes.play(item.id, start: start));

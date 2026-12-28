@@ -21,6 +21,7 @@ import '../../../widgets/focus_ring.dart';
 import '../../../widgets/picker_button.dart';
 import '../../../widgets/skeleton.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../streaming/domain/quality_choice.dart';
 import '../application/settings_providers.dart';
 import '../data/settings_repository.dart';
 
@@ -50,7 +51,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(authControllerProvider).value?.session;
     final config = ref.watch(userConfigurationProvider);
-    final quality = ref.watch(maxStreamingBitrateProvider).value;
+    final quality = ref.watch(qualityProvider).value;
 
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.settings)),
@@ -65,19 +66,20 @@ class SettingsScreen extends ConsumerWidget {
           ),
           children: [
             _Heading(context.l10n.playback),
-            _Choice<int?>(
+            _Choice<QualityChoice>(
               key: qualityField,
               // On a TV the screen opens on its first setting.
               autofocus: focusOnOpen(context),
               label: context.l10n.maxQuality,
               help: context.l10n.maxQualityHelp,
-              value: quality,
+              value: quality ?? const AutomaticQuality(),
               options: [
-                for (final (bits, label) in qualityOptions)
-                  (bits, bits == null ? context.l10n.qualityMaximum : label),
+                (const AutomaticQuality(), context.l10n.qualityAutomatic),
+                (const MaximumQuality(), context.l10n.qualityMaximum),
+                for (final (bitrate, label) in qualityLimits)
+                  (LimitedQuality(bitrate), label),
               ],
-              onChanged: (v) =>
-                  ref.read(maxStreamingBitrateProvider.notifier).set(v),
+              onChanged: (v) => ref.read(qualityProvider.notifier).set(v),
             ),
             switch (config) {
               AsyncData(value: final config) => _UserSettings(config: config),

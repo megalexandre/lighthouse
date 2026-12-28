@@ -30,11 +30,15 @@ server picks the tracks from them.
 
 ## On a slow network
 
-Before a video, the app measures the network to your server, which takes two
-seconds at most. The less it has to spare, the more of the video is loaded
-ahead, and when it is hardly enough, a few seconds load before the video
-starts. If a video still stops to load, choose a lower **Maximum quality** in
-**Settings**: the server then converts the video down.
+When you open the page of a video, the app measures the network to your server,
+which takes two seconds at most. A video that does not fit in it is converted
+down by the server. The less the network has to spare, the more of the video is
+loaded ahead, and when it is hardly enough, a few seconds load before the video
+starts.
+
+That is **Maximum quality** on **Automatic**, in **Settings**. Choose
+**Maximum** to always get the files as they are, or a limit of your own if a
+video still stops to load. A quality you had already chosen stays as it was.
 
 How it decides is in [Buffering and the network](streaming.md).
 

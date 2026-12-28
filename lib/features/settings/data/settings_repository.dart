@@ -17,10 +17,12 @@ import '../../auth/application/auth_controller.dart';
 import '../../auth/data/session.dart';
 import '../../auth/data/session_client.dart';
 import '../../server/application/connection_controller.dart';
+import '../../streaming/domain/bitrate.dart';
+import '../../streaming/domain/quality_choice.dart';
 
 /// The user's playback settings. Languages, subtitles and autoplay live on
-/// the server (every client of that user follows them); the quality limit
-/// is this device's (it depends on its network).
+/// the server (every client of that user follows them); the quality is
+/// this device's (it depends on its network).
 abstract interface class SettingsRepository {
   Future<UserConfiguration> userConfiguration();
 
@@ -34,9 +36,8 @@ abstract interface class SettingsRepository {
 
   Future<List<CultureDto>> languages();
 
-  /// Bits per second, null = no limit.
-  Future<int?> maxStreamingBitrate();
-  Future<void> setMaxStreamingBitrate(int? bitsPerSecond);
+  Future<QualityChoice> quality();
+  Future<void> setQuality(QualityChoice quality);
 
   /// Which swipes the player answers on touch (this device's).
   Future<SwipeSettings> swipes();
@@ -111,19 +112,35 @@ mixin _LocalSettings {
     return {};
   }
 
-  Future<int?> maxStreamingBitrate() async {
-    final value = (await _read())['maxStreamingBitrate'];
-    if (value == null || value is int) return value as int?;
-    log.warning(
-      'settings',
-      'ignoring a stored quality limit that is no number',
-    );
-    return null;
+  static const _quality = 'maxStreamingBitrate';
+
+  /// Stored as the limit in bits per second, null for none: what the app
+  /// wrote before it had [AutomaticQuality], so a choice made then holds.
+  /// Nothing stored is automatic.
+  Future<QualityChoice> quality() async {
+    final settings = await _read();
+    if (!settings.containsKey(_quality)) return const AutomaticQuality();
+    switch (settings[_quality]) {
+      case null:
+        return const MaximumQuality();
+      case final int bits when bits > 0:
+        return LimitedQuality(Bitrate(bits));
+      default:
+        log.warning('settings', 'ignoring a stored quality that is no limit');
+        return const AutomaticQuality();
+    }
   }
 
-  Future<void> setMaxStreamingBitrate(int? bitsPerSecond) async {
-    final settings = await _read()
-      ..['maxStreamingBitrate'] = bitsPerSecond;
+  Future<void> setQuality(QualityChoice quality) async {
+    final settings = await _read();
+    switch (quality) {
+      case AutomaticQuality():
+        settings.remove(_quality);
+      case MaximumQuality():
+        settings[_quality] = null;
+      case LimitedQuality(:final bitrate):
+        settings[_quality] = bitrate.bitsPerSecond;
+    }
     await store.write(key, jsonEncode(settings));
   }
 

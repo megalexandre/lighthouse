@@ -6,6 +6,7 @@ import '../../../core/input_kind.dart';
 import '../../../core/log.dart';
 import '../../../core/platform.dart';
 import '../../../core/tizen.dart';
+import '../../settings/data/settings_repository.dart';
 import '../data/network_estimate_store.dart';
 import '../data/network_probe.dart';
 import '../domain/bitrate.dart';
@@ -13,6 +14,8 @@ import '../domain/buffer_plan.dart';
 import '../domain/buffer_policy.dart';
 import '../domain/network_estimate.dart';
 import '../domain/network_sample.dart';
+import '../domain/quality_choice.dart';
+import '../domain/quality_policy.dart';
 import 'network_meter.dart';
 
 /// The memory this device gives to a stream. A TV first: it is Android or
@@ -30,6 +33,7 @@ final streamingAdvisorProvider = Provider<StreamingAdvisor>(
     buffer: BufferPolicy(ref.watch(bufferBudgetProvider)),
     probe: ref.watch(networkProbeProvider),
     estimates: ref.watch(networkEstimateStoreProvider),
+    choice: ref.watch(settingsRepositoryProvider).quality,
   ),
 );
 
@@ -40,6 +44,8 @@ class StreamingAdvisor {
     required this._buffer,
     required this._probe,
     required this._estimates,
+    required this._choice,
+    this._quality = const QualityPolicy(),
     this._now = DateTime.now,
   });
 
@@ -49,6 +55,10 @@ class StreamingAdvisor {
   final BufferPolicy _buffer;
   final NetworkProbe _probe;
   final NetworkEstimateStore _estimates;
+
+  /// The user's, read at each playback.
+  final Future<QualityChoice> Function() _choice;
+  final QualityPolicy _quality;
   final DateTime Function() _now;
 
   NetworkEstimate? _network;
@@ -56,8 +66,8 @@ class StreamingAdvisor {
   DateTime? _keptAt;
 
   /// Finds out how the network does, unless that is known from a moment
-  /// ago. Returns at once, so the server can be asked for the stream
-  /// meanwhile; [bufferFor] waits for it.
+  /// ago. Returns at once; [qualityLimit] and [bufferFor] wait for it. Best
+  /// called before the user plays anything.
   void lookAtNetwork() {
     _looking ??= _look().whenComplete(() => _looking = null);
   }
@@ -78,23 +88,34 @@ class StreamingAdvisor {
     await _learn(measured);
   }
 
+  /// The most to ask the server for; null: no limit. The network has no say
+  /// in a [song]: it needs little, and should start at once.
+  Future<QualityLimit?> qualityLimit({required bool song}) async {
+    final choice = await _choice();
+    if (choice is AutomaticQuality) {
+      if (song) return null;
+      await _looking;
+    }
+    return _quality.limitFor(choice, network: _network);
+  }
+
   /// How much to keep loaded of a stream of this [bitrate] (null: not
-  /// known, e.g. a transcode).
+  /// known).
   Future<BufferPlan> bufferFor(Bitrate? bitrate) async {
     await _looking;
     return _buffer.planFor(stream: bitrate, network: _network);
   }
 
   /// Learns the network's speed from a stream loading by [plan], until the
-  /// subscription is cancelled. Null for one of unknown [bitrate]: a
-  /// transcode comes in as fast as the server makes it, not as fast as the
-  /// network carries it.
+  /// subscription is cancelled. Null for one the server [converted]: it
+  /// comes in as fast as the server makes it, not as fast as the network
+  /// carries it.
   StreamSubscription<NetworkSample>? follow(
     Stream<NetworkSample> samples, {
-    required Bitrate? bitrate,
+    required bool converted,
     required BufferPlan plan,
   }) {
-    if (bitrate == null) return null;
+    if (converted) return null;
     final meter = NetworkMeter(plan);
     return samples.listen((sample) {
       final before = meter.measured;

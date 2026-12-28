@@ -388,7 +388,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get maxQualityHelp =>
-      'Neste aparelho. Acima dela o servidor converte o vídeo para baixo; diminua numa rede lenta.';
+      'Neste aparelho. Na automática, o servidor converte para baixo o que não cabe na rede.';
+
+  @override
+  String get qualityAutomatic => 'Automática';
 
   @override
   String get qualityMaximum => 'Máxima';

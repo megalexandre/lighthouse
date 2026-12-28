@@ -387,7 +387,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get maxQualityHelp =>
-      'On this device. Above it the server converts the video down; lower it on a slow network.';
+      'On this device. On Automatic, the server converts down what the network cannot carry.';
+
+  @override
+  String get qualityAutomatic => 'Automatic';
 
   @override
   String get qualityMaximum => 'Maximum';

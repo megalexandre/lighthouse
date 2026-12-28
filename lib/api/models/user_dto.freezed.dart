@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 mixin _$UserDto {
 
  String get id; String get name; String? get serverId; bool? get hasPassword;/// Only in `GET /Users/Me`.
- UserConfiguration? get configuration;
+ UserConfiguration? get configuration; UserPolicy? get policy;
 /// Create a copy of UserDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +29,16 @@ $UserDtoCopyWith<UserDto> get copyWith => _$UserDtoCopyWithImpl<UserDto>(this as
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.serverId, serverId) || other.serverId == serverId)&&(identical(other.hasPassword, hasPassword) || other.hasPassword == hasPassword)&&(identical(other.configuration, configuration) || other.configuration == configuration));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.serverId, serverId) || other.serverId == serverId)&&(identical(other.hasPassword, hasPassword) || other.hasPassword == hasPassword)&&(identical(other.configuration, configuration) || other.configuration == configuration)&&(identical(other.policy, policy) || other.policy == policy));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,serverId,hasPassword,configuration);
+int get hashCode => Object.hash(runtimeType,id,name,serverId,hasPassword,configuration,policy);
 
 @override
 String toString() {
-  return 'UserDto(id: $id, name: $name, serverId: $serverId, hasPassword: $hasPassword, configuration: $configuration)';
+  return 'UserDto(id: $id, name: $name, serverId: $serverId, hasPassword: $hasPassword, configuration: $configuration, policy: $policy)';
 }
 
 
@@ -49,11 +49,11 @@ abstract mixin class $UserDtoCopyWith<$Res>  {
   factory $UserDtoCopyWith(UserDto value, $Res Function(UserDto) _then) = _$UserDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, String? serverId, bool? hasPassword, UserConfiguration? configuration
+ String id, String name, String? serverId, bool? hasPassword, UserConfiguration? configuration, UserPolicy? policy
 });
 
 
-$UserConfigurationCopyWith<$Res>? get configuration;
+$UserConfigurationCopyWith<$Res>? get configuration;$UserPolicyCopyWith<$Res>? get policy;
 
 }
 /// @nodoc
@@ -66,14 +66,15 @@ class _$UserDtoCopyWithImpl<$Res>
 
 /// Create a copy of UserDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? serverId = freezed,Object? hasPassword = freezed,Object? configuration = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? serverId = freezed,Object? hasPassword = freezed,Object? configuration = freezed,Object? policy = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,serverId: freezed == serverId ? _self.serverId : serverId // ignore: cast_nullable_to_non_nullable
 as String?,hasPassword: freezed == hasPassword ? _self.hasPassword : hasPassword // ignore: cast_nullable_to_non_nullable
 as bool?,configuration: freezed == configuration ? _self.configuration : configuration // ignore: cast_nullable_to_non_nullable
-as UserConfiguration?,
+as UserConfiguration?,policy: freezed == policy ? _self.policy : policy // ignore: cast_nullable_to_non_nullable
+as UserPolicy?,
   ));
 }
 /// Create a copy of UserDto
@@ -87,6 +88,18 @@ $UserConfigurationCopyWith<$Res>? get configuration {
 
   return $UserConfigurationCopyWith<$Res>(_self.configuration!, (value) {
     return _then(_self.copyWith(configuration: value));
+  });
+}/// Create a copy of UserDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$UserPolicyCopyWith<$Res>? get policy {
+    if (_self.policy == null) {
+    return null;
+  }
+
+  return $UserPolicyCopyWith<$Res>(_self.policy!, (value) {
+    return _then(_self.copyWith(policy: value));
   });
 }
 }
@@ -170,10 +183,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String? serverId,  bool? hasPassword,  UserConfiguration? configuration)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String? serverId,  bool? hasPassword,  UserConfiguration? configuration,  UserPolicy? policy)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _UserDto() when $default != null:
-return $default(_that.id,_that.name,_that.serverId,_that.hasPassword,_that.configuration);case _:
+return $default(_that.id,_that.name,_that.serverId,_that.hasPassword,_that.configuration,_that.policy);case _:
   return orElse();
 
 }
@@ -191,10 +204,10 @@ return $default(_that.id,_that.name,_that.serverId,_that.hasPassword,_that.confi
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String? serverId,  bool? hasPassword,  UserConfiguration? configuration)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String? serverId,  bool? hasPassword,  UserConfiguration? configuration,  UserPolicy? policy)  $default,) {final _that = this;
 switch (_that) {
 case _UserDto():
-return $default(_that.id,_that.name,_that.serverId,_that.hasPassword,_that.configuration);case _:
+return $default(_that.id,_that.name,_that.serverId,_that.hasPassword,_that.configuration,_that.policy);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -211,10 +224,10 @@ return $default(_that.id,_that.name,_that.serverId,_that.hasPassword,_that.confi
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String? serverId,  bool? hasPassword,  UserConfiguration? configuration)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String? serverId,  bool? hasPassword,  UserConfiguration? configuration,  UserPolicy? policy)?  $default,) {final _that = this;
 switch (_that) {
 case _UserDto() when $default != null:
-return $default(_that.id,_that.name,_that.serverId,_that.hasPassword,_that.configuration);case _:
+return $default(_that.id,_that.name,_that.serverId,_that.hasPassword,_that.configuration,_that.policy);case _:
   return null;
 
 }
@@ -226,7 +239,7 @@ return $default(_that.id,_that.name,_that.serverId,_that.hasPassword,_that.confi
 @JsonSerializable()
 
 class _UserDto implements UserDto {
-  const _UserDto({required this.id, required this.name, this.serverId, this.hasPassword, this.configuration});
+  const _UserDto({required this.id, required this.name, this.serverId, this.hasPassword, this.configuration, this.policy});
   factory _UserDto.fromJson(Map<String, dynamic> json) => _$UserDtoFromJson(json);
 
 @override final  String id;
@@ -235,6 +248,7 @@ class _UserDto implements UserDto {
 @override final  bool? hasPassword;
 /// Only in `GET /Users/Me`.
 @override final  UserConfiguration? configuration;
+@override final  UserPolicy? policy;
 
 /// Create a copy of UserDto
 /// with the given fields replaced by the non-null parameter values.
@@ -249,16 +263,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.serverId, serverId) || other.serverId == serverId)&&(identical(other.hasPassword, hasPassword) || other.hasPassword == hasPassword)&&(identical(other.configuration, configuration) || other.configuration == configuration));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.serverId, serverId) || other.serverId == serverId)&&(identical(other.hasPassword, hasPassword) || other.hasPassword == hasPassword)&&(identical(other.configuration, configuration) || other.configuration == configuration)&&(identical(other.policy, policy) || other.policy == policy));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,serverId,hasPassword,configuration);
+int get hashCode => Object.hash(runtimeType,id,name,serverId,hasPassword,configuration,policy);
 
 @override
 String toString() {
-  return 'UserDto(id: $id, name: $name, serverId: $serverId, hasPassword: $hasPassword, configuration: $configuration)';
+  return 'UserDto(id: $id, name: $name, serverId: $serverId, hasPassword: $hasPassword, configuration: $configuration, policy: $policy)';
 }
 
 
@@ -269,11 +283,11 @@ abstract mixin class _$UserDtoCopyWith<$Res> implements $UserDtoCopyWith<$Res> {
   factory _$UserDtoCopyWith(_UserDto value, $Res Function(_UserDto) _then) = __$UserDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, String? serverId, bool? hasPassword, UserConfiguration? configuration
+ String id, String name, String? serverId, bool? hasPassword, UserConfiguration? configuration, UserPolicy? policy
 });
 
 
-@override $UserConfigurationCopyWith<$Res>? get configuration;
+@override $UserConfigurationCopyWith<$Res>? get configuration;@override $UserPolicyCopyWith<$Res>? get policy;
 
 }
 /// @nodoc
@@ -286,14 +300,15 @@ class __$UserDtoCopyWithImpl<$Res>
 
 /// Create a copy of UserDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? serverId = freezed,Object? hasPassword = freezed,Object? configuration = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? serverId = freezed,Object? hasPassword = freezed,Object? configuration = freezed,Object? policy = freezed,}) {
   return _then(_UserDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,serverId: freezed == serverId ? _self.serverId : serverId // ignore: cast_nullable_to_non_nullable
 as String?,hasPassword: freezed == hasPassword ? _self.hasPassword : hasPassword // ignore: cast_nullable_to_non_nullable
 as bool?,configuration: freezed == configuration ? _self.configuration : configuration // ignore: cast_nullable_to_non_nullable
-as UserConfiguration?,
+as UserConfiguration?,policy: freezed == policy ? _self.policy : policy // ignore: cast_nullable_to_non_nullable
+as UserPolicy?,
   ));
 }
 
@@ -308,6 +323,18 @@ $UserConfigurationCopyWith<$Res>? get configuration {
 
   return $UserConfigurationCopyWith<$Res>(_self.configuration!, (value) {
     return _then(_self.copyWith(configuration: value));
+  });
+}/// Create a copy of UserDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$UserPolicyCopyWith<$Res>? get policy {
+    if (_self.policy == null) {
+    return null;
+  }
+
+  return $UserPolicyCopyWith<$Res>(_self.policy!, (value) {
+    return _then(_self.copyWith(policy: value));
   });
 }
 }

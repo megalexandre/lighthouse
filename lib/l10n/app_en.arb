@@ -533,9 +533,13 @@
   "@maxQuality": {
     "description": "Settings: streaming bitrate limit."
   },
-  "maxQualityHelp": "On this device. Above it the server converts the video down; lower it on a slow network.",
+  "maxQualityHelp": "On this device. On Automatic, the server converts down what the network cannot carry.",
   "@maxQualityHelp": {
     "description": "Under Maximum quality."
+  },
+  "qualityAutomatic": "Automatic",
+  "@qualityAutomatic": {
+    "description": "Maximum quality: what the network carries."
   },
   "qualityMaximum": "Maximum",
   "@qualityMaximum": {

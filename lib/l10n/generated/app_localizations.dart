@@ -714,8 +714,14 @@ abstract class AppLocalizations {
   /// Under Maximum quality.
   ///
   /// In en, this message translates to:
-  /// **'On this device. Above it the server converts the video down; lower it on a slow network.'**
+  /// **'On this device. On Automatic, the server converts down what the network cannot carry.'**
   String get maxQualityHelp;
+
+  /// Maximum quality: what the network carries.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get qualityAutomatic;
 
   /// Maximum quality: no limit.
   ///

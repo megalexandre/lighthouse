@@ -6,20 +6,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../api/books.dart';
 import '../../../api/client_info.dart';
 import '../../../api/http_adapter.dart';
+import '../../../api/jellyfin_api.dart';
 import '../../../api/models/base_item_dto.dart';
 import '../../../api/models/media_stream.dart';
 import '../../../api/models/playback_info_dto.dart';
 import '../../../api/models/playback_report.dart';
 import '../../../api/models/user_item_data_dto.dart';
 import '../../../api/playback.dart';
+import '../../../api/users.dart';
 import '../../../core/failure.dart';
+import '../../../core/log.dart';
 import '../../../core/platform.dart';
 import '../../../core/ticks.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/data/session.dart';
 import '../../auth/data/session_client.dart';
 import '../../server/application/connection_controller.dart';
-import '../../settings/data/settings_repository.dart';
+import '../../streaming/domain/bitrate.dart';
+import '../../streaming/domain/quality_policy.dart';
 import 'device_profile.dart';
 import 'playback_plan.dart';
 
@@ -30,13 +34,15 @@ abstract interface class PlaybackRepository {
   /// given tracks (server indexes; subtitle -1 = none) or the defaults.
   /// The server takes the tracks only along with the [mediaSourceId] they
   /// belong to (12.4, MediaInfoHelper): a stream asked for again passes
-  /// its source's.
+  /// its source's. No stream takes more than [limit] (null: no limit),
+  /// unless it is only advised and the server cannot convert.
   Future<PlaybackPlan> prepare(
     BaseItemDto item, {
     Duration start,
     int? audioStreamIndex,
     int? subtitleStreamIndex,
     String? mediaSourceId,
+    QualityLimit? limit,
   });
 
   Future<void> reportStart(PlaybackProgressInfo info);
@@ -73,14 +79,12 @@ final playbackRepositoryProvider = Provider<PlaybackRepository>((ref) {
   final client = ref.read(clientInfoProvider.future);
   final auth = ref.read(authControllerProvider.notifier);
   final connection = ref.read(connectionProvider.notifier);
-  final settings = ref.watch(settingsRepositoryProvider);
   return JellyfinPlaybackRepository(
     session,
     () => client,
     onUnauthorized: auth.sessionExpired,
     onReachability: connection.report,
     adapter: ref.read(httpAdapterProvider),
-    maxStreamingBitrate: settings.maxStreamingBitrate,
   );
 });
 
@@ -91,7 +95,6 @@ class JellyfinPlaybackRepository implements PlaybackRepository {
     required void Function() onUnauthorized,
     ReachabilityListener? onReachability,
     HttpClientAdapter? adapter,
-    this.maxStreamingBitrate,
     this.browser = onWeb,
   }) : _client = SessionClient(
          session,
@@ -102,9 +105,6 @@ class JellyfinPlaybackRepository implements PlaybackRepository {
        );
 
   final SessionClient _client;
-
-  /// The quality setting (bits/s, null = none), read at each playback.
-  final Future<int?> Function()? maxStreamingBitrate;
 
   /// Plays in a browser's `<video>`: [browserDeviceProfile], the token in
   /// the stream's URL, and no picking of the file's own tracks.
@@ -117,8 +117,51 @@ class JellyfinPlaybackRepository implements PlaybackRepository {
     int? audioStreamIndex,
     int? subtitleStreamIndex,
     String? mediaSourceId,
+    QualityLimit? limit,
   }) => _client.call((api) async {
-    final maxBitrate = await maxStreamingBitrate?.call();
+    Future<PlaybackPlan> within(Bitrate? most) => _prepare(
+      api,
+      item,
+      start: start,
+      audioStreamIndex: audioStreamIndex,
+      subtitleStreamIndex: subtitleStreamIndex,
+      mediaSourceId: mediaSourceId,
+      limit: most,
+    );
+    if (limit == null || !limit.advised) return within(limit?.bitrate);
+    try {
+      final plan = await within(limit.bitrate);
+      if (!plan.converted || await _mayConvert(api)) return plan;
+    } on NotPlayable {
+      // Asked again below: the limit may be all that was in the way.
+    }
+    log.info('player', 'the server cannot convert: the file as it is');
+    return within(null);
+  });
+
+  /// Whether the server makes converted video for this user. It offers one
+  /// all the same, and playing it fails (12.4: only when remuxing and
+  /// converting audio are off too does it offer none). Yes when it does not
+  /// say: most users may.
+  Future<bool> _mayConvert(JellyfinApi api) async {
+    try {
+      return (await api.me()).policy?.enableVideoPlaybackTranscoding ?? true;
+    } on Failure catch (e) {
+      log.info('player', 'could not ask whether the user may convert: $e');
+      return true;
+    }
+  }
+
+  Future<PlaybackPlan> _prepare(
+    JellyfinApi api,
+    BaseItemDto item, {
+    required Duration start,
+    required int? audioStreamIndex,
+    required int? subtitleStreamIndex,
+    required String? mediaSourceId,
+    required Bitrate? limit,
+  }) async {
+    final maxBitrate = limit?.bitsPerSecond;
     Future<PlaybackPlan> ask({
       int? audio,
       int? subtitle,
@@ -151,6 +194,7 @@ class JellyfinPlaybackRepository implements PlaybackRepository {
         subtitleStreamIndex: subtitle,
         embeddedTracks: !browser,
         urlToken: browser ? api.token : null,
+        limit: limit,
       );
     }
 
@@ -182,13 +226,13 @@ class JellyfinPlaybackRepository implements PlaybackRepository {
       source: plan.source.id,
       transcode: true,
     );
-  });
+  }
 
   /// Whether a browser would play [plan] with other tracks than its own:
   /// the file's audio is not the one chosen (the user's language, or
   /// asked for), or the subtitle is inside the file, not a file beside it.
   static bool _browserCannotPlay(PlaybackPlan plan) {
-    if (plan.method == PlayMethod.transcode) return false;
+    if (plan.converted) return false;
     final audio = plan.audioStreamIndex;
     if (audio != null && audio != plan.playedAudioStreamIndex) return true;
     final subtitle = plan.subtitleStreamIndex;
@@ -254,6 +298,7 @@ class SignedOutPlaybackRepository implements PlaybackRepository {
     int? audioStreamIndex,
     int? subtitleStreamIndex,
     String? mediaSourceId,
+    QualityLimit? limit,
   }) => _fail();
 
   @override

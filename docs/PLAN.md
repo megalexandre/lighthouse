@@ -1622,7 +1622,7 @@ Etapas (como na A e na TV, primeiro o maior risco):
   aceita): a decidir entre o CI entregar o `.wgt` sem assinar (cada um assina com o seu certificado Samsung) ou o
   certificado do projeto nos secrets do GitHub.
 
-**R — Rede: buffer e qualidade automáticos (R1 e R2 feitas; R3 e R4 planejadas)**
+**R — Rede: buffer e qualidade automáticos (R1 a R3 feitas; R4 planejada)**
 O app mede a rede até o servidor, escolhe a transmissão que cabe nela e decide quanto deixar carregado. Os números
 abaixo saíram da libmpv 0.37 do container contra um servidor HTTP de velocidade controlada (2026-12-26).
 
@@ -1637,7 +1637,7 @@ Decisões:
 - **Só em memória (decidido com o usuário).** O media_kit liga `cache-on-disk`, e nesse modo o `demuxer-max-bytes` só
   conta metadados: num link de 400 Mbps o mpv baixou 1 GB em 20 s para `~/.cache/mpv`, o filme inteiro. O custo:
   uma queda longa da rede não é mais coberta por um filme já baixado.
-- **"Automática" será a qualidade padrão (decidido com o usuário)**, sem mexer em quem já escolheu uma. O custo é o
+- **"Automática" é a qualidade padrão (decidido com o usuário)**, sem mexer em quem já escolheu uma. O custo é o
   servidor converter mais em redes lentas.
 - **Sem o HLS adaptativo do servidor:** no 12.4 ele não atua na rede local e só oferece variações pequenas de bitrate
   (`DynamicHlsHelper`).
@@ -1655,7 +1655,7 @@ Decisões:
     `BufferPolicy` (a tabela) e `StreamingAdvisor`.
   - `PlayerEngine.open` pede um `BufferPlan`. No mpv vira `cache-secs`, `demuxer-max-bytes` e
     `demuxer-max-back-bytes`, sem cache em disco; no hls.js, `maxBufferSize` e `maxMaxBufferLength` (patch do
-    media_kit). `MediaSourceInfo.bitrate` é o do arquivo; o de uma transcodificação fica desconhecido até a R3.
+    media_kit). `MediaSourceInfo.bitrate` é o do arquivo; o de uma transcodificação era desconhecido até a R3.
   - O Chrome (visto no 158) toca HLS sozinho, e o media_kit preferia isso ao hls.js: o limite não valia. O patch agora
     usa o hls.js onde ele funciona, e o HLS do navegador só onde não. Vale também para o Safari, ainda não testado.
   - Pausa longa: com o buffer cheio a conexão fica parada, e um proxy pode fechá-la. Conferido com um servidor que
@@ -1664,8 +1664,8 @@ Decisões:
   - Falta: conferir num aparelho Android que nada mais vai para o disco e o consumo de memória, e o mesmo na TV.
 - **R2, medição (feita):**
   - `NetworkProbe` baixa bytes do `/Playback/BitrateTest` (500 kB, 2 MB, 10 MB, até um download durar 400 ms), em no
-    máximo 2 s; o que veio até ali também conta. Corre ao lado do `PlaybackInfo`, para o vídeo abrir quase no mesmo
-    tempo. Falhar não impede de tocar: vale o plano de rede desconhecida.
+    máximo 2 s; o que veio até ali também conta. Falhar não impede de tocar: vale o plano de rede
+    desconhecida.
   - `NetworkEstimateStore` guarda a última estimativa por endereço do servidor (o mesmo servidor em casa e de fora são
     duas redes), nos arquivos do app. Vale por 10 minutos: o celular troca de rede sem o app saber.
   - `NetworkMeter` aprende com o próprio vídeo: a velocidade que o mpv informa (`demuxer-cache-state`, uma vez por
@@ -1675,9 +1675,24 @@ Decisões:
   - O log mostra a estimativa, o buffer de cada vídeo e, nos diagnósticos, `cache-speed` e `demuxer-cache-duration`.
   - Limites do navegador: o `<video>` não diz a velocidade do que carrega, então na web só há o teste antes de tocar.
     E o `startAfter` não vale lá: tocar segundos depois do clique, com som, alguns navegadores bloqueiam.
-- **R3, qualidade "Automática":** `QualityChoice` e `QualityPolicy`. O limite enviado é 75 % do medido, sem passar do
-  escolhido pelo usuário; se o arquivo couber, o servidor manda o original. `prepare` recebe `maxBitrate`. Se o
-  servidor não puder converter, toca o original com o maior buffer possível.
+- **R3, qualidade "Automática" (feita):**
+  - `QualityChoice` (`AutomaticQuality`, `MaximumQuality`, `LimitedQuality`) é o que o usuário escolheu;
+    `QualityPolicy` faz dela um `QualityLimit`, que o `prepare` recebe. Automática: 75 % do medido, no mínimo
+    420 kbps, e sem limite com rede desconhecida ou acima de 1 Gbps (o servidor conta em 32 bits). Se o arquivo
+    couber, vem o original. Um limite escolhido vale como está, seja qual for a rede.
+  - Guardada na mesma chave de antes: ausente é Automática, `null` é Máxima, número é o limite. Quem já tinha
+    escolhido fica como estava; quem nunca mexeu passa para a Automática.
+  - A medição começa na página do filme, da série, da temporada ou do episódio. Tocar direto da home sem estimativa
+    recente pode esperar até 2 s, porque o pedido ao servidor agora depende da medida. Música nunca espera nem é
+    limitada pela Automática.
+  - Servidor que não converte: o 12.4 oferece a conversão mesmo a quem não tem permissão
+    (`EnableVideoPlaybackTranscoding`) e falha ao tocar; só não oferece quando áudio e remux também estão proibidos.
+    A Automática confere a permissão no `/Users/Me` quando o plano é converter, e sem ela toca o original com o maior
+    buffer possível. Um limite escolhido não cede.
+  - O bitrate de uma conversão por limite é o próprio limite, e o buffer sai dele. Uma conversão por outro motivo
+    (formato, faixa) continua desconhecida: o servidor escolhe o bitrate.
+  - Limite conhecido: uma conversão não ensina a velocidade da rede, então uma medida baixa demais vale até vencer
+    (10 minutos). A R4 trata disso.
 - **R4, adaptação durante o vídeo:** `StreamHealth`, `AdaptationPolicy` e `StreamMonitor`. Baixa a qualidade com
   menos de 15 s de buffer, caindo, e a rede sem acompanhar; sobe só no próximo item ou ao retomar, porque a troca
   reabre o stream. Qualidade no menu do player.

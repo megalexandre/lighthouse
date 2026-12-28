@@ -11,12 +11,16 @@ import 'package:lighthouse/api/client_info.dart';
 import 'package:lighthouse/api/models/base_item_dto.dart';
 import 'package:lighthouse/api/models/playback_report.dart';
 import 'package:lighthouse/api/models/user_configuration.dart';
+import 'package:lighthouse/core/failure.dart';
 import 'package:lighthouse/core/storage.dart';
 import 'package:lighthouse/features/auth/data/auth_repository.dart';
 import 'package:lighthouse/features/library/data/library_repository.dart';
+import 'package:lighthouse/features/player/data/playback_plan.dart';
 import 'package:lighthouse/features/player/data/playback_repository.dart';
 import 'package:lighthouse/features/server/data/server_repository.dart';
 import 'package:lighthouse/features/settings/data/settings_repository.dart';
+import 'package:lighthouse/features/streaming/domain/bitrate.dart';
+import 'package:lighthouse/features/streaming/domain/quality_policy.dart';
 
 void main() {
   late TestServer server;
@@ -24,8 +28,10 @@ void main() {
   late JellyfinLibraryRepository library;
   late JellyfinSettingsRepository settings;
   late JellyfinPlaybackRepository playback;
-  int? bitrate;
   const client = ClientInfo(deviceId: 'flutter-settings-tests', device: 't');
+
+  /// Below the fixture's bitrate.
+  const low = Bitrate(100000);
 
   setUpAll(() async => server = await TestServer.start());
   setUp(() async {
@@ -45,12 +51,10 @@ void main() {
       MemoryKeyValueStore(),
       onUnauthorized: () {},
     );
-    bitrate = null;
     playback = JellyfinPlaybackRepository(
       session,
       () async => client,
       onUnauthorized: () {},
-      maxStreamingBitrate: () async => bitrate,
     );
   });
 
@@ -120,8 +124,10 @@ void main() {
   test(
     'a low quality limit: the server transcodes, and the stream is there',
     () async {
-      bitrate = 100000; // below the fixture's bitrate
-      final plan = await playback.prepare(await testMovie());
+      final plan = await playback.prepare(
+        await testMovie(),
+        limit: const QualityLimit.advised(low),
+      );
       expect(plan.method, PlayMethod.transcode);
       expect(plan.url.path, endsWith('.m3u8'));
 
@@ -137,6 +143,35 @@ void main() {
       expect(res.data, startsWith('#EXTM3U'));
     },
   );
+
+  group('a user who may not convert video', () {
+    Future<PlaybackPlan> play(QualityLimit limit) async =>
+        playback.prepare(await testMovie(), limit: limit);
+
+    test('the automatic limit gives way: the file as it is', () async {
+      await server.setPolicy(user, {'EnableVideoPlaybackTranscoding': false});
+      // What the app has to look out for: the server offers one all the same.
+      final offered = await play(const QualityLimit.chosen(low));
+      expect(offered.method, PlayMethod.transcode);
+
+      final plan = await play(const QualityLimit.advised(low));
+      expect(plan.method, PlayMethod.directPlay);
+    });
+
+    test('nor audio, nor other containers: the same', () async {
+      await server.setPolicy(user, {
+        'EnableVideoPlaybackTranscoding': false,
+        'EnableAudioPlaybackTranscoding': false,
+        'EnablePlaybackRemuxing': false,
+      });
+      await expectLater(
+        play(const QualityLimit.chosen(low)),
+        throwsA(isA<NotPlayable>()),
+      );
+      final plan = await play(const QualityLimit.advised(low));
+      expect(plan.method, PlayMethod.directPlay);
+    });
+  });
 
   test('the server lists languages, Portuguese among them', () async {
     final languages = await settings.languages();

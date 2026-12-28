@@ -149,10 +149,13 @@ void main() {
         await beforeEach('''The quality is kept on this device''');
         await bddSetUp(tester);
         await iOpenSettings(tester);
+        await iSee(tester, 'Automatic');
         await iPickInTheSetting(tester, '2 Mbps', 'quality');
         await thisDeviceKeepsTheQualityAt(tester, '2 Mbps');
         await iPickInTheSetting(tester, 'Maximum', 'quality');
         await thisDeviceKeepsTheQualityAt(tester, 'Maximum');
+        await iPickInTheSetting(tester, 'Automatic', 'quality');
+        await thisDeviceKeepsTheQualityAt(tester, 'Automatic');
       } catch (_) {
         success = false;
         rethrow;

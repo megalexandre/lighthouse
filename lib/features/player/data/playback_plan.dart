@@ -24,6 +24,7 @@ class PlaybackPlan {
     this.audioStreamIndex,
     this.subtitleStreamIndex,
     this.embeddedTracks = true,
+    this.limit,
   });
 
   final BaseItemDto item;
@@ -43,12 +44,26 @@ class PlaybackPlan {
   final int? audioStreamIndex;
   final int? subtitleStreamIndex;
 
-  /// The bitrate of what is streamed: the file's. Null when the server did
-  /// not say, or makes the stream itself (a transcode has another).
-  Bitrate? get bitrate => switch (source.bitrate) {
-    final int bits when method != PlayMethod.transcode => Bitrate(bits),
-    _ => null,
-  };
+  /// The most the server was asked to send; null: no limit.
+  final Bitrate? limit;
+
+  /// Whether the server makes the stream itself, as it is played.
+  bool get converted => method == PlayMethod.transcode;
+
+  /// The bitrate of what is streamed: the file's, or what a file over the
+  /// [limit] is converted down to. Null when not known: the server did not
+  /// say, or converts for another reason (what the player cannot play), to
+  /// a bitrate of its own.
+  Bitrate? get bitrate {
+    final file = switch (source.bitrate) {
+      final int bits => Bitrate(bits),
+      null => null,
+    };
+    if (!converted) return file;
+    final limit = this.limit;
+    if (file == null || limit == null) return null;
+    return file.bitsPerSecond > limit.bitsPerSecond ? limit : null;
+  }
 
   /// Whether the player can pick one of the file's own tracks (mpv). A
   /// browser plays the file's default audio and no subtitle in it: another
@@ -89,6 +104,7 @@ class PlaybackPlan {
 /// [subtitleStreamIndex] -1 asks for no subtitle. [urlToken]: the access
 /// token goes in the stream's URL too, for a player that cannot send
 /// headers (a browser's `<video>`); see [PlaybackPlan.embeddedTracks].
+/// [limit]: what the server was asked for.
 PlaybackPlan planPlayback(
   BaseItemDto item,
   PlaybackInfoResponse response, {
@@ -99,6 +115,7 @@ PlaybackPlan planPlayback(
   int? subtitleStreamIndex,
   bool embeddedTracks = true,
   String? urlToken,
+  Bitrate? limit,
 }) {
   if (response.errorCode case final String code) throw NotPlayable(code);
   if (response.mediaSources.isEmpty) throw const NotPlayable('no source');
@@ -135,6 +152,7 @@ PlaybackPlan planPlayback(
     // -1 is the server's "none".
     subtitleStreamIndex: subtitle == null || subtitle < 0 ? null : subtitle,
     embeddedTracks: embeddedTracks,
+    limit: limit,
   );
 }
 

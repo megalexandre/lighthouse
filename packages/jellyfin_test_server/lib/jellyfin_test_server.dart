@@ -559,6 +559,18 @@ class TestServer {
     );
   }
 
+  /// Changes what [user] may do: the given fields of the policy, by the
+  /// server's names. The rest stays (the server replaces the lot).
+  Future<void> setPolicy(TestUser user, Map<String, Object?> changes) async {
+    final json = await adminGet<Map<String, dynamic>>('/Users/${user.id}');
+    final policy = json['Policy'] as Map<String, dynamic>;
+    await _dio.post<void>(
+      '/Users/${user.id}/Policy',
+      data: {...policy, ...changes},
+      options: _asAdmin,
+    );
+  }
+
   /// Raw admin GET, for tests that check server state directly.
   Future<T> adminGet<T>(String path, {Map<String, dynamic>? query}) async {
     final res = await _dio.get<T>(

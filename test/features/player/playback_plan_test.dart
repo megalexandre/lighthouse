@@ -26,12 +26,14 @@ void main() {
     PlaybackInfoResponse response, {
     BaseItemDto item = TestItems.testMovie,
     Duration start = Duration.zero,
+    Bitrate? limit,
   }) => planPlayback(
     item,
     response,
     baseUrl: testUrl,
     authorization: auth,
     start: start,
+    limit: limit,
   );
 
   test('the captured response: two audio tracks, two subtitles', () {
@@ -50,7 +52,7 @@ void main() {
     expect(external.deliveryUrl, contains('/Subtitles/'));
   });
 
-  test("the stream's bitrate: the file's, unknown for a transcode", () {
+  test("the stream's bitrate: the file's, or the limit it was over", () {
     expect(plan(captured).bitrate, const Bitrate(204290));
     final source = captured.mediaSources.single;
     final transcode = PlaybackInfoResponse(
@@ -62,7 +64,11 @@ void main() {
         ),
       ],
     );
+    const over = Bitrate(100000);
+    expect(plan(transcode, limit: over).bitrate, over);
+    // Converted for another reason: to a bitrate of the server's own.
     expect(plan(transcode).bitrate, isNull);
+    expect(plan(transcode, limit: const Bitrate(9000000)).bitrate, isNull);
   });
 
   test('direct play: the file itself, with the auth header', () {

@@ -13,6 +13,11 @@ import './step/it_plays_once_seconds_are_loaded.dart';
 import './step/is_playing.dart';
 import './step/the_network_was_measured_times.dart';
 import './step/i_tap_the_button.dart';
+import './step/i_open_the_page_of.dart';
+import './step/the_server_may_send_up_to_mbps.dart';
+import './step/the_video_plays_as.dart';
+import './step/my_quality_is.dart';
+import './step/the_server_may_send_any_bitrate.dart';
 
 void main() {
   setUpAll(() async {
@@ -132,6 +137,129 @@ void main() {
       } finally {
         await afterEach(
           '''The next video goes by the last measure''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The page of a movie measures it, so Play does not wait''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The page of a movie measures it, so Play does not wait''');
+        await bddSetUp(tester);
+        await theNetworkCarriesMbpsAndTheVideosTake(tester, 100, 10);
+        await iOpenThePageOf(tester, 'movie-1');
+        await theNetworkWasMeasuredTimes(tester, 1);
+        await iPlay(tester, 'movie-1');
+        await theNetworkWasMeasuredTimes(tester, 1);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The page of a movie measures it, so Play does not wait''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The page of a song does not''', (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''The page of a song does not''');
+        await bddSetUp(tester);
+        await theNetworkCarriesMbpsAndTheVideosTake(tester, 15, 10);
+        await iOpenThePageOf(tester, 'track-1');
+        await theNetworkWasMeasuredTimes(tester, 0);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The page of a song does not''',
+          success,
+        );
+      }
+    });
+    testWidgets('''Automatic: a video that fits plays as it is''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''Automatic: a video that fits plays as it is''');
+        await bddSetUp(tester);
+        await theNetworkCarriesMbpsAndTheVideosTake(tester, 20, 10);
+        await iPlay(tester, 'movie-1');
+        await theServerMaySendUpToMbps(tester, 15);
+        await theVideoPlaysAs(tester, 'it is');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Automatic: a video that fits plays as it is''',
+          success,
+        );
+      }
+    });
+    testWidgets('''Automatic: one that does not is converted to what fits''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Automatic: one that does not is converted to what fits''');
+        await bddSetUp(tester);
+        await theNetworkCarriesMbpsAndTheVideosTake(tester, 8, 10);
+        await iPlay(tester, 'movie-1');
+        await theServerMaySendUpToMbps(tester, 6);
+        await theVideoPlaysAs(tester, 'a transcode');
+        await atMostSecondsOfItAreLoadedAhead(tester, 300);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Automatic: one that does not is converted to what fits''',
+          success,
+        );
+      }
+    });
+    testWidgets('''Maximum: never converted for the network''', (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''Maximum: never converted for the network''');
+        await bddSetUp(tester);
+        await theNetworkCarriesMbpsAndTheVideosTake(tester, 8, 10);
+        await myQualityIs(tester, 'Maximum');
+        await iPlay(tester, 'movie-1');
+        await theServerMaySendAnyBitrate(tester);
+        await theVideoPlaysAs(tester, 'it is');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Maximum: never converted for the network''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A limit of mine holds, however fast the network''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''A limit of mine holds, however fast the network''');
+        await bddSetUp(tester);
+        await theNetworkCarriesMbpsAndTheVideosTake(tester, 100, 10);
+        await myQualityIs(tester, '4 Mbps');
+        await iPlay(tester, 'movie-1');
+        await theServerMaySendUpToMbps(tester, 4);
+        await theVideoPlaysAs(tester, 'a transcode');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A limit of mine holds, however fast the network''',
           success,
         );
       }

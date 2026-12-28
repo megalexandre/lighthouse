@@ -65,6 +65,8 @@ import 'package:lighthouse/features/streaming/data/network_probe.dart';
 import 'package:lighthouse/features/streaming/domain/bitrate.dart';
 import 'package:lighthouse/features/streaming/domain/buffer_plan.dart';
 import 'package:lighthouse/features/streaming/domain/network_sample.dart';
+import 'package:lighthouse/features/streaming/domain/quality_choice.dart';
+import 'package:lighthouse/features/streaming/domain/quality_policy.dart';
 import 'package:lighthouse/l10n/l10n.dart';
 import 'package:lighthouse/router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -587,6 +589,10 @@ class FakePlaybackRepository implements PlaybackRepository {
   /// (start, audio, subtitle) of every prepare() call.
   final prepareCalls = <(Duration, int?, int?)>[];
 
+  /// The limit of the last prepare() call. A file over it is converted, as
+  /// the server does.
+  QualityLimit? limit;
+
   @override
   Future<PlaybackPlan> prepare(
     BaseItemDto item, {
@@ -594,8 +600,13 @@ class FakePlaybackRepository implements PlaybackRepository {
     int? audioStreamIndex,
     int? subtitleStreamIndex,
     String? mediaSourceId,
+    QualityLimit? limit,
   }) async {
     if (failures['prepare'] case final Failure f) throw f;
+    this.limit = limit;
+    final most = limit?.bitrate;
+    final fits = most == null || (bitrate ?? 0) <= most.bitsPerSecond;
+    final method = fits ? this.method : PlayMethod.transcode;
     prepareCalls.add((start, audioStreamIndex, subtitleStreamIndex));
     final subtitle = subtitleStreamIndex ?? defaultSubtitle;
     return PlaybackPlan(
@@ -623,6 +634,7 @@ class FakePlaybackRepository implements PlaybackRepository {
       start: start,
       audioStreamIndex: audioStreamIndex ?? 2,
       subtitleStreamIndex: subtitle == null || subtitle < 0 ? null : subtitle,
+      limit: most,
     );
   }
 
@@ -905,7 +917,7 @@ class FakePlayerEngine implements PlayerEngine {
 /// Settings kept in memory; [failures] as in the other fakes.
 class FakeSettingsRepository implements SettingsRepository {
   UserConfiguration config = const UserConfiguration();
-  int? bitrate;
+  QualityChoice choice = const AutomaticQuality();
   final failures = <String, Failure>{};
 
   @override
@@ -948,11 +960,10 @@ class FakeSettingsRepository implements SettingsRepository {
   ];
 
   @override
-  Future<int?> maxStreamingBitrate() async => bitrate;
+  Future<QualityChoice> quality() async => choice;
 
   @override
-  Future<void> setMaxStreamingBitrate(int? bitsPerSecond) async =>
-      bitrate = bitsPerSecond;
+  Future<void> setQuality(QualityChoice quality) async => choice = quality;
 
   SwipeSettings swipeSettings = const SwipeSettings();
 
