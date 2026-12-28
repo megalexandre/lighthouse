@@ -186,6 +186,40 @@ void main() {
       });
     });
 
+    test('stuck calls with answers in between: still online', () {
+      fakeAsync((clock) {
+        final c = start();
+        c.read(authControllerProvider.future);
+        clock.flushMicrotasks();
+        final sent = DateTime.now().subtract(const Duration(seconds: 1));
+        c.read(connectionProvider.notifier)
+          ..report(reachable: true)
+          ..report(reachable: false, sentAt: sent)
+          ..report(reachable: true)
+          ..report(reachable: false, sentAt: sent);
+        clock.flushMicrotasks();
+        expect(app.pings, isEmpty);
+        expect(c.read(connectionProvider).reachable, isTrue);
+      });
+    });
+
+    test('calls in flight when the server goes away all fail: offline', () {
+      fakeAsync((clock) {
+        final c = start();
+        c.read(authControllerProvider.future);
+        clock.flushMicrotasks();
+        final sent = DateTime.now().subtract(const Duration(seconds: 1));
+        c.read(connectionProvider.notifier)
+          ..report(reachable: true)
+          ..report(reachable: false, sentAt: sent)
+          ..report(reachable: false, sentAt: sent)
+          ..report(reachable: false, sentAt: sent);
+        clock.flushMicrotasks();
+        expect(app.pings, hasLength(1));
+        expect(c.read(connectionProvider).reachable, isFalse);
+      });
+    });
+
     test('a call failing after the last answer: offline', () {
       fakeAsync((clock) {
         final c = start();

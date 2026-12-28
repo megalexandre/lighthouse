@@ -57,6 +57,10 @@ class ConnectionController extends Notifier<ConnectionStatus> {
   /// When the server last answered a call.
   DateTime? _lastAnswer;
 
+  /// A call failed since [_lastAnswer] and was put down to its own
+  /// connection ([report]).
+  bool _oneFailed = false;
+
   /// The probe that decides whether a call that got no answer means the
   /// server is gone ([_confirm]); one at a time.
   Future<void>? _checking;
@@ -71,16 +75,24 @@ class ConnectionController extends Notifier<ConnectionStatus> {
   /// answered at all (after the call's own retries). A call that fails
   /// when the server has answered others since it was sent ([sentAt]) says
   /// nothing about the server: one stuck connection (a slow TLS handshake,
-  /// a socket the network dropped) while the rest go through. Otherwise
-  /// the server is probed ([_confirm]) before the app counts it as gone.
+  /// a socket the network dropped) while the rest go through. A second one
+  /// with no answer in between does: the calls in flight when the server
+  /// goes away were all sent before its last answer. Then, as in any other
+  /// case, the server is probed ([_confirm]) before the app counts it as
+  /// gone.
   void report({required bool reachable, DateTime? sentAt}) {
     if (!ref.mounted) return; // a call that ended after the app scope
     if (reachable) {
       _lastAnswer = DateTime.now();
+      _oneFailed = false;
       if (!state.reachable) _recovered();
     } else if (state.reachable) {
       final answered = _lastAnswer;
-      if (sentAt != null && answered != null && answered.isAfter(sentAt)) {
+      if (!_oneFailed &&
+          sentAt != null &&
+          answered != null &&
+          answered.isAfter(sentAt)) {
+        _oneFailed = true;
         log.info('connection', 'one call failed while others got through');
         return;
       }

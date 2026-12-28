@@ -186,6 +186,9 @@ Pronto: testes de contrato + login (certo/senha errada/servidor fora); integraç
     de reprodução e marcar visto nunca. As sondas (`probe`) não repetem.
   - `ConnectionController` só mostra o banner depois que uma sonda (`locateServer`) também não acha o
     servidor; se ela acha, ou outra chamada responde nesse meio tempo, nada muda na tela.
+    Uma falha isolada entre respostas boas nem pede a sonda (uma conexão presa); a segunda sem nenhuma resposta
+    boa no meio pede. Sem isso, se todas as chamadas em andamento tinham saído antes da última resposta quando o
+    servidor caía, eram todas ignoradas e o banner não aparecia até a próxima chamada.
   - No web, `connectTimeout` é de 30 s: no `dio_web_adapter` ele conta até chegarem os headers (inclui o
     tempo do servidor e a fila do navegador), então 10 s transformava resposta lenta em "servidor fora".
   - Linux e Android (dart:io): um só pool de conexões para o app (`httpAdapterProvider`; antes, um por
