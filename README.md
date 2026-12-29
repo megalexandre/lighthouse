@@ -64,6 +64,11 @@ Coming soon:
 - [Tests](docs/guides/testing.md)
 - [Releasing](docs/guides/releasing.md)
 
+## Privacy
+
+The app collects no data about you: see the
+[privacy policy](docs/guides/privacy.md).
+
 ## Thanks
 
 To the people who share their work with everyone, seen in these screenshots:

@@ -44,3 +44,8 @@ das bibliotecas principais estão em
 ## Licença
 
 GPL-3.0-or-later. Veja [LICENSE](LICENSE).
+
+## Privacidade
+
+O app não coleta nenhum dado sobre você: veja a
+[política de privacidade](docs/guides/privacy.pt-BR.md).
