@@ -87,11 +87,29 @@ Once the Release is out, job `docs-deploy` publishes the
 ## Android
 
 ```sh
+tool/android_key.sh   # once: the release key
+tool/build_aab.sh     # → build/Lighthouse-<version>.aab, for Google Play
 flutter build apk --release --target-platform android-arm64   # → build/app/outputs/flutter-apk/app-release.apk
 ```
 
-For phones (arm64). Signed with Flutter's debug key for now, so a later
-build signed with the release key won't install over it: uninstall first.
+- **The release key** is `android/release.jks`, and its password is in
+  `android/key.properties`. Git ignores both: back them up together, and
+  copy them to any other machine that makes releases. Android installs an
+  update only when the same key signed it.
+- **The bundle** (`.aab`) is what Google Play takes: it carries every ABI,
+  and the store makes each device's APK from it. The script stops when
+  there is no release key, and checks that the bundle is signed with it.
+  Google Play takes each version code once: raise the number after the
+  `+` of `version` in `pubspec.yaml` before each upload.
+- **The APK** is for installing by hand on arm64 devices. Without a
+  release key it is signed with Flutter's debug key. A build signed with
+  one key won't install over a build signed with the other: uninstall
+  first, which erases the app's data on the device.
+- **Play App Signing**: when you create the app in Play Console, choose to
+  use your own key and give it this one, instead of letting Google make
+  one. The store's app and the APK then have the same signature, and one
+  updates the other.
+
 The first build takes ~20 min (Gradle and the libmpv download). The
 emulator is `tool/emulator.sh`: see `.devcontainer/README.md`, "Android".
 

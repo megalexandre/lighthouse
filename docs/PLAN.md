@@ -675,8 +675,8 @@ Dois eixos, decididos em lugares diferentes:
 aparelho, não só nos testes.
 
 Decisões:
-- Distribuição: APK assinado no GitHub Releases, ao lado do AppImage. Sem Play Store por enquanto: nada de AAB,
-  conta de desenvolvedor ou declaração de serviço em primeiro plano.
+- Distribuição: APK assinado no GitHub Releases, ao lado do AppImage, e a Play Store (decidido em 2026-12-29; antes
+  era "sem Play Store por enquanto"). A mesma chave assina os dois, para um atualizar o outro.
 - `applicationId`: `io.github.megalexandre.lighthouse`. Não muda depois da primeira instalação publicada.
 - minSdk 24 (o padrão do Flutter 3.50). ABIs: arm64-v8a para os aparelhos e x86_64 para o emulador. Um APK por ABI,
   porque o libmpv pesa dezenas de MB em cada uma.
@@ -1060,6 +1060,12 @@ Achados no código, que no Android quebram sem erro visível:
     (e para sempre, se a resposta falhasse).
   - Cenários em `test/scenarios/browse/` (`home`, `cards`, `prime`, `touch`, `tv`).
 - **A2d, build, testes e release:**
+  - Feito: `tool/android_key.sh` cria a chave de release (`android/release.jks` e `android/key.properties`, fora do
+    git); o `build.gradle.kts` assina com ela quando existe, senão com a de debug; `tool/build_aab.sh` gera e
+    confere o AAB.
+  - Falta para a Play Store: política de privacidade, ficha e declarações (segurança dos dados, serviço em primeiro
+    plano), um servidor de demonstração para a revisão, o teste fechado (12 testadores por 14 dias, em conta
+    pessoal nova) e os avisos e o fonte das bibliotecas nativas (ver "Licenças no app", na W5).
   - `tool/build_apk.sh`: release, um APK por ABI, assinado com uma chave fora do repo (secrets na CI). Smoke test
     do APK no emulador, como o AppImage.
   - CI: um job com emulador x86_64 (os runners Ubuntu têm KVM) e o servidor de teste em `10.0.2.2:8096`.

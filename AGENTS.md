@@ -83,6 +83,7 @@ Run commands from the repository's root.
 | Web build / run (W1: see "W — Web" in `docs/PLAN.md`) | `flutter build web`, or `flutter run -d web-server --web-port 8090` |
 | Release AppImage | `tool/build_appimage.sh` |
 | Release web zip | `tool/build_web.sh [--base-href /path/]` |
+| Android app bundle for Google Play (`.aab`, signed with the release key: `tool/android_key.sh`) | `tool/build_aab.sh` |
 | Samsung TV app (`.wgt`, signed with your Samsung certificate) | `tool/build_tizen.sh [--no-build]` |
 | Samsung TV emulator (Tizen 7.0) | `tool/tizen_emulator.sh [--headless]`, then `tool/tizen_emulator.sh install` (`debug`: web inspector) |
 | Jellyfin plugin zip (serves the web app) | `tool/build_plugin.sh` |

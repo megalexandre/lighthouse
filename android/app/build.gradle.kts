@@ -1,8 +1,19 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// The release key: made by tool/android_key.sh, kept out of git. Without it (CI, a
+// fresh clone) release builds fall back to the debug key, so `flutter run --release`
+// still works; tool/build_aab.sh refuses to go on instead.
+val keyPropertiesFile = rootProject.file("key.properties")
+val keyProperties =
+    Properties().apply {
+        if (keyPropertiesFile.exists()) keyPropertiesFile.inputStream().use { load(it) }
+    }
 
 android {
     namespace = "io.github.megalexandre.lighthouse"
@@ -15,7 +26,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // Permanent once published: another ID is another app to the store and to phones.
         applicationId = "io.github.megalexandre.lighthouse"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -29,11 +40,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (keyPropertiesFile.exists()) {
+            create("release") {
+                // Relative to android/, as key.properties is.
+                storeFile = rootProject.file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 }
