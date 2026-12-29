@@ -68,7 +68,22 @@ void main() {
     expect(plan(transcode, limit: over).bitrate, over);
     // Converted for another reason: to a bitrate of the server's own.
     expect(plan(transcode).bitrate, isNull);
-    expect(plan(transcode, limit: const Bitrate(9000000)).bitrate, isNull);
+    const under = Bitrate(9000000);
+    expect(plan(transcode, limit: under).bitrate, isNull);
+    // To compare with the network, about the file's will do.
+    expect(plan(transcode, limit: over).roughBitrate, over);
+    expect(plan(transcode).roughBitrate, const Bitrate(204290));
+  });
+
+  test('another limit is another stream only when it matters', () {
+    final whole = plan(captured); // 204 kbps
+    expect(whole.changesWithin(null), isFalse);
+    expect(whole.changesWithin(const Bitrate(9000000)), isFalse);
+    expect(whole.changesWithin(const Bitrate(100000)), isTrue);
+    final small = plan(captured, limit: const Bitrate(100000));
+    expect(small.changesWithin(const Bitrate(100000)), isFalse);
+    expect(small.changesWithin(const Bitrate(50000)), isTrue);
+    expect(small.changesWithin(null), isTrue);
   });
 
   test('direct play: the file itself, with the auth header', () {

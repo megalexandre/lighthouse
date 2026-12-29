@@ -38,7 +38,11 @@ starts.
 
 That is **Maximum quality** on **Automatic**, in **Settings**. Choose
 **Maximum** to always get the files as they are, or a limit of your own if a
-video still stops to load. A quality you had already chosen stays as it was.
+video still stops to load. The same choice is in the player's settings, under
+**Quality**.
+
+On **Automatic**, the quality also goes down during a video when the network
+gets worse. It goes up again at the next video, or after a pause of a minute. A quality you had already chosen stays as it was.
 
 How it decides is in [Buffering and the network](streaming.md).
 

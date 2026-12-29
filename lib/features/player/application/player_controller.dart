@@ -9,8 +9,11 @@ import '../../../core/log.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/data/library_repository.dart';
+import '../../settings/application/settings_providers.dart';
 import '../../streaming/application/streaming_advisor.dart';
 import '../../streaming/domain/network_sample.dart';
+import '../../streaming/domain/quality_choice.dart';
+import '../../streaming/domain/stream_health.dart';
 import '../data/audio_focus.dart';
 import '../data/media_controls.dart';
 import '../data/playback_plan.dart';
@@ -108,6 +111,14 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
 
   /// The advisor's, on the stream now playing.
   StreamSubscription<NetworkSample>? _loading;
+  StreamSubscription<StreamLook>? _watching;
+
+  /// How far the stream is loaded. From the engine's events: in a browser
+  /// its own value stays behind while the video waits for data.
+  Duration _loadedTo = Duration.zero;
+
+  /// A new stream on its way ([_restart]).
+  Future<void>? _restarting;
 
   /// The last position seen while playing: after the stream ends, the
   /// player's own position no longer tells where it stopped.
@@ -151,6 +162,7 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
         }),
       )
       ..add(engine.positionStream.listen((p) => _lastPosition = p))
+      ..add(engine.bufferStream.listen((to) => _loadedTo = to))
       ..add(engine.completedStream.listen((_) => unawaited(_ended())));
     _system = SystemMedia(
       engine,
@@ -285,7 +297,12 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
     );
   }
 
-  Future<void> _open(PlayerEngine engine, PlaybackPlan plan) async {
+  /// Opens [plan]'s stream, at [start] when that is not the plan's.
+  Future<void> _open(
+    PlayerEngine engine,
+    PlaybackPlan plan, {
+    Duration? start,
+  }) async {
     final advisor = _advisor;
     final buffer = await advisor.bufferFor(plan.bitrate);
     if (!ref.mounted) throw const PlayerError('closed while starting');
@@ -298,6 +315,7 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
           '${plan.url.path}',
     );
     unawaited(_loading?.cancel());
+    unawaited(_watching?.cancel());
     _loading = advisor.follow(
       engine.networkSamples,
       converted: plan.converted,
@@ -308,13 +326,30 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
         plan.url,
         buffer: buffer,
         headers: plan.headers,
-        start: plan.start,
+        start: start ?? plan.start,
         video: plan.item.type != BaseItemKind.audio,
       );
     } on Object catch (e) {
       log.error('player', 'could not open the stream', e);
       throw PlayerError('$e');
     }
+    if (!ref.mounted || plan.item.type == BaseItemKind.audio) return;
+    _watching = advisor.watch(
+      Stream.periodic(
+        const Duration(seconds: 1),
+        (_) => StreamLook(
+          position: engine.position,
+          loadedTo: _loadedTo,
+          duration: engine.duration,
+          playing: engine.playing,
+          rate: engine.rate,
+        ),
+      ),
+      bitrate: plan.roughBitrate,
+      // Not one converted for another reason: no limit holds it back.
+      limit: plan.converted ? plan.bitrate : null,
+      onChange: () => unawaited(_adapt(plan)),
+    );
   }
 
   /// Shows the tracks the plan starts with (the server's defaults or the
@@ -480,9 +515,80 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
     }
   }
 
-  /// A new stream from the server with other tracks, at the same place
-  /// (a transcode carries only the tracks it was made with).
-  Future<void> _restart({int? audio, int? subtitle, Duration? at}) async {
+  /// Plays in the quality [choice] from here on, this item and the next
+  /// ones: the same setting as in Settings.
+  Future<void> selectQuality(QualityChoice choice) async {
+    if (await ref.read(qualityProvider.future) == choice) return;
+    await ref.read(qualityProvider.notifier).set(choice);
+    if (!ref.mounted) return;
+    final limit = await _advisor.qualityLimit(song: false);
+    final session = _session;
+    if (!ref.mounted || session == null) return;
+    if (!session.plan.changesWithin(limit?.bitrate)) return;
+    await _restart(
+      audio: session.audioStreamIndex,
+      subtitle: session.subtitleStreamIndex,
+    );
+  }
+
+  /// The advisor would have another quality than [plan]'s. What goes wrong
+  /// is only logged: the stream plays on, and the advisor keeps watching.
+  Future<void> _adapt(PlaybackPlan plan) async {
+    final session = _session;
+    if (!ref.mounted ||
+        session == null ||
+        !identical(session.plan, plan) ||
+        _restarting != null ||
+        session.interruptedAt != null ||
+        !session.engine.playing) {
+      return;
+    }
+    try {
+      await _restart(
+        audio: session.audioStreamIndex,
+        subtitle: session.subtitleStreamIndex,
+        adapting: true,
+      );
+    } on Object catch (e) {
+      log.warning('player', 'could not change the quality', e);
+    }
+  }
+
+  /// A new stream from the server at the same place, with other tracks (a
+  /// transcode carries only the tracks it was made with) or in another
+  /// quality. One at a time. [adapting]: the app's own idea, dropped when it
+  /// turns out not to be worth it.
+  Future<void> _restart({
+    int? audio,
+    int? subtitle,
+    Duration? at,
+    bool adapting = false,
+  }) async {
+    while (_restarting != null) {
+      await _restarting;
+    }
+    final done = Completer<void>();
+    _restarting = done.future;
+    try {
+      await _reopen(
+        audio: audio,
+        subtitle: subtitle,
+        at: at,
+        adapting: adapting,
+      );
+    } finally {
+      _restarting = null;
+      done.complete();
+    }
+  }
+
+  Future<void> _reopen({
+    required int? audio,
+    required int? subtitle,
+    required Duration? at,
+    required bool adapting,
+  }) async {
+    if (!ref.mounted) return;
     final session = state.value;
     if (session == null) return;
     final engine = session.engine;
@@ -498,9 +604,23 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
       mediaSourceId: session.plan.source.id,
     );
     if (!ref.mounted) return;
+    if (adapting) {
+      if (!plan.converted && !session.plan.converted) {
+        // The same file again: the server cannot convert it.
+        log.info('player', 'no smaller stream from this server');
+        unawaited(_watching?.cancel());
+        return;
+      }
+      // Paused meanwhile: opening it would play.
+      if (!engine.playing) return;
+    }
+    final rate = engine.rate;
     await _reporter?.stop();
     try {
-      await _open(engine, plan);
+      // It played on meanwhile, or was moved.
+      await _open(engine, plan, start: at ?? engine.position);
+      // A browser starts each stream at normal speed.
+      if (rate != 1) await engine.setRate(rate);
     } catch (_) {
       // Whatever mpv now plays, the server hears about it again.
       if (ref.mounted) _startReporting(session);
@@ -582,6 +702,8 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
     final session = state.value;
     final at = session?.interruptedAt;
     if (session == null || at == null) return;
+    // Maybe on another network by now.
+    if (session.item.type != BaseItemKind.audio) _advisor.lookAtNetwork();
     await _restart(
       audio: session.audioStreamIndex,
       subtitle: session.subtitleStreamIndex,
@@ -597,6 +719,7 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
   void _release() {
     _diagnostics?.cancel();
     unawaited(_loading?.cancel());
+    unawaited(_watching?.cancel());
     for (final s in _subscriptions) {
       unawaited(s.cancel());
     }

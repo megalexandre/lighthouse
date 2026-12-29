@@ -1041,6 +1041,18 @@ abstract class AppLocalizations {
   /// **'Playback stopped at {position}: the connection to the server was lost.'**
   String playbackStopped(String position);
 
+  /// Player menu: the streaming quality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get quality;
+
+  /// Snack bar when a change of quality in the player fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change the quality.'**
+  String get qualityChangeFailed;
+
   /// Snack bar when an audio or subtitle change fails.
   ///
   /// In en, this message translates to:

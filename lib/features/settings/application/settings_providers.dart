@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api/models/culture_dto.dart';
 import '../../../api/models/user_configuration.dart';
-import '../../streaming/domain/bitrate.dart';
 import '../../streaming/domain/quality_choice.dart';
 import '../data/settings_repository.dart';
 
@@ -72,17 +71,3 @@ class SwipeSettingsController extends AsyncNotifier<SwipeSettings> {
     if (ref.mounted) state = AsyncData(swipes);
   }
 }
-
-/// The limits the quality setting offers, after Automatic and Maximum.
-const qualityLimits = <(Bitrate, String)>[
-  (Bitrate(60000000), '60 Mbps'),
-  (Bitrate(40000000), '40 Mbps'),
-  (Bitrate(20000000), '20 Mbps'),
-  (Bitrate(10000000), '10 Mbps'),
-  (Bitrate(8000000), '8 Mbps'),
-  (Bitrate(4000000), '4 Mbps'),
-  (Bitrate(2000000), '2 Mbps'),
-  (Bitrate(1000000), '1 Mbps'),
-  (Bitrate(720000), '720 kbps'),
-  (Bitrate(420000), '420 kbps'),
-];

@@ -1,17 +1,22 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../api/models/base_item_dto.dart';
 import '../../../../api/models/playback_report.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../settings/application/settings_providers.dart';
+import '../../../streaming/domain/quality_choice.dart';
+import '../../../streaming/presentation/quality_labels.dart';
 import '../../application/player_controller.dart';
 import '../../data/tracks.dart';
 import '../player_screen.dart';
 import 'settings_menu.dart';
 
 /// The settings panel with this item's tracks: audio, subtitles (Off
-/// first) and speed. A failed track change says so.
-class TrackMenu extends StatelessWidget {
+/// first), quality and speed. A failed change says so.
+class TrackMenu extends ConsumerWidget {
   const TrackMenu({
     super.key,
     required this.menuKey,
@@ -29,8 +34,11 @@ class TrackMenu extends StatelessWidget {
   final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final engine = session.engine;
+    final plan = session.plan;
+    // What Automatic came to, when it is less than the file.
+    final now = plan.converted ? plan.limit : null;
     return SettingsMenu(
       key: menuKey,
       initialPage: page,
@@ -69,6 +77,26 @@ class TrackMenu extends StatelessWidget {
         context,
         controller.selectSubtitle(i),
         context.l10n.trackChangeFailed,
+      ),
+      qualities: [
+        // A song takes little: Settings is enough.
+        if (session.item.type != BaseItemKind.audio)
+          for (final choice in qualityChoices)
+            (
+              value: choice,
+              label: qualityLabel(choice, context.l10n),
+              detail: choice is AutomaticQuality && now != null
+                  ? bitrateLabel(now, context.l10n)
+                  : null,
+              key: SettingsMenu.qualityItem(choice),
+            ),
+      ],
+      selectedQuality:
+          ref.watch(qualityProvider).value ?? const AutomaticQuality(),
+      onQuality: (choice) => reportFailure(
+        context,
+        controller.selectQuality(choice),
+        context.l10n.qualityChangeFailed,
       ),
       rate: engine.rate,
       onRate: (r) => unawaited(engine.setRate(r)),

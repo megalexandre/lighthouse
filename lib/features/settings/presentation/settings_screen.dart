@@ -22,6 +22,7 @@ import '../../../widgets/picker_button.dart';
 import '../../../widgets/skeleton.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../streaming/domain/quality_choice.dart';
+import '../../streaming/presentation/quality_labels.dart';
 import '../application/settings_providers.dart';
 import '../data/settings_repository.dart';
 
@@ -74,10 +75,8 @@ class SettingsScreen extends ConsumerWidget {
               help: context.l10n.maxQualityHelp,
               value: quality ?? const AutomaticQuality(),
               options: [
-                (const AutomaticQuality(), context.l10n.qualityAutomatic),
-                (const MaximumQuality(), context.l10n.qualityMaximum),
-                for (final (bitrate, label) in qualityLimits)
-                  (LimitedQuality(bitrate), label),
+                for (final choice in qualityChoices)
+                  (choice, qualityLabel(choice, context.l10n)),
               ],
               onChanged: (v) => ref.read(qualityProvider.notifier).set(v),
             ),

@@ -747,6 +747,14 @@
       }
     }
   },
+  "quality": "Quality",
+  "@quality": {
+    "description": "Player menu: the streaming quality."
+  },
+  "qualityChangeFailed": "Could not change the quality.",
+  "@qualityChangeFailed": {
+    "description": "Snack bar when a change of quality in the player fails."
+  },
   "trackChangeFailed": "Could not change the track.",
   "@trackChangeFailed": {
     "description": "Snack bar when an audio or subtitle change fails."

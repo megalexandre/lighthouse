@@ -14,14 +14,14 @@ quality and how much of it to load ahead. The code is in
    spare, the more is loaded ahead.
 4. While the video loads, the app keeps learning the speed, so the next one
    often needs no measuring.
-
-The quality is picked when a video starts, and does not change while it plays.
-That comes next, in phase R4 of [the plan](../PLAN.md) (in Portuguese).
+5. If the network gets worse while a video plays, Automatic asks for a smaller
+   stream before the video stops.
 
 ## Which quality
 
-The setting is **Maximum quality**, in Settings. It belongs to the device, not
-to the user: it depends on the network the device is on.
+The setting is **Maximum quality** in Settings, and **Quality** in the player's
+settings panel. It belongs to the device, not to the user: it depends on the
+network the device is on.
 
 | Setting | The most the server may send | When the server cannot convert |
 | --- | --- | --- |
@@ -38,6 +38,33 @@ it is, and a 40 Mbps one is converted to 15.
   user who is not allowed one, and playing it then fails. So before playing a
   converted video, Automatic asks for the user's permissions, and without that
   one asks for the file as it is.
+
+## While a video plays
+
+Only in Automatic. Changing the quality opens the stream again, and the viewer
+sees it, so the app does it only when it pays.
+
+**Down**, when all of these hold:
+
+- less than 15 seconds are loaded ahead
+- they run out within 10 seconds, at the pace of the last 10 seconds
+- something is still coming in: a network that carries nothing would not carry
+  a smaller stream either
+- the network is really too slow: a heavy scene in a film it carries on the
+  whole does not count (only where the player tells the speed, on Linux and
+  Android, and only for a file played as it is)
+
+The new limit is again 75 % of what the network was seen to carry, and at least
+about a fifth of the bitrate before. If that is still too much, it goes down
+again. A server that cannot convert is asked once, and then the video plays on
+as it was.
+
+**Up** only where the video stops anyway:
+
+- at the next video, which measures the network again
+- when it is resumed after the connection was lost
+- after a pause of a minute or more, if the new limit is at least 1.25 times
+  the old one
 
 ## How much is loaded
 
@@ -82,14 +109,16 @@ may have no estimate yet. It is measured then, so in Automatic it can start up
 to 2 seconds later. With another quality, the server is asked for the video
 meanwhile.
 
-On a fast network this downloads up to 12.5 MB, at most once in 10 minutes.
+On a fast network this downloads up to 12.5 MB, normally at most once in 10
+minutes.
 
 **While a video loads.** On Linux and Android, mpv tells the speed of the data
 coming in, once a second. It counts only while the buffer is filling. Once the
 buffer is full, data comes in as fast as it is played, which says nothing
 about the network.
 
-An estimate holds for 10 minutes and is kept per server address: the same
+An estimate holds for 10 minutes, unless the quality had to go down since, and
+is kept per server address: the same
 server at home and from outside is at the end of two different networks.
 
 Two things are left out:
@@ -123,6 +152,8 @@ player, so their tests need neither.
 | [BufferBudget, BufferPlan](../../lib/features/streaming/domain/buffer_plan.dart) | The memory of each device, and what the policy decided |
 | [NetworkProbe](../../lib/features/streaming/data/network_probe.dart) | The download that measures |
 | [NetworkMeter](../../lib/features/streaming/application/network_meter.dart) | The speed, from a video that is loading |
+| [StreamMonitor](../../lib/features/streaming/application/stream_monitor.dart) | How a playing video holds up, from one look a second |
+| [AdaptationPolicy](../../lib/features/streaming/domain/adaptation_policy.dart) | When to go down, and what the network carries then |
 | [NetworkEstimateStore](../../lib/features/streaming/data/network_estimate_store.dart) | Keeps the last estimate on the device |
 
 A `QualityLimit` goes to the server in
@@ -141,6 +172,12 @@ INFO [streaming] network: 94.3 Mbps
 INFO [player] movie "Test Movie (2020)": directPlay, ... limit 70.7 Mbps, buffer 60 s ahead, at most 240 MB, ...
 ```
 
+A change while a video plays says why:
+
+```
+INFO [streaming] the network carries 5.0 Mbps of 10.0 Mbps: down to 3.7 Mbps
+```
+
 The line that starts with `mpv:`, written 5 seconds into a video and then every
 30 seconds, has `cache-speed` (in bytes per second, not bits) and
 `demuxer-cache-duration` (seconds loaded ahead).
@@ -148,6 +185,7 @@ The line that starts with `mpv:`, written 5 seconds into a video and then every
 ## Changing the numbers
 
 - **The share of the network, and the lowest quality:** `QualityPolicy`.
+- **When to go down:** `AdaptationPolicy`; the seconds it judges by, `StreamMonitor`.
 - **Seconds, and where each row starts:** `BufferPolicy`.
 - **Memory per device:** `BufferBudget`.
 - **Size and time of the download:** `JellyfinNetworkProbe`.

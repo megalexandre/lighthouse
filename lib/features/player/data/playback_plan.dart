@@ -65,6 +65,20 @@ class PlaybackPlan {
     return file.bitsPerSecond > limit.bitsPerSecond ? limit : null;
   }
 
+  /// The best guess of [bitrate], to compare with what the network carries:
+  /// the file's when nothing better is known.
+  Bitrate? get roughBitrate => bitrate ?? _most(limit);
+
+  /// Whether the server would send another stream if asked for [limit].
+  bool changesWithin(Bitrate? limit) => _most(limit) != _most(this.limit);
+
+  Bitrate? _most(Bitrate? limit) => switch (source.bitrate) {
+    final int file when limit == null || file <= limit.bitsPerSecond => Bitrate(
+      file,
+    ),
+    _ => limit,
+  };
+
   /// Whether the player can pick one of the file's own tracks (mpv). A
   /// browser plays the file's default audio and no subtitle in it: another
   /// track needs a new stream from the server ([RestartStream]).

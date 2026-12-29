@@ -859,16 +859,21 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
       MenuBarrier(onDismiss: _closeMenu),
       Positioned(
         right: tokens.space(6),
+        // The room a long page has on a phone on its side.
+        top: tokens.space(4),
         bottom: 88,
-        // Its own: its rows take the focus when it opens (autofocus), and
-        // the arrows stay among them.
-        child: FocusScope(
-          child: TrackMenu(
-            menuKey: _menuKey,
-            page: page,
-            session: session,
-            controller: c,
-            onClose: _closeMenu,
+        child: Align(
+          alignment: Alignment.bottomRight,
+          // Its own: its rows take the focus when it opens (autofocus), and
+          // the arrows stay among them.
+          child: FocusScope(
+            child: TrackMenu(
+              menuKey: _menuKey,
+              page: page,
+              session: session,
+              controller: c,
+              onClose: _closeMenu,
+            ),
           ),
         ),
       ),

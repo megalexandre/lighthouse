@@ -1622,7 +1622,7 @@ Etapas (como na A e na TV, primeiro o maior risco):
   aceita): a decidir entre o CI entregar o `.wgt` sem assinar (cada um assina com o seu certificado Samsung) ou o
   certificado do projeto nos secrets do GitHub.
 
-**R — Rede: buffer e qualidade automáticos (R1 a R3 feitas; R4 planejada)**
+**R — Rede: buffer e qualidade automáticos (feita: R1 a R4)**
 O app mede a rede até o servidor, escolhe a transmissão que cabe nela e decide quanto deixar carregado. Os números
 abaixo saíram da libmpv 0.37 do container contra um servidor HTTP de velocidade controlada (2026-12-26).
 
@@ -1693,9 +1693,22 @@ Decisões:
     (formato, faixa) continua desconhecida: o servidor escolhe o bitrate.
   - Limite conhecido: uma conversão não ensina a velocidade da rede, então uma medida baixa demais vale até vencer
     (10 minutos). A R4 trata disso.
-- **R4, adaptação durante o vídeo:** `StreamHealth`, `AdaptationPolicy` e `StreamMonitor`. Baixa a qualidade com
-  menos de 15 s de buffer, caindo, e a rede sem acompanhar; sobe só no próximo item ou ao retomar, porque a troca
-  reabre o stream. Qualidade no menu do player.
+- **R4, adaptação durante o vídeo (feita):**
+  - `StreamMonitor` olha o player uma vez por segundo (`StreamLook`: posição, até onde carregou, pausa, velocidade) e
+    diz como o vídeo vai (`StreamHealth`): quanto há à frente e quantos segundos de vídeo chegam por segundo. Só usa
+    o que todo player informa, então vale também na web. Uma busca, uma pausa ou outra velocidade recomeçam a conta.
+  - `AdaptationPolicy` manda baixar com menos de 15 s à frente, acabando em até 10 s no ritmo dos últimos 10. Antes
+    disso a média ainda conta os segundos bons, e o limite sairia alto demais (duas trocas em vez de uma). Não baixa
+    se nada chega, nem se a rede medida pelo mpv dá conta do vídeo (só uma cena pesada).
+  - O que a rede carrega nessa hora é a taxa de chegada vezes o bitrate do vídeo, e vale como estimativa só para esse
+    vídeo: não é gravada, e o próximo mede de novo. A `QualityPolicy` faz dela o limite, como na R3.
+  - Sobe só onde o vídeo para de qualquer jeito: no próximo item, ao retomar depois de uma queda, e ao voltar de uma
+    pausa de 1 minuto ou mais, se o novo limite for ao menos 1,25 vez o de antes.
+  - A troca reabre o stream de onde o vídeo está naquele instante (antes, de onde estava ao pedir). Uma reabertura
+    por vez. Servidor que não converte é consultado uma vez, e o vídeo segue.
+  - "Qualidade" no menu do player: a mesma escolha de Configurações, com o que a Automática decidiu ("Automática ·
+    6 Mbps"). O menu rola quando não cabe (celular deitado). Não aparece para música.
+  - Falta: conferir numa rede ruim de verdade, no celular e na TV.
 
 **F5+ — Pós-MVP (planejar em detalhe ao chegar)**
 MPRIS (D-Bus), gamepads (demais inputmaps; o controle remoto da TV entra na TV1), WebSocket de sessão (controle

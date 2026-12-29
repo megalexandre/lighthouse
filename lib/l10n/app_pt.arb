@@ -157,6 +157,8 @@
   "openFolder": "Abrir pasta",
   "themeIssues": "{count, plural, =1{1 problema de tema} other{{count} problemas de tema}}",
   "playbackStopped": "A reprodução parou em {position}: a conexão com o servidor caiu.",
+  "quality": "Qualidade",
+  "qualityChangeFailed": "Não foi possível trocar a qualidade.",
   "trackChangeFailed": "Não foi possível trocar a faixa.",
   "subtitlesOff": "Desligadas",
   "withShortcut": "{label} ({shortcut})",

@@ -581,6 +581,12 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get quality => 'Qualidade';
+
+  @override
+  String get qualityChangeFailed => 'Não foi possível trocar a qualidade.';
+
+  @override
   String get trackChangeFailed => 'Não foi possível trocar a faixa.';
 
   @override

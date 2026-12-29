@@ -15,6 +15,7 @@ import 'package:lighthouse/features/streaming/domain/network_estimate.dart';
 import 'package:lighthouse/features/streaming/domain/network_sample.dart';
 import 'package:lighthouse/features/streaming/domain/quality_choice.dart';
 import 'package:lighthouse/features/streaming/domain/quality_policy.dart';
+import 'package:lighthouse/features/streaming/domain/stream_health.dart';
 
 import '../../support/fakes.dart';
 
@@ -206,6 +207,137 @@ void main() {
         isNull,
       );
       expect(samples.hasListener, isFalse);
+    });
+  });
+
+  group('a stream watched as it plays', () {
+    late StreamController<StreamLook> looks;
+    late int changes;
+    late double position;
+    late double loadedTo;
+    setUp(() {
+      looks = StreamController(sync: true);
+      changes = 0;
+      position = 0;
+      loadedTo = 10;
+    });
+    tearDown(() => unawaited(looks.close()));
+
+    Future<void> play(int seconds, {required double loads}) async {
+      for (var i = 0; i < seconds; i++) {
+        loadedTo += loads;
+        if (position + 1 <= loadedTo) position += 1;
+        looks.add(
+          StreamLook(
+            position: Duration(milliseconds: (position * 1000).round()),
+            loadedTo: Duration(milliseconds: (loadedTo * 1000).round()),
+            duration: const Duration(hours: 1),
+            playing: true,
+          ),
+        );
+      }
+      await pumpEventQueue();
+    }
+
+    Future<void> pause(int seconds) async {
+      for (var i = 0; i < seconds; i++) {
+        looks.add(
+          const StreamLook(
+            position: Duration.zero,
+            loadedTo: Duration.zero,
+            duration: Duration(hours: 1),
+            playing: false,
+          ),
+        );
+      }
+    }
+
+    Future<StreamingAdvisor> watching({Bitrate? limit}) async {
+      final advisor = newAdvisor()..lookAtNetwork();
+      await advisor.bufferFor(film);
+      advisor.watch(
+        looks.stream,
+        bitrate: limit ?? film,
+        limit: limit,
+        onChange: () => changes++,
+      );
+      return advisor;
+    }
+
+    test('about to stop: a lower limit, that fits in what comes', () async {
+      probe.speed = const Bitrate(100000000);
+      final advisor = await watching();
+      await play(20, loads: 1);
+      expect(changes, 0);
+      await play(12, loads: 0.5);
+      expect(changes, 1);
+      final limit = await advisor.qualityLimit(song: false);
+      expect(limit!.bitrate.bitsPerSecond, closeTo(3750000, 500000));
+      // The network is seen as it is now, for the buffer as well.
+      expect((await advisor.bufferFor(limit.bitrate)).ahead.inMinutes, 5);
+    });
+
+    test('the next video measures again, and is not held back', () async {
+      probe.speed = const Bitrate(100000000);
+      final advisor = await watching();
+      await play(15, loads: 0.4);
+      expect(changes, 1);
+      expect(probe.measured, 1);
+      advisor.lookAtNetwork();
+      final limit = await advisor.qualityLimit(song: false);
+      expect(limit!.bitrate, const Bitrate(75000000));
+      expect(probe.measured, 2);
+      // A bad moment is not written down for the next start of the app.
+      expect((await estimates.read())?.measured, const Bitrate(100000000));
+    });
+
+    test("a quality of the user's stays, whatever happens", () async {
+      for (choice in const [
+        MaximumQuality(),
+        LimitedQuality(Bitrate(20000000)),
+      ]) {
+        looks = StreamController(sync: true);
+        await watching();
+        await play(40, loads: 0.3);
+        expect(changes, 0);
+      }
+    });
+
+    test('at the lowest there is: nothing lower to ask for', () async {
+      await watching(limit: const Bitrate(420000));
+      await play(40, loads: 0.3);
+      expect(changes, 0);
+    });
+
+    test('after a long pause, up again if the network is better', () async {
+      probe.speed = const Bitrate(4000000);
+      final advisor = await watching(limit: const Bitrate(3000000));
+      probe.speed = const Bitrate(100000000);
+      await play(5, loads: 1);
+      expect(changes, 0, reason: 'not while it plays');
+      await pause(60);
+      await play(1, loads: 1);
+      expect(changes, 1);
+      final limit = await advisor.qualityLimit(song: false);
+      expect(limit!.bitrate, const Bitrate(75000000));
+    });
+
+    test('after a long pause, about the same network: left alone', () async {
+      probe.speed = const Bitrate(4000000);
+      await watching(limit: const Bitrate(3000000));
+      probe.speed = const Bitrate(4500000);
+      await pause(60);
+      await play(1, loads: 1);
+      expect(changes, 0);
+    });
+
+    test('after a long pause, the file as it is: nothing to gain', () async {
+      probe.speed = const Bitrate(100000000);
+      await watching();
+      await pause(60);
+      await play(1, loads: 1);
+      expect(changes, 0);
+      expect(probe.measured, 1);
     });
   });
 }

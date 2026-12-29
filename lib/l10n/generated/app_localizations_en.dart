@@ -580,6 +580,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get quality => 'Quality';
+
+  @override
+  String get qualityChangeFailed => 'Could not change the quality.';
+
+  @override
   String get trackChangeFailed => 'Could not change the track.';
 
   @override

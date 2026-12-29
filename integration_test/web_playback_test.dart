@@ -11,6 +11,7 @@ import 'package:lighthouse/api/models/playback_report.dart';
 import 'package:lighthouse/core/platform.dart';
 import 'package:lighthouse/features/home/presentation/home_screen.dart';
 import 'package:lighthouse/features/item/presentation/item_screen.dart';
+import 'package:lighthouse/features/player/application/player_controller.dart';
 import 'package:lighthouse/features/player/data/player_engine.dart';
 import 'package:lighthouse/features/player/presentation/player_screen.dart';
 import 'package:lighthouse/features/streaming/data/network_probe.dart';
@@ -113,6 +114,29 @@ void main() {
     expect(video()!.currentSrc, startsWith('blob:'));
     // It loads whole segments, 3 s each.
     await loadsNoMoreThan(tester, engine, const Duration(seconds: 8));
+  });
+
+  testWidgets('another audio track, a new stream, keeps the speed', (
+    tester,
+  ) async {
+    await signInAsANewUser(tester);
+    await play(tester, Fixtures.testMovie, 'Movies');
+    final before = playerSession(tester);
+    await before.engine.setRate(1.5);
+    final other = before.plan.audioStreams.firstWhere(
+      (s) => s.index != before.audioStreamIndex,
+    );
+    final screen = tester.element(find.byType(PlayerScreen));
+    final request = tester
+        .widget<PlayerScreen>(find.byType(PlayerScreen))
+        .request;
+    await ProviderScope.containerOf(screen)
+        .read(playerControllerProvider(request).notifier)
+        .selectAudio(other.index);
+    final video = web.document.querySelector('video') as web.HTMLVideoElement?;
+    expect(playerSession(tester).audioStreamIndex, other.index);
+    expect(playerSession(tester).plan.url, isNot(before.plan.url));
+    expect(video?.playbackRate, 1.5);
   });
 
   testWidgets('an MP3 plays as it is, the token in its URL', (tester) async {

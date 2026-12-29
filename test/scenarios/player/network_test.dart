@@ -18,6 +18,17 @@ import './step/the_server_may_send_up_to_mbps.dart';
 import './step/the_video_plays_as.dart';
 import './step/my_quality_is.dart';
 import './step/the_server_may_send_any_bitrate.dart';
+import './step/it_plays_for_seconds_loading_in_each.dart';
+import './step/only_one_stream_was_opened.dart';
+import './step/it_went_on_from_where_it_was.dart';
+import './step/the_server_cannot_convert.dart';
+import './step/the_network_carries_mbps_after_minutes_paused.dart';
+import './step/the_movie_plays_as_a_transcode.dart';
+import './step/i_pick_the_speed.dart';
+import './step/i_pick_the_quality_in_the_settings_panel.dart';
+import './step/it_plays_at_times.dart';
+import './step/i_see.dart';
+import './step/the_app_runs_on_a.dart';
 
 void main() {
   setUpAll(() async {
@@ -260,6 +271,227 @@ void main() {
       } finally {
         await afterEach(
           '''A limit of mine holds, however fast the network''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The network gets worse: down before the video stops''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The network gets worse: down before the video stops''');
+        await bddSetUp(tester);
+        await theNetworkCarriesMbpsAndTheVideosTake(tester, 100, 10);
+        await iPlay(tester, 'movie-1');
+        await itPlaysForSecondsLoadingInEach(tester, 30, 1);
+        await onlyOneStreamWasOpened(tester);
+        await itPlaysForSecondsLoadingInEach(tester, 12, 0.5);
+        await theServerMaySendUpToMbps(tester, 3.75);
+        await theVideoPlaysAs(tester, 'a transcode');
+        await itWentOnFromWhereItWas(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The network gets worse: down before the video stops''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A server that cannot convert: the video plays on''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A server that cannot convert: the video plays on''');
+        await bddSetUp(tester);
+        await theNetworkCarriesMbpsAndTheVideosTake(tester, 100, 10);
+        await theServerCannotConvert(tester);
+        await iPlay(tester, 'movie-1');
+        await itPlaysForSecondsLoadingInEach(tester, 40, 0.4);
+        await onlyOneStreamWasOpened(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A server that cannot convert: the video plays on''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The network gets worse, but I chose the quality: it stays''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''The network gets worse, but I chose the quality: it stays''');
+        await bddSetUp(tester);
+        await theNetworkCarriesMbpsAndTheVideosTake(tester, 100, 10);
+        await myQualityIs(tester, 'Maximum');
+        await iPlay(tester, 'movie-1');
+        await itPlaysForSecondsLoadingInEach(tester, 40, 0.4);
+        await onlyOneStreamWasOpened(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The network gets worse, but I chose the quality: it stays''',
+          success,
+        );
+      }
+    });
+    testWidgets('''Up again after a long pause''', (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''Up again after a long pause''');
+        await bddSetUp(tester);
+        await theNetworkCarriesMbpsAndTheVideosTake(tester, 8, 10);
+        await iPlay(tester, 'movie-1');
+        await theServerMaySendUpToMbps(tester, 6);
+        await theNetworkCarriesMbpsAfterMinutesPaused(tester, 100, 2);
+        await theVideoPlaysAs(tester, 'it is');
+        await itWentOnFromWhereItWas(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Up again after a long pause''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''Converted for its format: nothing to gain from a better network''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Converted for its format: nothing to gain from a better network''');
+        await bddSetUp(tester);
+        await theNetworkCarriesMbpsAndTheVideosTake(tester, 100, 10);
+        await theMoviePlaysAsATranscode(tester);
+        await iPlay(tester, 'movie-1');
+        await theNetworkCarriesMbpsAfterMinutesPaused(tester, 400, 2);
+        await onlyOneStreamWasOpened(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Converted for its format: nothing to gain from a better network''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The speed stays when the quality changes''', (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''The speed stays when the quality changes''');
+        await bddSetUp(tester);
+        await theNetworkCarriesMbpsAndTheVideosTake(tester, 100, 10);
+        await iPlay(tester, 'movie-1');
+        await iTapTheButton(tester, 'settings');
+        await iPickTheSpeed(tester, 1.5);
+        await iPickTheQualityInTheSettingsPanel(tester, '4 Mbps');
+        await theVideoPlaysAs(tester, 'a transcode');
+        await itPlaysAtTimes(tester, 1.5);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The speed stays when the quality changes''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The quality, from the settings panel''', (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''The quality, from the settings panel''');
+        await bddSetUp(tester);
+        await theNetworkCarriesMbpsAndTheVideosTake(tester, 100, 10);
+        await iPlay(tester, 'movie-1');
+        await iPickTheQualityInTheSettingsPanel(tester, '4 Mbps');
+        await theServerMaySendUpToMbps(tester, 4);
+        await theVideoPlaysAs(tester, 'a transcode');
+        await itWentOnFromWhereItWas(tester);
+        await iPickTheQualityInTheSettingsPanel(tester, 'Maximum');
+        await theServerMaySendAnyBitrate(tester);
+        await theVideoPlaysAs(tester, 'it is');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The quality, from the settings panel''',
+          success,
+        );
+      }
+    });
+    testWidgets(
+        '''A quality that changes nothing does not open the video again''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A quality that changes nothing does not open the video again''');
+        await bddSetUp(tester);
+        await theNetworkCarriesMbpsAndTheVideosTake(tester, 100, 10);
+        await iPlay(tester, 'movie-1');
+        await iPickTheQualityInTheSettingsPanel(tester, '20 Mbps');
+        await onlyOneStreamWasOpened(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A quality that changes nothing does not open the video again''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The settings panel tells what Automatic came to''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''The settings panel tells what Automatic came to''');
+        await bddSetUp(tester);
+        await theNetworkCarriesMbpsAndTheVideosTake(tester, 8, 10);
+        await iPlay(tester, 'movie-1');
+        await iTapTheButton(tester, 'settings');
+        await iSee(tester, 'Automatic · 6 Mbps');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The settings panel tells what Automatic came to''',
+          success,
+        );
+      }
+    });
+    testWidgets('''All the qualities, on a phone on its side''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''All the qualities, on a phone on its side''');
+        await bddSetUp(tester);
+        await theAppRunsOnA(tester, 'phone on its side');
+        await iPlay(tester, 'movie-1');
+        await iPickTheQualityInTheSettingsPanel(tester, '420 kbps');
+        await theServerMaySendUpToMbps(tester, 0.42);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''All the qualities, on a phone on its side''',
           success,
         );
       }

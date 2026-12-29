@@ -593,6 +593,9 @@ class FakePlaybackRepository implements PlaybackRepository {
   /// the server does.
   QualityLimit? limit;
 
+  /// Whether the server converts. If not, a limit only advised gives way.
+  bool converts = true;
+
   @override
   Future<PlaybackPlan> prepare(
     BaseItemDto item, {
@@ -604,7 +607,8 @@ class FakePlaybackRepository implements PlaybackRepository {
   }) async {
     if (failures['prepare'] case final Failure f) throw f;
     this.limit = limit;
-    final most = limit?.bitrate;
+    final givesWay = !converts && (limit?.advised ?? false);
+    final most = givesWay ? null : limit?.bitrate;
     final fits = most == null || (bitrate ?? 0) <= most.bitsPerSecond;
     final method = fits ? this.method : PlayMethod.transcode;
     prepareCalls.add((start, audioStreamIndex, subtitleStreamIndex));
@@ -735,6 +739,8 @@ class FakePlayerEngine implements PlayerEngine {
     openedHeaders = headers;
     openedStart = start;
     openedBuffer = buffer;
+    // As in a browser: a new stream starts at normal speed.
+    rate = 1;
     position = start;
     duration = const Duration(minutes: 10);
     _duration.add(duration);
