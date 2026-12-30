@@ -16,7 +16,12 @@ itself; these are what it cannot find:
   e1c3ce6e270cb5e0c20816b379ad9f2c1309972697c505f508de92bf5e7d6659 (the
   release and hash pdfium_dart 0.4.3 pins). `freetype.txt` comes in
   Latin-1, converted to UTF-8 (Flutter reads assets as UTF-8).
+- `android/`: libmpv for Android and the libraries built into it, from
+  media_kit_libs_android_video 1.3.8 (libmpv-android-video-build v1.1.7).
+  Each project's license files as they are in the source that
+  `tool/android_sources.sh` downloads; update them when its list changes.
+  FFmpeg and mpv are built without their GPL parts there: LGPL v3 and
+  v2.1 or later. The LGPL v3 adds to the GPL v3, which is `lighthouse.txt`.
 
 The fonts' licenses are the OFL files in `assets/fonts/`. The libraries the
-desktop and Android builds bundle (mpv, FFmpeg...) come with those builds'
-own notices.
+desktop build bundles (mpv, FFmpeg...) come with that build's own notices.

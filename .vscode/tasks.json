@@ -38,12 +38,21 @@
       "problemMatcher": []
     },
     {
-      // The phone and TV app (arm64): build/app/outputs/flutter-apk/app-release.apk,
-      // signed with Flutter's debug key for now (see docs/guides/releasing.md,
-      // "Android"). No build lock: it does not touch linux/flutter/ephemeral/.
+      // The phone and TV app (arm64): build/Lighthouse-<version>-android-arm64.apk,
+      // signed with the release key (see tool/build_apk.sh). No build lock:
+      // it does not touch linux/flutter/ephemeral/.
       "label": "Build: APK release",
       "type": "shell",
-      "command": "flutter build apk --release --target-platform android-arm64",
+      "command": "tool/build_apk.sh",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      // The bundle for Google Play: build/Lighthouse-<version>.aab, signed
+      // with the release key (see tool/build_aab.sh).
+      "label": "Build: Android app bundle (.aab)",
+      "type": "shell",
+      "command": "tool/build_aab.sh",
       "group": "build",
       "problemMatcher": []
     },

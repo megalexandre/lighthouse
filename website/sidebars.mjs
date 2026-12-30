@@ -47,6 +47,12 @@ export default {
         'docs/guides/releasing',
       ],
     },
+    {
+      type: 'category',
+      label: 'Privacy policy',
+      link: { type: 'doc', id: 'docs/guides/privacy' },
+      items: ['docs/guides/privacy.pt-BR'],
+    },
     'docs/guides/credits',
   ],
 };

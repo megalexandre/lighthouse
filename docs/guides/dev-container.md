@@ -99,7 +99,8 @@ site.
 | --- | --- |
 | Build: Linux release | The release app, in `build/linux/x64/release/bundle/`. |
 | Build: AppImage | `build/Lighthouse-<version>-x86_64.AppImage`. |
-| Build: APK release | The Android app (arm64), in `build/app/outputs/flutter-apk/`. |
+| Build: APK release | The Android app (arm64), signed with the release key: `build/Lighthouse-<version>-android-arm64.apk`. |
+| Build: Android app bundle (.aab) | The bundle for Google Play, signed with the release key: `build/Lighthouse-<version>.aab`. |
 | Build: web zip | `build/Lighthouse-<version>-web.zip`. |
 | Build: Jellyfin plugin zip | The server plugin that serves the web app: `build/Lighthouse-<version>-jellyfin-plugin.zip`. |
 | Build: Samsung TV (.wgt) | The Samsung TV app, signed with your Samsung certificate: `build/Lighthouse-<version>.wgt`. |

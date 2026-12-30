@@ -49,25 +49,28 @@ Started by hand on a tag, saying what it carries; CI
 check has passed:
 
 1. Set the version in `pubspec.yaml` and `appVersion` in
-   `lib/core/config.dart` (a test checks they match); commit, push.
+   `lib/core/config.dart` (a test checks they match); commit, push. Raise
+   the number after the `+` too: Google Play takes each one once.
 2. `git tag -a v0.1.0 -m "What changed"` and `git push origin v0.1.0`.
    The tag's message becomes the plugin's changelog in Jellyfin. Pushing
    the tag runs nothing by itself.
 3. Actions → lighthouse → Run workflow, "Use workflow from" the tag, and
-   tick what the release carries (all three by default):
+   tick what the release carries (all four by default):
 
    ```sh
-   gh workflow run lighthouse --ref v0.1.0 -f appimage=true -f web=false -f plugin=true
+   gh workflow run lighthouse --ref v0.1.0 -f appimage=true -f android=true -f web=false -f plugin=true
    ```
 
    A ref that is not a tag, a tag that is not the pubspec version, or
    nothing ticked stops the release. What is left out is not built for it
-   (the AppImage) or not published (the web zip and the plugin, still
+   (the AppImage, the Android app) or not published (the web zip and the plugin, still
    built as checks: the plugin serves the web build).
 
 The Release holds what was ticked: the AppImage and
 `Lighthouse-<version>-x86_64-sources.tar` (the source of the libraries it
-carries, fetched by the release job), the web zip, the Jellyfin plugin.
+carries, fetched by the release job), the Android APK and
+`Lighthouse-<version>-android-sources.tar` (the same for its libraries), the
+web zip, the Jellyfin plugin.
 It always holds `manifest.json`, the plugin repository
 (`tool/release_manifest.py`: every version so far, newest first, each with
 its zip's MD5); a release without the plugin carries the last one
@@ -81,17 +84,59 @@ https://github.com/megalexandre/lighthouse/releases/latest/download/manifest.jso
 "latest" follows each new release, so new versions show up as updates.
 The repository must be public: the server downloads without signing in.
 
+The app bundle for Google Play is not in the Release: download the artifact
+`google-play` from the run's page (Actions), unzip it and upload the `.aab`
+in Play Console, to the internal test first.
+
+Job `android` signs with the release key, from two repository secrets.
+Pull requests and `main` build the same with a key made for that run. The
+job stops if the key is not the one Google Play has. To set the secrets
+again:
+
+```sh
+base64 -w0 android/release.jks | gh secret set ANDROID_RELEASE_KEYSTORE
+gh secret set ANDROID_KEY_PROPERTIES < android/key.properties
+```
+
 Once the Release is out, job `docs-deploy` publishes the
 [documentation site](#documentation-site) of the same tag to GitHub Pages.
 
 ## Android
 
 ```sh
-flutter build apk --release --target-platform android-arm64   # → build/app/outputs/flutter-apk/app-release.apk
+tool/android_key.sh   # once: the release key
+tool/build_aab.sh     # → build/Lighthouse-<version>.aab, for Google Play
+tool/build_apk.sh     # → build/Lighthouse-<version>-android-arm64.apk, to install by hand
+tool/android_sources.sh   # → build/Lighthouse-<version>-android-sources.tar, published with it
 ```
 
-For phones (arm64). Signed with Flutter's debug key for now, so a later
-build signed with the release key won't install over it: uninstall first.
+- **The release key** is `android/release.jks`, and its password is in
+  `android/key.properties`. Git ignores both: back them up together, and
+  copy them to any other machine that makes releases. Android installs an
+  update only when the same key signed it.
+- **The bundle** (`.aab`) is what Google Play takes: it carries every ABI,
+  and the store makes each device's APK from it. The script stops when
+  there is no release key, and checks that the bundle is signed with it.
+  Google Play takes each version code once: raise the number after the
+  `+` of `version` in `pubspec.yaml` before each upload.
+- **The APK** is for installing by hand on arm64 devices. It has the
+  bundle's version code (Flutter would add 2000 to an APK of one ABI), so
+  the store can update it. `flutter build apk` without a release key signs
+  with Flutter's debug key. A build signed with one key won't install over
+  a build signed with the other: uninstall first, which erases the app's
+  data on the device.
+- **The libraries' source**: the app carries media_kit's libmpv and what is
+  built into it (FFmpeg, libass...), LGPL. `tool/android_sources.sh`
+  downloads the exact commits they were built from, with the build scripts
+  and patches. It fails when `media_kit_libs_android_video` moves to other
+  binaries, until its list and `assets/licenses/android/` follow.
+- **Not beside the tests**: `flutter test` writes the test plugins into a
+  file the Android build reads.
+- **Play App Signing**: when you create the app in Play Console, choose to
+  use your own key and give it this one, instead of letting Google make
+  one. The store's app and the APK then have the same signature, and one
+  updates the other.
+
 The first build takes ~20 min (Gradle and the libmpv download). The
 emulator is `tool/emulator.sh`: see `.devcontainer/README.md`, "Android".
 
@@ -203,6 +248,6 @@ tag).
 ## License
 
 GPL-3.0-or-later ([LICENSE](../../LICENSE)). It has to be the GPL: the Linux and
-Android builds bundle libmpv and ffmpeg built as GPL (v3 on Android), and
+Android builds bundle libmpv and ffmpeg (GPL on Linux, LGPL v3 on Android), and
 the server plugin links against Jellyfin's GPL libraries. Code from
 jellyfin-desktop (GPLv2 only) cannot come in: port its logic, not its code.

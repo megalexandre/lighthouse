@@ -741,7 +741,7 @@ abstract class AppLocalizations {
   /// **'Account'**
   String get account;
 
-  /// Settings heading: the app's version and licenses.
+  /// Settings heading: the app's version, licenses and privacy policy.
   ///
   /// In en, this message translates to:
   /// **'About'**
@@ -758,6 +758,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open source licenses'**
   String get openSourceLicenses;
+
+  /// Settings, About: opens the privacy policy in the browser; also the title over its address where there is no browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
 
   /// Settings: preferred audio language.
   ///

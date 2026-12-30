@@ -555,7 +555,7 @@
   },
   "about": "About",
   "@about": {
-    "description": "Settings heading: the app's version and licenses."
+    "description": "Settings heading: the app's version, licenses and privacy policy."
   },
   "appLicense": "Free software under the GNU GPL, version 3 or later.",
   "@appLicense": {
@@ -564,6 +564,10 @@
   "openSourceLicenses": "Open source licenses",
   "@openSourceLicenses": {
     "description": "Settings, About: opens the list of the licenses of everything the app is built with."
+  },
+  "privacyPolicy": "Privacy policy",
+  "@privacyPolicy": {
+    "description": "Settings, About: opens the privacy policy in the browser; also the title over its address where there is no browser."
   },
   "audioLanguage": "Audio language",
   "@audioLanguage": {

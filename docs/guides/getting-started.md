@@ -37,10 +37,10 @@ server of your own instead, see [releasing](releasing.md#web).
 
 ## Android
 
-We'll arrive at the store at some point, but until then
-Download the `.apk` file on your phone or tablet and open it. Android asks
-you to allow installing apps from your browser or file manager the first
-time.
+We'll arrive at the store at some point. Until then, download
+`Lighthouse-<version>-android-arm64.apk` on your phone or tablet and open
+it. Android asks you to allow installing apps from your browser or file
+manager the first time.
 
 
 

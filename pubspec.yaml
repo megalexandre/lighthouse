@@ -55,6 +55,9 @@ dependencies:
   # and its text). Linux has no share sheet (the card is saved), the web uses
   # the browser's Web Share API itself. Pinned: native code.
   share_plus: 13.3.1
+  # The privacy policy in the system's browser (Settings, About). share_plus
+  # already brings it. Pinned to the version that resolves with it.
+  url_launcher: 6.3.3
   # Book reader: PDF pages (PDFium), comics (CBZ = a zip of images).
   # Pinned: versions with a few weeks of use behind them.
   pdfrx: 2.11.0
@@ -106,6 +109,7 @@ flutter:
     # (assets/licenses/README.md); the fonts' come from assets/fonts/.
     - assets/licenses/
     - assets/licenses/pdfium/
+    - assets/licenses/android/
     - assets/fonts/OFL.txt
     - assets/fonts/Inter-OFL.txt
     - assets/fonts/Literata-OFL.txt

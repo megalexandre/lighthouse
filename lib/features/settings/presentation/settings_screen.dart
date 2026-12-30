@@ -9,6 +9,7 @@ import '../../../api/models/user_configuration.dart';
 import '../../../core/config.dart';
 import '../../../core/failure.dart';
 import '../../../core/input_kind.dart';
+import '../../../core/links.dart';
 import '../../../core/log.dart';
 import '../../../core/platform.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -30,7 +31,7 @@ import '../data/settings_repository.dart';
 /// when subtitles show, next episode autoplay (the user's, on the server);
 /// on touch, the player's swipes (this device);
 /// the app's look (theme and mode, this device; docs/THEMES.md); the
-/// app's version and licenses.
+/// app's version, licenses and privacy policy.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -47,6 +48,7 @@ class SettingsScreen extends ConsumerWidget {
   static const themesFolder = Key('settings.themesFolder');
   static const themeIssues = Key('settings.themeIssues');
   static const licensesButton = Key('settings.licenses');
+  static const privacyButton = Key('settings.privacy');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -119,11 +121,49 @@ class SettingsScreen extends ConsumerWidget {
                 applicationLegalese: context.l10n.appLicense,
               ),
             ),
+            const _PrivacyPolicy(),
           ],
         ),
       ),
     );
   }
+}
+
+/// Opens the privacy policy in the browser. On a TV (few have one), or where
+/// nothing opens it, shows its address, to read on another device.
+class _PrivacyPolicy extends ConsumerWidget {
+  const _PrivacyPolicy();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ListTile(
+    key: SettingsScreen.privacyButton,
+    leading: const Icon(Icons.privacy_tip_outlined),
+    title: Text(context.l10n.privacyPolicy),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: () async {
+      final link = privacyPolicyUrl(
+        Localizations.localeOf(context).languageCode,
+      );
+      final opened =
+          inputKind(context) != InputKind.remote &&
+          await ref.read(linkOpenerProvider)(link);
+      if (opened || !context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.l10n.privacyPolicy),
+          content: SelectableText('$link'),
+          actions: [
+            TextButton(
+              autofocus: focusOnOpen(context),
+              onPressed: () => Navigator.pop(context),
+              child: Text(context.l10n.close),
+            ).withFocusRing(context),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 /// The player's swipes (this device's): a phone's, since only touch has
