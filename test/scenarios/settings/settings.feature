@@ -102,3 +102,21 @@ Feature: Settings
     Then I see {'Free software under the GNU GPL, version 3 or later.'}
     When I open the open source licenses
     Then the licenses page is for {'Lighthouse'}
+
+  Scenario: The privacy policy opens in the browser
+    When I open Settings
+    And I open the privacy policy
+    Then the browser opens {'https://megalexandre.github.io/lighthouse/docs/guides/privacy'}
+
+  Scenario: Without a browser, the privacy policy's address is shown
+    Given there is no browser
+    When I open Settings
+    And I open the privacy policy
+    Then I see {'https://megalexandre.github.io/lighthouse/docs/guides/privacy'}
+
+  Scenario: On a TV, the privacy policy's address is shown
+    Given the app runs on a {'TV'}
+    When I open Settings
+    And I open the privacy policy
+    Then the browser opens nothing
+    And I see {'https://megalexandre.github.io/lighthouse/docs/guides/privacy'}

@@ -2,13 +2,14 @@
 
 [Read in English](privacy.md)
 
-*Aplicativo Lighthouse para Android, Linux e navegador. Última atualização: 29
+*Aplicativo Lighthouse para Android, Linux e navegador. Última atualização: 30
 de dezembro de 2026.*
 
 O Lighthouse é um cliente gratuito e de código aberto para servidores
-Jellyfin. **Nós, os desenvolvedores, não coletamos nenhum dado sobre você.** O
-app não tem anúncios, estatísticas de uso nem relatórios de erro, e não temos
-nenhum servidor com o qual ele se comunique.
+Jellyfin, desenvolvido por Alexandre Bezerra de Queiroz ("nós", nesta
+política). **Não coletamos nenhum dado sobre você.** O app não tem anúncios,
+estatísticas de uso nem relatórios de erro, e não temos nenhum servidor com o
+qual ele se comunique.
 
 O app se conecta ao servidor Jellyfin cujo endereço você informa. Esse
 servidor é seu ou de alguém que você conhece, não nosso.
@@ -46,13 +47,13 @@ casa.
 - Seus marcadores, destaques, notas e notas de voz.
 - No Android e no Linux, um registro técnico (log), para investigar problemas.
   Senhas e tokens de acesso são removidos dele, mas ele pode conter o endereço
-  do servidor e o que o app pediu a ele, inclusive buscas. O log nunca é enviado a ninguém: só
-  sai do aparelho se você o copiar.
+  do servidor e o que o app pediu a ele, inclusive buscas. O log nunca é
+  enviado a ninguém: só sai do aparelho se você o copiar.
 
 **Backup do Android:** se o backup estiver ativado nas configurações do
 Android, o Google pode guardar uma cópia dos arquivos do app na sua conta
-Google. Isso inclui preferências, marcadores, destaques, notas, notas de voz e
-o log. O token de acesso e o identificador da instalação ficam de fora. Você
+Google. Isso inclui preferências, marcadores, destaques, notas e notas de voz.
+O token de acesso, o identificador da instalação e o log ficam de fora. Você
 pode desativar o backup nas configurações do Android.
 
 ## Microfone

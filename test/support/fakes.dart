@@ -28,6 +28,7 @@ import 'package:lighthouse/core/device_levels.dart';
 import 'package:lighthouse/core/failure.dart';
 import 'package:lighthouse/core/floating_window.dart';
 import 'package:lighthouse/core/input_kind.dart';
+import 'package:lighthouse/core/links.dart';
 import 'package:lighthouse/core/storage.dart';
 import 'package:lighthouse/core/theme/appearance.dart';
 import 'package:lighthouse/core/theme/theme_catalog.dart';
@@ -1483,6 +1484,12 @@ class TestApp {
 
   /// Folders the app asked the desktop to open, in order.
   final openedFolders = <String>[];
+
+  /// Links the app asked the browser to open, in order.
+  final openedLinks = <String>[];
+
+  /// Whether there is a browser to open them.
+  bool hasBrowser = true;
   final servers = FakeServerRepository();
   final auth = FakeAuthRepository();
   final library = FakeLibraryRepository();
@@ -1567,6 +1574,10 @@ class TestApp {
     folderOpenerProvider.overrideWithValue(
       (path) async => openedFolders.add(path),
     ),
+    linkOpenerProvider.overrideWithValue((link) async {
+      if (hasBrowser) openedLinks.add('$link');
+      return hasBrowser;
+    }),
     serverRepositoryProvider.overrideWithValue(servers),
     authRepositoryProvider.overrideWithValue(auth),
     libraryRepositoryProvider.overrideWithValue(library),

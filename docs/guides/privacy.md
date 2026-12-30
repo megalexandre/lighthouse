@@ -3,11 +3,12 @@
 [Leia em português](privacy.pt-BR.md)
 
 *Lighthouse app for Android, Linux and the browser. Last updated: December
-29, 2026.*
+30, 2026.*
 
-Lighthouse is a free, open source client for Jellyfin servers. **We, its
-developers, collect no data about you.** The app has no ads, no analytics
-and no crash reports, and we run no server that it talks to.
+Lighthouse is a free, open source client for Jellyfin servers, developed by
+Alexandre Bezerra de Queiroz ("we" in this policy). **We collect no data about
+you.** The app has no ads, no analytics and no crash reports, and we run no
+server that it talks to.
 
 The app connects to the Jellyfin server whose address you type in. That
 server belongs to you or to someone you know, not to us.
@@ -44,14 +45,14 @@ sent, your password included. Prefer `https://`, above all away from home.
 - Your bookmarks, highlights, notes and voice notes.
 - On Android and Linux, a technical log, to investigate problems. Passwords
   and access tokens are removed from it, but it can hold the server's address
-  and what the app asked it for, searches included. It is never sent to anyone: it leaves the
-  device only if you copy it.
+  and what the app asked it for, searches included. It is never sent to
+  anyone: it leaves the device only if you copy it.
 
 **Android backup:** if backup is turned on in Android's settings, Google may
 keep a copy of the app's files in your Google account. That includes your
-preferences, bookmarks, highlights, notes, voice notes and the log. The
-access token and the installation's identifier are left out. You can turn
-backup off in Android's settings.
+preferences, bookmarks, highlights, notes and voice notes. The access token,
+the installation's identifier and the log are left out. You can turn backup
+off in Android's settings.
 
 ## Microphone
 

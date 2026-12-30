@@ -1063,12 +1063,13 @@ Achados no código, que no Android quebram sem erro visível:
   - Feito: `tool/android_key.sh` cria a chave de release (`android/release.jks` e `android/key.properties`, fora do
     git); o `build.gradle.kts` assina com ela quando existe, senão com a de debug; `tool/build_aab.sh` gera e
     confere o AAB.
-  - Política de privacidade: rascunho em `docs/guides/privacy.md` e `privacy.pt-BR.md`, publicado com o site. Quem
-    mudar o que o app envia ou guarda atualiza os dois.
-  - Falta para a Play Store: um link para a política dentro do app (exigência do Google), ficha e declarações
-    (segurança dos dados, serviço em primeiro plano), um servidor de demonstração para a revisão, o teste fechado
-    (12 testadores por 14 dias, em conta pessoal nova) e os avisos e o fonte das bibliotecas nativas (ver "Licenças
-    no app", na W5).
+  - Política de privacidade: `docs/guides/privacy.md` e `privacy.pt-BR.md`, publicada com o site. Quem mudar o que o
+    app envia ou guarda atualiza as duas. O app abre a do seu idioma em Configurações → Sobre
+    (`lib/core/links.dart`, com o `url_launcher`); na TV, ou sem navegador, mostra o endereço. Os logs ficam fora do
+    backup do Android; as notas de voz entram nele.
+  - Falta para a Play Store: ficha e declarações (segurança dos dados, serviço em primeiro plano), um servidor de
+    demonstração para a revisão, o teste fechado (12 testadores por 14 dias, em conta pessoal nova) e os avisos e o
+    fonte das bibliotecas nativas (ver "Licenças no app", na W5).
   - `tool/build_apk.sh`: release, um APK por ABI, assinado com uma chave fora do repo (secrets na CI). Smoke test
     do APK no emulador, como o AppImage.
   - CI: um job com emulador x86_64 (os runners Ubuntu têm KVM) e o servidor de teste em `10.0.2.2:8096`.

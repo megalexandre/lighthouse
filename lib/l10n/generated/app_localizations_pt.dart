@@ -413,6 +413,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get openSourceLicenses => 'Licenças de código aberto';
 
   @override
+  String get privacyPolicy => 'Política de privacidade';
+
+  @override
   String get audioLanguage => 'Idioma do áudio';
 
   @override

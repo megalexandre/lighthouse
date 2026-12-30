@@ -44,6 +44,11 @@ import './step/i_play_the_episode.dart';
 import './step/the_player_is.dart';
 import './step/i_open_the_open_source_licenses.dart';
 import './step/the_licenses_page_is_for.dart';
+import './step/i_open_the_privacy_policy.dart';
+import './step/the_browser_opens.dart';
+import './step/there_is_no_browser.dart';
+import './step/the_app_runs_on_a.dart';
+import './step/the_browser_opens_nothing.dart';
 
 void main() {
   setUpAll(() async {
@@ -318,6 +323,69 @@ void main() {
       } finally {
         await afterEach(
           '''The licenses of what the app is built with''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The privacy policy opens in the browser''', (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''The privacy policy opens in the browser''');
+        await bddSetUp(tester);
+        await iOpenSettings(tester);
+        await iOpenThePrivacyPolicy(tester);
+        await theBrowserOpens(tester,
+            'https://megalexandre.github.io/lighthouse/docs/guides/privacy');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The privacy policy opens in the browser''',
+          success,
+        );
+      }
+    });
+    testWidgets('''Without a browser, the privacy policy's address is shown''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''Without a browser, the privacy policy's address is shown''');
+        await bddSetUp(tester);
+        await thereIsNoBrowser(tester);
+        await iOpenSettings(tester);
+        await iOpenThePrivacyPolicy(tester);
+        await iSee(tester,
+            'https://megalexandre.github.io/lighthouse/docs/guides/privacy');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''Without a browser, the privacy policy's address is shown''',
+          success,
+        );
+      }
+    });
+    testWidgets('''On a TV, the privacy policy's address is shown''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''On a TV, the privacy policy's address is shown''');
+        await bddSetUp(tester);
+        await theAppRunsOnA(tester, 'TV');
+        await iOpenSettings(tester);
+        await iOpenThePrivacyPolicy(tester);
+        await theBrowserOpensNothing(tester);
+        await iSee(tester,
+            'https://megalexandre.github.io/lighthouse/docs/guides/privacy');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''On a TV, the privacy policy's address is shown''',
           success,
         );
       }
