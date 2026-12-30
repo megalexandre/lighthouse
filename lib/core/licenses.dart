@@ -36,6 +36,26 @@ const bundledLicenses = <(List<String>, String)>[
   (['LLVM libc'], 'assets/licenses/pdfium/llvm-libc.txt'),
   (['simdutf'], 'assets/licenses/pdfium/simdutf.txt'),
   (['zlib'], 'assets/licenses/pdfium/zlib.txt'),
+  // What the Android app plays media with (tool/android_sources.sh).
+  (['mpv'], 'assets/licenses/android/mpv.txt'),
+  (['mpv'], 'assets/licenses/android/mpv-lgpl-2.1.txt'),
+  (['FFmpeg'], 'assets/licenses/android/ffmpeg.md'),
+  (['FFmpeg'], 'assets/licenses/android/ffmpeg-lgpl-3.txt'),
+  (['Mbed TLS'], 'assets/licenses/android/mbedtls.txt'),
+  (['dav1d'], 'assets/licenses/android/dav1d.txt'),
+  (['libxml2'], 'assets/licenses/android/libxml2.txt'),
+  (['libass'], 'assets/licenses/android/libass.txt'),
+  (['FreeType'], 'assets/licenses/android/freetype.txt'),
+  (['FriBidi'], 'assets/licenses/android/fribidi.txt'),
+  (['HarfBuzz'], 'assets/licenses/android/harfbuzz.txt'),
+  (
+    ['media-kit-android-helper'],
+    'assets/licenses/android/media-kit-android-helper.txt',
+  ),
+  (
+    ['libmpv-android-video-build'],
+    'assets/licenses/android/libmpv-android-video-build.txt',
+  ),
 ];
 
 /// Adds [bundledLicenses] to the license page (Settings → About), once,

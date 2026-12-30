@@ -38,12 +38,12 @@
       "problemMatcher": []
     },
     {
-      // The phone and TV app (arm64): build/app/outputs/flutter-apk/app-release.apk,
-      // signed with the release key when there is one, else Flutter's debug
-      // key (see docs/guides/releasing.md, "Android"). No build lock: it does not touch linux/flutter/ephemeral/.
+      // The phone and TV app (arm64): build/Lighthouse-<version>-android-arm64.apk,
+      // signed with the release key (see tool/build_apk.sh). No build lock:
+      // it does not touch linux/flutter/ephemeral/.
       "label": "Build: APK release",
       "type": "shell",
-      "command": "flutter build apk --release --target-platform android-arm64",
+      "command": "tool/build_apk.sh",
       "group": "build",
       "problemMatcher": []
     },

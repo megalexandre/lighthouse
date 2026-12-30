@@ -1062,22 +1062,26 @@ Achados no código, que no Android quebram sem erro visível:
 - **A2d, build, testes e release:**
   - Feito: `tool/android_key.sh` cria a chave de release (`android/release.jks` e `android/key.properties`, fora do
     git); o `build.gradle.kts` assina com ela quando existe, senão com a de debug; `tool/build_aab.sh` gera e
-    confere o AAB.
+    confere o AAB; `tool/build_apk.sh`, o APK arm64, com o mesmo código de versão do AAB (um atualiza o outro).
+  - Release: a opção `android` do workflow (job `android`) publica o APK e o fonte das bibliotecas nativas
+    (`tool/android_sources.sh`), e deixa o AAB no artefato `google-play`, enviado à mão. A chave vem dos secrets
+    `ANDROID_RELEASE_KEYSTORE` e `ANDROID_KEY_PROPERTIES`, só num release; PRs e a `main` usam uma chave
+    descartável. Os avisos das bibliotecas estão em `assets/licenses/android/`. O libmpv do media_kit é o
+    "default": sem x264/x265 e sem as partes GPL (LGPL v3).
+  - Depois: enviar o AAB ao teste interno pela CI (conta de serviço do Google, de preferência com federação de
+    identidade); a promoção para o teste fechado e a produção continua à mão.
   - Política de privacidade: `docs/guides/privacy.md` e `privacy.pt-BR.md`, publicada com o site. Quem mudar o que o
     app envia ou guarda atualiza as duas. O app abre a do seu idioma em Configurações → Sobre
     (`lib/core/links.dart`, com o `url_launcher`); na TV, ou sem navegador, mostra o endereço. Os logs ficam fora do
     backup do Android; as notas de voz entram nele.
   - Falta para a Play Store: ficha e declarações (segurança dos dados, serviço em primeiro plano), um servidor de
-    demonstração para a revisão, o teste fechado (12 testadores por 14 dias, em conta pessoal nova) e os avisos e o
-    fonte das bibliotecas nativas (ver "Licenças no app", na W5).
-  - `tool/build_apk.sh`: release, um APK por ABI, assinado com uma chave fora do repo (secrets na CI). Smoke test
-    do APK no emulador, como o AppImage.
+    demonstração para a revisão e o teste fechado (12 testadores por 14 dias, em conta pessoal nova).
+  - Falta: smoke test do APK no emulador, como o AppImage.
   - CI: um job com emulador x86_64 (os runners Ubuntu têm KVM) e o servidor de teste em `10.0.2.2:8096`.
   - Testes de integração no Android: os que não dependem do Linux. O keyring e os pixels do PDFium ficam no Linux;
     o mpv sem áudio (`ao=null`) vale nos dois. À mão, o servidor de teste precisa de uma porta publicada no host
     (por exemplo 8097), porque o emulador não resolve `jellyfin-test`.
   - O `tool/check.sh` continua só Linux: o build Android vai para a CI e para um `tool/check_android.sh`.
-  - Release: APKs e AppImage na mesma tag.
 
 **TV — Android TV (TV1a a TV2 feitas; TV3 e TV4 planejadas)**
 O mesmo app Android, numa TV e com controle remoto. Como na A, primeiro o que roda e se testa no Linux (TV1), depois
@@ -1406,7 +1410,7 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
   - Falta: Firefox e Safari (os testes só rodam no Chrome).
 - **W5, plugin do Jellyfin (começada):** o app web servido pelo próprio servidor, em `<servidor>/Lighthouse/`.
   - Licença: GPL-3.0-or-later (`LICENSE` na raiz). Tem que ser a v3: o libmpv do APK traz o ffmpeg compilado
-    como versão 3 com x264/x265, e o plugin usa o `Jellyfin.Controller`, declarado `GPL-3.0-only`. O "or later"
+    como versão 3 (LGPL), e o plugin usa o `Jellyfin.Controller`, declarado `GPL-3.0-only`. O "or later"
     é o mais aberto dentro da GPL. Código do `jellyfin-desktop` (GPLv2 only) continua fora: portar a lógica.
   - `plugin/` (C#, .NET 10, `Jellyfin.Controller` 12.4.0): um `BasePlugin` sem configurações e um controller
     aberto (`[AllowAnonymous]`, como o web client do servidor) que serve a pasta `web/` ao lado da DLL.
@@ -1462,8 +1466,8 @@ aceita `authorization`), então o app pode ser servido de qualquer origem, sem p
     `assets/licenses/` (o `LICENSE` do Lighthouse, hls.js, PDFium e o que vai dentro dele) e das fontes (OFL).
     `test/core/licenses_test.dart` confere que cada texto carrega como UTF-8 (o do FreeType veio em Latin-1 e
     quebrava a página) e que nenhum arquivo fica de fora. Isso cobre tudo o que o web e o plugin levam. No
-    AppImage a página lista também as bibliotecas do Ubuntu que ele leva (abaixo). Os avisos das bibliotecas
-    nativas do APK (mpv, FFmpeg, mimalloc...) vão com o passo do fonte delas, quando o APK entrar no release.
+    AppImage a página lista também as bibliotecas do Ubuntu que ele leva (abaixo). Os das bibliotecas nativas do
+    Android (mpv, FFmpeg...) estão em `assets/licenses/android/`.
   - Fonte das bibliotecas do AppImage: ele leva o libmpv e o FFmpeg do Ubuntu e o que eles ligam (~140
     bibliotecas de ~110 pacotes-fonte), parte GPL, então o fonte exato vai junto, no mesmo release.
     `tool/appimage_sources.sh list`, chamado pelo `build_appimage.sh` entre o deploy do linuxdeploy e o

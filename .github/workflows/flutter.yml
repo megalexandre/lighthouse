@@ -1,14 +1,15 @@
 # Same checks as tool/check.sh, on clean Ubuntu runners, split
 # into jobs that run at the same time (each a slice of check.sh, each with
 # its own test server). The release checks (an AOT build, a web build
-# compiled as the release one, and the AppImage, web zip and plugin they
-# make) run on pull requests, main and releases, not on every push to a
-# branch; the Linux ones in jobs of their own (linux-profile, appimage).
+# compiled as the release one, and the AppImage, Android app, web zip and
+# plugin they make) run on pull requests, main and releases, not on every
+# push to a branch; the Linux and Android ones in jobs of their own
+# (linux-profile, appimage, android).
 #
 # A release is started by hand (Actions > lighthouse > Run workflow, or
 # `gh workflow run`), on a tag vX.Y.Z (the version in
-# pubspec.yaml), saying what it carries: the AppImage, the web
-# zip, the Jellyfin plugin. Once every check has passed, job "release"
+# pubspec.yaml), saying what it carries: the AppImage, the Android app, the
+# web zip, the Jellyfin plugin. Once every check has passed, job "release"
 # below publishes it, and job "docs-deploy" the documentation site of the
 # same tag to GitHub Pages. Pushing the tag alone runs nothing.
 name: lighthouse
@@ -33,6 +34,10 @@ on:
     inputs:
       appimage:
         description: AppImage (Linux)
+        type: boolean
+        default: true
+      android:
+        description: Android (APK here, app bundle for Google Play)
         type: boolean
         default: true
       web:
@@ -168,6 +173,88 @@ jobs:
             build/Lighthouse-*-x86_64-libraries.tsv
           if-no-files-found: error
 
+  # Release checks: the Android app, signed: the APK a Release carries, the
+  # app bundle for Google Play, and the source of the native libraries in
+  # both. In a release, only when it carries Android, and signed with the
+  # release key (repository secrets); elsewhere with a key made on the spot,
+  # so the real one is on no runner but a release's.
+  android:
+    # env.RELEASE_CHECKS, which a job's `if` cannot read: keep the two alike.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.android)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17   # keep in sync with .devcontainer/Dockerfile
+          cache: gradle
+      # Keep in sync with .devcontainer/Dockerfile, stage "android". The
+      # runner's own NDK is another version: point the build at this one.
+      - name: Android SDK packages
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (yes || true) | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" "platforms;android-36" "platforms;android-35" \
+            "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
+          for name in ANDROID_NDK ANDROID_NDK_HOME ANDROID_NDK_ROOT; do
+            echo "$name=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          done
+      - name: A key for this run
+        if: github.event_name != 'workflow_dispatch'
+        run: tool/android_key.sh
+      # ANDROID_RELEASE_KEYSTORE: android/release.jks in base64;
+      # ANDROID_KEY_PROPERTIES: android/key.properties as it is. The
+      # fingerprint is the one Google Play has for the app (public): another
+      # key would make an app no installed one can update to.
+      - name: The release key
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE }}
+          PROPERTIES: ${{ secrets.ANDROID_KEY_PROPERTIES }}
+          FINGERPRINT: 50:FC:BF:FA:8F:96:7A:1D:73:5D:AA:6D:1B:10:AA:B8:14:D1:43:57:8A:2C:3D:16:BA:CD:F5:CD:CC:7D:D9:B8
+        run: |
+          [[ -n $KEYSTORE && -n $PROPERTIES ]] || {
+            echo "The secrets ANDROID_RELEASE_KEYSTORE and ANDROID_KEY_PROPERTIES are not set." >&2
+            exit 1
+          }
+          umask 077
+          base64 -d <<< "$KEYSTORE" > android/release.jks
+          printf '%s\n' "$PROPERTIES" > android/key.properties
+          STORE_PASSWORD=$(sed -n 's/^storePassword=//p' android/key.properties)
+          export STORE_PASSWORD
+          keytool -list -keystore android/release.jks -storepass:env STORE_PASSWORD |
+            grep -qF "$FINGERPRINT" || {
+              echo "The key in the secrets is not the one Google Play has." >&2
+              exit 1
+            }
+      - run: tool/build_apk.sh
+      - run: tool/build_aab.sh
+      - name: Remove the key
+        if: always()
+        run: rm -f android/release.jks android/key.properties
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/lighthouse/android-sources
+          key: android-sources-${{ hashFiles('tool/android_sources.sh') }}
+      - run: tool/android_sources.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: |
+            build/Lighthouse-*-android-arm64.apk
+            build/Lighthouse-*-android-sources.tar
+          if-no-files-found: error
+      # Apart: it goes to Google Play, by hand, not into the Release.
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: google-play
+          path: build/Lighthouse-*.aab
+          if-no-files-found: error
+
   # The web app: integration tests in Chrome, then the Jellyfin plugin end
   # to end; release checks: the web tests on a build compiled as the release
   # one, then the web zip and the plugin, both from one release build.
@@ -248,17 +335,17 @@ jobs:
 
   # The Release, started by hand (see the top of this file) with what it
   # carries: the AppImage and the source of the libraries it carries (mpv
-  # and FFmpeg are GPL: their source goes next to them), the web zip, the
-  # Jellyfin plugin. Always the plugin repository's manifest.json: Jellyfin
+  # and FFmpeg are GPL: their source goes next to them), the Android APK and
+  # its libraries' source, the web zip, the Jellyfin plugin. Always the plugin repository's manifest.json: Jellyfin
   # admins add
   #   https://github.com/<owner>/<repo>/releases/latest/download/manifest.json
   # (Dashboard > Plugins > Repositories), and "latest" follows each new
   # release, so one without the plugin carries the last manifest unchanged.
   # Each manifest keeps the older versions too.
   release:
-    needs: [checks, linux, linux-profile, appimage, web, docs]
-    # Also when appimage was skipped (a release without it); never when a
-    # check failed or the run was cancelled.
+    needs: [checks, linux, linux-profile, appimage, android, web, docs]
+    # Also when appimage or android was skipped (a release without it);
+    # never when a check failed or the run was cancelled.
     if: github.event_name == 'workflow_dispatch' && !cancelled() && !failure()
     runs-on: ubuntu-24.04
     permissions:
@@ -267,6 +354,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.ref_name }}
       APPIMAGE: ${{ inputs.appimage }}
+      ANDROID: ${{ inputs.android }}
       WEB: ${{ inputs.web }}
       PLUGIN: ${{ inputs.plugin }}
     steps:
@@ -283,8 +371,8 @@ jobs:
             echo "tag $TAG, but pubspec.yaml says $version" >&2
             exit 1
           }
-          [[ $APPIMAGE == true || $WEB == true || $PLUGIN == true ]] || {
-            echo "Nothing to publish: tick the AppImage, the web zip or the plugin." >&2
+          [[ $APPIMAGE == true || $ANDROID == true || $WEB == true || $PLUGIN == true ]] || {
+            echo "Nothing to publish: tick the AppImage, Android, the web zip or the plugin." >&2
             exit 1
           }
 
@@ -342,13 +430,21 @@ jobs:
       - name: Publish
         run: |
           version=${TAG#v}
-          notes=()
+          text=
           if [[ $APPIMAGE == true ]]; then
-            notes=(--notes "\`Lighthouse-$version-x86_64-sources.tar\`: the source of the libraries the AppImage carries (libmpv, FFmpeg...), as Ubuntu built them. Lighthouse's own is the \"Source code\" archive.")
+            text+="\`Lighthouse-$version-x86_64-sources.tar\`: the source of the libraries the AppImage carries (libmpv, FFmpeg...), as Ubuntu built them."$'\n\n'
+          fi
+          if [[ $ANDROID == true ]]; then
+            text+="\`Lighthouse-$version-android-sources.tar\`: the source of the libraries the Android app carries (libmpv, FFmpeg...), here and on Google Play."$'\n\n'
+          fi
+          notes=()
+          if [[ -n $text ]]; then
+            notes=(--notes "${text}Lighthouse's own is the \"Source code\" archive.")
           fi
           # What this release carries: the selected builds and the manifest.
           shopt -s nullglob
           files=(dist/Lighthouse-*-x86_64.AppImage dist/Lighthouse-*-x86_64-sources.tar \
+            dist/Lighthouse-*-android-arm64.apk dist/Lighthouse-*-android-sources.tar \
             dist/Lighthouse-*-web.zip dist/Lighthouse-*-jellyfin-plugin.zip \
             dist/manifest.json dist/thumb.png)
           printf 'Publishing %s\n' "${files[@]}"
