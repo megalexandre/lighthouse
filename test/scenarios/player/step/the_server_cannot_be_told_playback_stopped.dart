@@ -8,5 +8,7 @@ import 'world.dart';
 ///
 /// It is gone when the player leaves.
 Future<void> theServerCannotBeToldPlaybackStopped(WidgetTester tester) async {
-  app.playback.stopFailure = const ServerUnreachable(testUrl);
+  const down = ServerUnreachable(testUrl);
+  app.playback.stopFailure = down;
+  app.watch.failure = down;
 }

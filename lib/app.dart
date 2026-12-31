@@ -5,6 +5,8 @@ import 'core/input_kind.dart';
 import 'core/theme/appearance.dart';
 import 'core/tizen.dart';
 import 'features/downloads/application/downloads_controller.dart';
+import 'features/offline/application/watch_log_controller.dart';
+import 'features/server/application/reload.dart';
 import 'features/server/presentation/connection_banner.dart';
 import 'l10n/l10n.dart';
 import 'router.dart';
@@ -27,7 +29,10 @@ class LighthouseApp extends ConsumerWidget {
     final theme = ref.watch(appThemeProvider);
     // Alive on any screen: what was on its way goes on as soon as the app
     // opens, and stops at a sign-out.
-    ref.listen(downloadsProvider, (_, _) {});
+    ref
+      ..listen(downloadsProvider, (_, _) {})
+      ..listen(reloadAfterOutageProvider, (_, _) {})
+      ..listen(watchSyncProvider, (_, _) {});
     return MaterialApp.router(
       onGenerateTitle: (context) => context.l10n.appTitle,
       locale: ref.watch(appLanguageProvider).locale,

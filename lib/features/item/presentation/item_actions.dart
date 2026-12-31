@@ -13,8 +13,8 @@ import '../../../widgets/focus_traversal.dart';
 import '../../downloads/presentation/download_button.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/presentation/item_card.dart';
-import '../../player/data/playback_repository.dart';
-import '../../reader/data/book_repository.dart';
+import '../../offline/application/offline_providers.dart';
+import '../../offline/application/watch_log_controller.dart';
 import '../../streaming/application/streaming_advisor.dart';
 import 'item_screen.dart';
 
@@ -40,7 +40,7 @@ class _PlayButtonsState extends ConsumerState<PlayButtons> {
   void initState() {
     super.initState();
     // The video waits for this to start: better while its page is read.
-    if (item.type != BaseItemKind.audio) {
+    if (item.type != BaseItemKind.audio && !ref.read(offlineProvider)) {
       ref.read(streamingAdvisorProvider).lookAtNetwork();
     }
   }
@@ -52,9 +52,7 @@ class _PlayButtonsState extends ConsumerState<PlayButtons> {
   Future<void> _toggleWatched(bool played) async {
     setState(() => _saving = true);
     try {
-      await ref
-          .read(playbackRepositoryProvider)
-          .setPlayed(item.id, played: !played);
+      await ref.read(watchLogProvider.notifier).mark(item, played: !played);
       ref.read(watchStateProvider.notifier).changed();
     } on Failure catch (e) {
       if (mounted) {
@@ -164,7 +162,7 @@ class _ReadButtonsState extends ConsumerState<ReadButtons> {
   Future<void> _toggleRead(bool read) async {
     setState(() => _saving = true);
     try {
-      await ref.read(bookRepositoryProvider).setRead(item.id, read: !read);
+      await ref.read(watchLogProvider.notifier).mark(item, played: !read);
       ref.read(watchStateProvider.notifier).changed();
     } on Failure catch (e) {
       if (mounted) {

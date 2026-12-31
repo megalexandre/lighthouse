@@ -29,9 +29,9 @@ Feature: Playing while the server goes away
 
   Scenario: Where it stopped while the server was away reaches it later
     When I play {'movie-1'}
-    And {42} seconds have played
+    And {600} seconds have played
     And the server cannot be told playback stopped
     And I press {'Esc'}
     Then the server has not been told where it stopped
     When the server is back
-    Then the server is told {'movie-1'} stopped at {42} seconds
+    Then the server hears {'movie-1'} was left at {600} seconds

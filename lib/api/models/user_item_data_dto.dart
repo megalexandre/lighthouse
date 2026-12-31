@@ -18,6 +18,9 @@ abstract class UserItemDataDto with _$UserItemDataDto {
 
     /// For series and seasons.
     int? unplayedItemCount,
+
+    /// When it was last played or read; null when never.
+    DateTime? lastPlayedDate,
   }) = _UserItemDataDto;
 
   factory UserItemDataDto.fromJson(Map<String, dynamic> json) =>

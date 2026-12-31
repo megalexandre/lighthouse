@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/failure.dart';
@@ -7,10 +8,13 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/design_tokens.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
+import '../../../router.dart';
 import '../../../widgets/error_retry.dart';
 import '../../../widgets/skeleton.dart';
 import '../../home/presentation/browse_navigation.dart';
 import '../../home/presentation/floating_top_bar.dart';
+import '../../offline/application/offline_providers.dart';
+import '../../offline/data/offline_library.dart';
 import '../application/library_providers.dart';
 import 'item_card.dart';
 
@@ -31,6 +35,17 @@ class LibraryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = libraryControllerProvider(parentId);
     final page = ref.watch(provider);
+    // The libraries of the downloads are not the server's: when the
+    // connection comes or goes, this one is no more. Home has the others.
+    // Not while something plays or is read over it.
+    final gone = ref.watch(offlineProvider)
+        ? page.error is NotOnDevice
+        : OfflineView.of(parentId) != null;
+    if (gone && (ModalRoute.isCurrentOf(context) ?? true)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) context.go(Routes.home);
+      });
+    }
     final isTab =
         context.tokens.components.topBar == TopBarStyle.floating &&
         (ref.watch(userViewsProvider).value ?? const []).any(

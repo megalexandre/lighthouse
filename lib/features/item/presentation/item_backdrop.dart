@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../api/models/base_item_dto.dart';
 import '../../../core/window_size.dart';
 import '../../library/data/library_repository.dart';
+import '../../library/presentation/library_picture.dart';
 
 /// The item's backdrop (a season's or an episode's: its series') behind
 /// [child] (the top of its page), faint and fading into the page by its
@@ -39,9 +40,9 @@ class ItemBackdrop extends ConsumerWidget {
                 children: [
                   Opacity(
                     opacity: dark ? 0.36 : 0.24,
-                    child: Image.network(
+                    child: LibraryPicture(
                       key: image,
-                      url.toString(),
+                      url,
                       fit: BoxFit.cover,
                       alignment: Alignment.topCenter,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),

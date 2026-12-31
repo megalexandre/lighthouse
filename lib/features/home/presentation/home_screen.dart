@@ -20,6 +20,7 @@ import '../../downloads/application/downloads_providers.dart';
 import '../../downloads/presentation/sign_out.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/presentation/item_card.dart';
+import '../../offline/application/offline_providers.dart';
 import '../../settings/application/settings_providers.dart';
 import '../application/home_providers.dart';
 import 'browse_navigation.dart';
@@ -185,6 +186,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// the focus, unless the carousel's Play, built before them, took it.
   List<Widget> _rows(List<BaseItemDto> views) {
     final excluded = ref.watch(latestExcludedProvider);
+    final offline = ref.watch(offlineProvider);
     return [
       ItemRow(
         key: HomeScreen.resumeRow,
@@ -221,7 +223,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ItemRow(
             key: HomeScreen.latestRow(view.id),
             focusFirst: true,
-            title: context.l10n.latestIn(view.name),
+            // Offline it is all there is of it, not only the latest.
+            title: offline ? view.name : context.l10n.latestIn(view.name),
             items: ref.watch(latestProvider(view.id)),
             onRetry: () => ref.invalidate(latestProvider(view.id)),
             aspectRatio: view.collectionType == 'music' ? 1 : 2 / 3,

@@ -12,8 +12,8 @@ import '../data/server_repository.dart';
 import 'reload.dart';
 
 /// Whether the server answers. Offline, the app tries again on its own
-/// ([retryDelay]) and, once the server is back, reloads what the screens
-/// show ([onRecovered]).
+/// ([retryDelay]); once the server is back, what the screens show loads
+/// again (reload.dart).
 @immutable
 class ConnectionStatus {
   const ConnectionStatus.online() : reachable = true, attempts = 0;
@@ -126,6 +126,14 @@ class ConnectionController extends Notifier<ConnectionStatus> {
     _schedule();
   }
 
+  /// The app opened and found no server: no call has to fail first.
+  void startedAway() {
+    if (!ref.mounted || !state.reachable) return;
+    log.warning('connection', 'opened without the server, retrying');
+    state = const ConnectionStatus.offline(attempts: 0);
+    _schedule();
+  }
+
   /// "Retry now": a try right away, without waiting for the timer.
   Future<void> retryNow() async {
     if (state.reachable) return;
@@ -161,6 +169,5 @@ class ConnectionController extends Notifier<ConnectionStatus> {
     _timer?.cancel();
     log.info('connection', 'server reachable again');
     state = const ConnectionStatus.online();
-    reloadAfterOutage(ref);
   }
 }

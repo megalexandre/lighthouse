@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 
 import '../../../api/client_info.dart';
@@ -15,7 +17,7 @@ typedef ReachabilityListener = void Function({
 /// Calls the API as the signed-in user. A 401 means the token was revoked
 /// while the app was open: [onUnauthorized] sends the app back to login,
 /// and the call still fails. [onReachability] hears after every call
-/// whether the server answered (false: nothing did).
+/// whether the server answered (false: nothing did, or not for [patience]).
 class SessionClient {
   SessionClient(
     this.session,
@@ -40,8 +42,17 @@ class SessionClient {
   String get userId => session.userId;
   String get baseUrl => session.server.url;
 
+  /// How long a call goes unanswered before the server is suspected to be
+  /// away. The call waits on: a connection nobody takes only fails after
+  /// two timeouts of 10 s, too long to look at an empty page.
+  static const patience = Duration(seconds: 4);
+
   Future<T> call<T>(Future<T> Function(JellyfinApi api) request) async {
     final sentAt = DateTime.now();
+    final late = Timer(
+      patience,
+      () => onReachability?.call(reachable: false, sentAt: sentAt),
+    );
     try {
       final result = await request(await _api);
       onReachability?.call(reachable: true);
@@ -56,6 +67,8 @@ class SessionClient {
     } on Failure {
       onReachability?.call(reachable: true);
       rethrow;
+    } finally {
+      late.cancel();
     }
   }
 }

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lighthouse/features/player/application/pending_reports.dart';
+import 'package:lighthouse/features/offline/application/watch_log_controller.dart';
 import 'package:lighthouse/features/server/application/connection_controller.dart';
 
 import 'world.dart';
@@ -15,8 +15,10 @@ Future<void> theServerIsBack(WidgetTester tester) async {
   await tester.pump();
   app
     ..playback.stopFailure = null
+    ..watch.failure = null
     ..serverUp = true;
   connection.report(reachable: true);
   await tester.pumpAndSettle();
-  expect(app.containerOf(tester).read(pendingReportsProvider), isEmpty);
+  final log = app.containerOf(tester).read(watchLogProvider).value!;
+  expect(log.changes, isEmpty);
 }

@@ -7,9 +7,12 @@ import '../../../api/models/base_item_dto.dart';
 import '../../../core/failure.dart';
 import '../../../core/log.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../downloads/application/downloads_providers.dart';
 import '../../downloads/application/local_media.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/data/library_repository.dart';
+import '../../offline/application/watch_log_controller.dart';
+import '../../offline/data/offline_library.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../streaming/application/streaming_advisor.dart';
 import '../../streaming/domain/network_sample.dart';
@@ -21,7 +24,6 @@ import '../data/playback_plan.dart';
 import '../data/playback_repository.dart';
 import '../data/player_engine.dart';
 import '../data/tracks.dart';
-import 'pending_reports.dart';
 import 'play_queue.dart';
 import 'playback_reporter.dart';
 import 'player_carry_over.dart';
@@ -149,7 +151,7 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
   @override
   Future<PlayerSession> build() async {
     ref.onDispose(_release);
-    final item = await ref.read(libraryRepositoryProvider).item(request.itemId);
+    final item = await _local.item(request.itemId);
     // Known by now when the item's page was open. Not for a song: it needs
     // little, and should start at once; nor for a download.
     if (item.type != BaseItemKind.audio && !await _local.has(item.id)) {
@@ -211,7 +213,8 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
   /// Tells the system what plays, and looks up the songs around it.
   void _followSong(BaseItemDto item) {
     final library = ref.read(libraryRepositoryProvider);
-    _system?.follow(item, art: library.imageUrl(item, maxWidth: 512));
+    final art = library.imageUrl(item, maxWidth: 512);
+    unawaited(_followWithArt(item, art));
     _neighbors?.close();
     _neighbors = null;
     if (item.type != BaseItemKind.audio) return;
@@ -225,6 +228,21 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
         _system?.setHasNext(hasNext: around.next != null);
       }
     }());
+  }
+
+  /// A picture kept beside a download is a file to the system.
+  Future<void> _followWithArt(BaseItemDto item, Uri? art) async {
+    if (art == null || art.scheme != storedPictureScheme) {
+      _system?.follow(item, art: art);
+      return;
+    }
+    final [itemId, name] = art.pathSegments;
+    final store = ref.read(downloadStoreProvider);
+    _system?.follow(item);
+    final file = await store?.locate(itemId, name);
+    if (ref.mounted && _session?.item.id == item.id) {
+      _system?.follow(item, art: file);
+    }
   }
 
   /// Plays the song [item] in place of the current one, whose place is
@@ -423,11 +441,13 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
 
   void _startReporting(PlayerSession session) {
     final engine = session.engine;
-    final pending = ref.read(pendingReportsProvider.notifier);
+    final log = ref.read(watchLogProvider.notifier);
+    final item = session.item;
     final reporter = _reporter = PlaybackReporter(
       _repository,
       session.plan,
-      onStopUnsent: pending.add,
+      keep: (position) => log.keepPlace(item, position),
+      away: () => log.away,
       status: () {
         final now = _session ?? session;
         return (

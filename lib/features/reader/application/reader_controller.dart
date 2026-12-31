@@ -11,7 +11,8 @@ import '../../../core/failure.dart';
 import '../../../core/log.dart';
 import '../../downloads/application/local_media.dart';
 import '../../library/application/library_providers.dart';
-import '../../library/data/library_repository.dart';
+import '../../offline/application/watch_log_controller.dart';
+import '../../offline/data/watch_log.dart';
 import '../data/book_document.dart';
 import '../data/book_repository.dart';
 import '../data/book_source.dart';
@@ -21,7 +22,6 @@ import '../data/highlight.dart';
 import '../data/reader_fonts.dart';
 import '../data/reading_position.dart';
 import '../data/voice_note.dart';
-import 'pending_reading.dart';
 import 'reader_preferences.dart';
 import 'reading_direction.dart';
 
@@ -118,9 +118,7 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
   bool _markedRead = false;
   ReaderSession? _session;
   late final BookRepository _books = ref.read(bookRepositoryProvider);
-  late final PendingReading _pending = ref.read(
-    pendingReadingProvider.notifier,
-  );
+  late final WatchLogController _watch = ref.read(watchLogProvider.notifier);
   late final ReaderFonts _fonts = ref.read(readerFontsProvider);
 
   @override
@@ -129,8 +127,9 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
     // Read before the first await: the reader can close while the book
     // downloads, and a closed controller's ref cannot be read.
     final books = _books;
-    final pending = _pending;
-    final unsent = ref.read(pendingReadingProvider)[itemId];
+    // Now, for a save when the reader closes (its ref is gone by then).
+    final watch = _watch;
+    final waiting = ref.read(watchLogProvider.future);
     final open = ref.read(bookOpenerProvider);
     final local = ref.read(localMediaProvider);
     // Read while the book downloads: a manga opens turning the right way,
@@ -142,7 +141,7 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
           onError: (Object e) =>
               log.warning('reader', 'reading directions not read', e),
         );
-    final item = await ref.read(libraryRepositoryProvider).item(itemId);
+    final item = await local.item(itemId);
     final document = await open(
       await local.book(itemId) ?? await books.source(item),
     );
@@ -207,9 +206,10 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
       throw const NotReadable('a book closed while opening');
     }
     final data = item.userData;
+    final unsent = (await waiting).changes[itemId];
     // A place the server has not heard of yet is newer than its own; read
     // to the end opens at the start, as a book the server has as read.
-    final read = unsent?.read ?? (data?.played ?? false);
+    final read = unsent?.played ?? data?.played ?? false;
     _markedRead = data?.played ?? false;
     final fraction = read
         ? 0.0
@@ -220,7 +220,7 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
           );
     if (unsent != null) {
       log.info('reader', '"${item.name}": opened at a place not sent yet');
-      pending.flush();
+      unawaited(watch.sync());
     }
     // An EPUB has no pages yet: it opens there once laid out.
     if (document.reflowable) _openAt = fraction;
@@ -648,22 +648,29 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
     if (unsaved == null) return;
     _unsaved = null;
     final markRead = unsaved.last && !_markedRead;
-    try {
-      await _books.savePosition(itemId, unsaved.position);
-      // Read only once the server says so: a failure tries again.
-      if (markRead) {
-        await _books.setRead(itemId, read: true);
-        _markedRead = true;
+    if (!_watch.away) {
+      try {
+        await _books.savePosition(itemId, unsaved.position);
+        // Read only once the server says so: a failure tries again.
+        if (markRead) {
+          await _books.setRead(itemId, read: true);
+          _markedRead = true;
+        }
+        // The server is there: this book's older place is moot.
+        _watch.settled(itemId);
+        return;
+      } on Failure catch (e) {
+        log.warning('reader', 'could not save the place; kept for later', e);
       }
-      // The server is there: this book's older place is moot, and the
-      // others kept while it was away can go now.
-      _pending
-        ..remove(itemId)
-        ..flush();
-    } on Failure catch (e) {
-      log.warning('reader', 'could not save the place; kept for later', e);
-      _pending.add(itemId, (position: unsaved.position, read: markRead));
     }
+    await _watch.keep(
+      itemId,
+      WatchChange(
+        at: DateTime.now(),
+        position: unsaved.position,
+        played: markRead ? true : null,
+      ),
+    );
   }
 
   void _release() {

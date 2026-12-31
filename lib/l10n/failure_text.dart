@@ -20,6 +20,7 @@ extension FailureText on Failure {
       fileSize(needed, l10n),
       fileSize(free, l10n),
     ),
+    NotOnDevice() => l10n.failureNotOnDevice,
     NotPlayable(:final reason) => l10n.failureNotPlayable(reason),
     PlayerError() => l10n.failurePlayer,
     NotReadable() => l10n.failureNotReadable,

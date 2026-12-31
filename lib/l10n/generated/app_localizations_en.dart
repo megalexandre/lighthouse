@@ -1394,4 +1394,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutRemove => 'Sign out and remove';
+
+  @override
+  String get offlineStrip => 'No connection';
+
+  @override
+  String get failureNotOnDevice =>
+      'You are offline, and this was not downloaded to this device.';
 }

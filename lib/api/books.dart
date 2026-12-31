@@ -14,12 +14,30 @@ extension BooksApi on JellyfinApi {
   Future<UserItemDataDto> setPosition(
     String userId,
     String itemId,
-    int positionTicks,
+    int positionTicks, {
+    DateTime? at,
+  }) => setUserData(
+    userId,
+    itemId,
+    UpdateUserItemDataDto(
+      playbackPositionTicks: positionTicks,
+      lastPlayedDate: at?.toUtc(),
+    ),
+  );
+
+  /// Changes what [data] says of the user's state for an item, and only
+  /// that. The server writes it as it comes: its rules for a video's place
+  /// (nothing kept of the first 5 %, watched from 90 % on) are for the
+  /// playback reports only.
+  Future<UserItemDataDto> setUserData(
+    String userId,
+    String itemId,
+    UpdateUserItemDataDto data,
   ) => postJson(
     '/UserItems/$itemId/UserData',
     UserItemDataDto.fromJson,
     query: {'userId': userId},
-    body: UpdateUserItemDataDto(playbackPositionTicks: positionTicks).toJson(),
+    body: data.toJson(),
   );
 
   /// Downloads the book's file to [path].

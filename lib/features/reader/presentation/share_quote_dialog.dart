@@ -9,7 +9,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../api/models/base_item_dto.dart';
 import '../../../core/log.dart';
 import '../../../l10n/l10n.dart';
+import '../../downloads/application/downloads_providers.dart';
 import '../../library/data/library_repository.dart';
+import '../../library/presentation/library_picture.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../data/highlight.dart';
 import '../data/quote_sharer.dart';
@@ -124,8 +126,10 @@ class _ShareQuoteDialogState extends ConsumerState<ShareQuoteDialog> {
         .imageUrl(widget.item, maxWidth: 160);
     if (url == null) return;
     final done = Completer<ui.Image?>();
-    final stream = NetworkImage(url.toString())
-        .resolve(ImageConfiguration.empty);
+    final stream = pictureAt(
+      url,
+      ref.read(downloadStoreProvider),
+    ).resolve(ImageConfiguration.empty);
     late final ImageStreamListener listener;
     listener = ImageStreamListener(
       (info, _) {

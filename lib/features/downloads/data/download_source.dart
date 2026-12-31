@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import '../../../api/client_info.dart';
 import '../../../api/downloads.dart';
 import '../../../api/images.dart';
+import '../../../api/items.dart';
 import '../../../api/models/base_item_dto.dart';
 import '../../../api/models/media_source_info.dart';
 import '../../../api/models/media_stream.dart';
@@ -75,8 +76,18 @@ class JellyfinDownloadSource implements DownloadSource {
   Future<Download> describe(String itemId) => _client.call((api) async {
     final json = await api.itemJson(_client.userId, itemId);
     final item = BaseItemDto.fromJson(json);
+    // A book's series is the folder it sits in, if not the library itself
+    // (see LibraryRepository.nextInSeries).
+    final folder = item.type == BaseItemKind.book
+        ? (await api.ancestors(_client.userId, itemId)).firstOrNull
+        : null;
     final parents = await Future.wait([
-      for (final id in [item.seriesId, item.seasonId, item.albumId])
+      for (final id in [
+        item.seriesId,
+        item.seasonId,
+        item.albumId,
+        if (folder?.type == BaseItemKind.folder) folder!.id,
+      ])
         if (id != null) api.itemJson(_client.userId, id),
     ]);
     // The item's own file is what the server gives (12.4, GetDownload);

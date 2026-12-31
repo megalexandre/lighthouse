@@ -14,6 +14,7 @@ import '../../../core/failure.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/data/session.dart';
 import '../../auth/data/session_client.dart';
+import '../../offline/application/offline_providers.dart';
 import '../../server/application/connection_controller.dart';
 
 /// Browsing the signed-in user's media. Every method throws a [Failure].
@@ -147,7 +148,44 @@ BaseItemDto? nextBookIn(List<BaseItemDto> books, String bookId) {
   return at < 0 ? null : inSeries.elementAtOrNull(at + 1);
 }
 
-final libraryRepositoryProvider = Provider<LibraryRepository>((ref) {
+/// The item whose picture [item] shows, and that picture's tag: an episode
+/// without its own borrows the series' poster; a track, its album's cover.
+({String id, String tag})? primaryPictureOf(BaseItemDto item) => switch (item) {
+  BaseItemDto(primaryImageTag: final String tag) => (id: item.id, tag: tag),
+  BaseItemDto(
+    seriesId: final String series,
+    seriesPrimaryImageTag: final String tag,
+  ) =>
+    (id: series, tag: tag),
+  BaseItemDto(
+    albumId: final String album,
+    albumPrimaryImageTag: final String tag,
+  ) =>
+    (id: album, tag: tag),
+  _ => null,
+};
+
+/// The item whose backdrop [item]'s page shows: its own or, for a season or
+/// an episode, its series'.
+({String id, String tag})? wideBackdropOf(BaseItemDto item) => switch (item) {
+  BaseItemDto(backdropImageTags: [final tag, ...]) => (id: item.id, tag: tag),
+  BaseItemDto(
+    parentBackdropItemId: final String parent,
+    parentBackdropImageTags: [final tag, ...],
+  ) =>
+    (id: parent, tag: tag),
+  _ => null,
+};
+
+/// What the screens browse: the server's library or, while it is away, what
+/// was downloaded ([offlineProvider]).
+final libraryRepositoryProvider = Provider<LibraryRepository>(
+  (ref) => ref.watch(offlineProvider)
+      ? ref.watch(offlineLibraryProvider)
+      : ref.watch(serverLibraryProvider),
+);
+
+final serverLibraryProvider = Provider<LibraryRepository>((ref) {
   final session = ref.watch(
     authControllerProvider.select((auth) => auth.value?.session),
   );
@@ -333,29 +371,13 @@ class JellyfinLibraryRepository implements LibraryRepository {
 
   @override
   Uri? imageUrl(BaseItemDto item, {required int maxWidth}) {
-    // An episode without its own image borrows the series poster; a
-    // track, its album's cover.
-    final (String, String)? source = switch (item) {
-      BaseItemDto(primaryImageTag: final String tag) => (item.id, tag),
-      BaseItemDto(
-        seriesId: final String series,
-        seriesPrimaryImageTag: final String tag,
-      ) =>
-        (series, tag),
-      BaseItemDto(
-        albumId: final String album,
-        albumPrimaryImageTag: final String tag,
-      ) =>
-        (album, tag),
-      _ => null,
-    };
+    final source = primaryPictureOf(item);
     if (source == null) return null;
-    final (id, tag) = source;
     return itemImageUrl(
       session.server.url,
-      id,
+      source.id,
       ImageType.primary,
-      tag: tag,
+      tag: source.tag,
       maxWidth: maxWidth,
     );
   }
@@ -388,22 +410,13 @@ class JellyfinLibraryRepository implements LibraryRepository {
 
   @override
   Uri? wideBackdropUrl(BaseItemDto item, {required int maxWidth}) {
-    final (String, String)? source = switch (item) {
-      BaseItemDto(backdropImageTags: [final tag, ...]) => (item.id, tag),
-      BaseItemDto(
-        parentBackdropItemId: final String parent,
-        parentBackdropImageTags: [final tag, ...],
-      ) =>
-        (parent, tag),
-      _ => null,
-    };
+    final source = wideBackdropOf(item);
     if (source == null) return null;
-    final (id, tag) = source;
     return itemImageUrl(
       session.server.url,
-      id,
+      source.id,
       ImageType.backdrop,
-      tag: tag,
+      tag: source.tag,
       maxWidth: maxWidth,
     );
   }

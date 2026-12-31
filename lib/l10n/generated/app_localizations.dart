@@ -2396,6 +2396,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign out and remove'**
   String get signOutRemove;
+
+  /// Strip above the screens while the server is away and the app shows only what was downloaded. A button to try again follows.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection'**
+  String get offlineStrip;
+
+  /// Shown in place of an item opened without a connection that is not among the downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline, and this was not downloaded to this device.'**
+  String get failureNotOnDevice;
 }
 
 class _AppLocalizationsDelegate

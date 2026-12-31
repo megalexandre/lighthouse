@@ -267,7 +267,12 @@ class JellyfinBookRepository implements BookRepository {
 
   @override
   Future<void> savePosition(String itemId, int positionTicks) => _client.call(
-    (api) => api.setPosition(_client.userId, itemId, positionTicks),
+    (api) => api.setPosition(
+      _client.userId,
+      itemId,
+      positionTicks,
+      at: DateTime.now(),
+    ),
   );
 
   @override

@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lighthouse/core/failure.dart';
 import 'package:lighthouse/features/auth/application/auth_controller.dart';
 import 'package:lighthouse/features/auth/data/session_store.dart';
+import 'package:lighthouse/features/server/application/connection_controller.dart';
 
 import '../../support/fakes.dart';
 
@@ -48,6 +50,20 @@ void main() {
       storeSession();
       app.auth.checkFailure = const ServerUnreachable(testUrl);
       expect((await start()).session, testSession);
+    });
+
+    test('a server that never answers: opens without it after 5 s', () {
+      fakeAsync((clock) {
+        storeSession();
+        app.auth.checkGate = Completer<void>();
+        final c = app.container();
+        c.listen(authControllerProvider, (_, _) {});
+        clock.elapse(const Duration(seconds: 4));
+        expect(c.read(authControllerProvider).value, isNull);
+        clock.elapse(const Duration(seconds: 1));
+        expect(c.read(authControllerProvider).value!.session, testSession);
+        expect(c.read(connectionProvider).reachable, isFalse);
+      });
     });
 
     group('a server with a fallback address', () {

@@ -382,5 +382,7 @@
   "downloadsWifiOnlyHelp": "Desligado, os downloads usam também os dados móveis",
   "signOutDownloads": "Você tem {size} de downloads neste aparelho. Se ficarem, voltam a aparecer quando você entrar de novo.",
   "signOutKeep": "Sair e manter",
-  "signOutRemove": "Sair e apagar"
+  "signOutRemove": "Sair e apagar",
+  "offlineStrip": "Sem conexão",
+  "failureNotOnDevice": "Você está sem conexão, e isto não foi baixado neste aparelho."
 }

@@ -6,6 +6,7 @@ import '../../../api/models/base_item_person.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
 import '../../library/data/library_repository.dart';
+import '../../library/presentation/library_picture.dart';
 
 /// The actors of an item, in billing order: a round photo (or initials),
 /// the name and the part. Nothing when the server lists none.
@@ -92,8 +93,8 @@ class _Person extends ConsumerWidget {
               dimension: size,
               child: url == null
                   ? initials
-                  : Image.network(
-                      url.toString(),
+                  : LibraryPicture(
+                      url,
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => initials,
                       frameBuilder: (_, child, frame, loaded) =>

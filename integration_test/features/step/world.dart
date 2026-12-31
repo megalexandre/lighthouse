@@ -38,6 +38,7 @@ String itemType(String name) => switch (name) {
   Fixtures.testMovie || Fixtures.hevcMovie => 'Movie',
   Fixtures.testComic || Fixtures.testBook || Fixtures.testNovel => 'Book',
   Fixtures.testAlbum => 'MusicAlbum',
+  'Track 1' => 'Audio',
   _ when name.startsWith('${Fixtures.testShow} S') => 'Episode',
   _ => throw ArgumentError('add "$name" to itemType'),
 };

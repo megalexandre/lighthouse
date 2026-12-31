@@ -21,6 +21,7 @@ import '../application/library_providers.dart';
 import '../data/library_repository.dart';
 import 'card_actions.dart';
 import 'card_popover.dart';
+import 'library_picture.dart';
 
 /// Shape of an item's picture: posters for movies and series, squares for
 /// music, wide for episodes and libraries.
@@ -80,8 +81,8 @@ class ItemImage extends ConsumerWidget {
       child: Center(child: Icon(_iconFor(item), size: width / 4)),
     );
     if (url == null) return placeholder;
-    return Image.network(
-      url.toString(),
+    return LibraryPicture(
+      url,
       fit: BoxFit.cover,
       errorBuilder: (_, _, _) => placeholder,
       frameBuilder: (_, child, frame, loaded) =>

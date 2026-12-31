@@ -128,7 +128,8 @@ class Download {
 
   final Map<String, dynamic> itemJson;
 
-  /// What it belongs to: its series and season, or its album.
+  /// What it belongs to: its series and season, its album, or the folder of
+  /// its series of books.
   final List<Map<String, dynamic>> parents;
 
   /// The file's tracks and the ones to start with (a video's or a song's).

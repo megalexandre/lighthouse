@@ -21,6 +21,7 @@ import 'package:lighthouse/api/models/culture_dto.dart';
 import 'package:lighthouse/api/models/media_source_info.dart';
 import 'package:lighthouse/api/models/media_stream.dart';
 import 'package:lighthouse/api/models/playback_report.dart';
+import 'package:lighthouse/api/models/server_configuration.dart';
 import 'package:lighthouse/api/models/user_configuration.dart';
 import 'package:lighthouse/api/models/user_item_data_dto.dart';
 import 'package:lighthouse/app.dart';
@@ -40,6 +41,8 @@ import 'package:lighthouse/features/auth/data/session.dart';
 import 'package:lighthouse/features/auth/data/session_store.dart';
 import 'package:lighthouse/features/downloads/application/downloads_providers.dart';
 import 'package:lighthouse/features/library/data/library_repository.dart';
+import 'package:lighthouse/features/offline/data/watch_log.dart';
+import 'package:lighthouse/features/offline/data/watch_server.dart';
 import 'package:lighthouse/features/player/data/audio_focus.dart';
 import 'package:lighthouse/features/player/data/media_controls.dart';
 import 'package:lighthouse/features/player/data/playback_plan.dart';
@@ -116,6 +119,9 @@ class FakeAuthRepository implements AuthRepository {
   /// Thrown by [check]; null means the session is valid.
   Failure? checkFailure;
 
+  /// While set, [check] waits for it: nothing answers.
+  Completer<void>? checkGate;
+
   /// Thrown by [logout].
   Failure? logoutFailure;
 
@@ -138,6 +144,7 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> check(Session session) async {
+    await checkGate?.future;
     if (checkFailure != null) throw checkFailure!;
   }
 
@@ -349,6 +356,12 @@ class FakeLibraryRepository implements LibraryRepository {
     TestItems.testAlbum,
     ...TestItems.tracks,
   ];
+
+  /// The item [id], whatever it is; null for none.
+  BaseItemDto? find(String id) => _all.where((i) => i.id == id).firstOrNull;
+
+  /// The item with that name.
+  BaseItemDto named(String name) => _all.firstWhere((i) => i.name == name);
 
   @override
   Future<List<BaseItemDto>> views() => _answer('views', () => viewItems);
@@ -686,6 +699,71 @@ class FakePlaybackRepository implements PlaybackRepository {
     positions[itemId] = position;
     onPosition?.call(itemId, position);
     return UserItemDataDto(playbackPositionTicks: durationToTicks(position));
+  }
+}
+
+/// The server's side of what is watched offline. A place or a "read" of a
+/// book sent here ends up where the reader's own calls do ([TestApp.books]).
+class FakeWatchServer implements WatchServer {
+  FakeWatchServer(this._app);
+
+  final TestApp _app;
+
+  /// Thrown by every call: the server is away.
+  Failure? failure;
+
+  /// Thrown for the change of one item, by id.
+  final refused = <String, Failure>{};
+
+  /// What it has of an item, by id; else what the library's item says.
+  final has = <String, UserItemDataDto>{};
+
+  /// No longer there.
+  final gone = <String>{};
+  ServerConfiguration rules = const ServerConfiguration();
+
+  /// Every change it took, in order.
+  final sent = <(String, WatchChange)>[];
+
+  /// The ids of each question about states.
+  final asked = <List<String>>[];
+
+  @override
+  Future<Map<String, UserItemDataDto>> states(List<String> ids) async {
+    if (failure case final Failure f) throw f;
+    asked.add(ids);
+    return {
+      for (final id in ids)
+        if (!gone.contains(id))
+          id:
+              has[id] ??
+              _app.library.find(id)?.userData ??
+              const UserItemDataDto(),
+    };
+  }
+
+  @override
+  Future<ServerConfiguration> limits() async {
+    if (failure case final Failure f) throw f;
+    return rules;
+  }
+
+  @override
+  Future<UserItemDataDto> send(String itemId, WatchChange change) async {
+    if (failure ?? refused[itemId] case final Failure f) throw f;
+    sent.add((itemId, change));
+    if (_app.library.find(itemId)?.type == BaseItemKind.book) {
+      if (change.position case final int position) {
+        _app.books.saved.add((itemId, position));
+      }
+      if (change.played case final bool read) _app.books.read[itemId] = read;
+    }
+    final before = (await states([itemId]))[itemId]!;
+    return has[itemId] = before.copyWith(
+      playbackPositionTicks: change.position ?? before.playbackPositionTicks,
+      played: change.played ?? before.played,
+      lastPlayedDate: change.at,
+    );
   }
 }
 
@@ -1506,6 +1584,7 @@ class TestApp {
   final auth = FakeAuthRepository();
   final library = FakeLibraryRepository();
   late final playback = FakePlaybackRepository()..onPosition = _placeSet;
+  late final watch = FakeWatchServer(this);
   final window = FakeAppWindow();
   final floating = FakeFloatingWindow();
   final levels = FakeDeviceLevels();
@@ -1597,7 +1676,10 @@ class TestApp {
     }),
     serverRepositoryProvider.overrideWithValue(servers),
     authRepositoryProvider.overrideWithValue(auth),
-    libraryRepositoryProvider.overrideWithValue(library),
+    serverLibraryProvider.overrideWithValue(library),
+    watchServerProvider.overrideWith(
+      (ref) => ref.watch(downloadsOwnerProvider) == null ? null : watch,
+    ),
     playbackRepositoryProvider.overrideWithValue(playback),
     networkProbeProvider.overrideWithValue(network),
     appWindowProvider.overrideWithValue(window),

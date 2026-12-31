@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../api/models/base_item_dto.dart';
 import '../../../core/log.dart';
 import '../../library/application/library_providers.dart';
+import '../../offline/application/offline_providers.dart';
 import '../../settings/application/settings_providers.dart';
 
 /// Next up without the episodes Continue watching already has: 12.4 lists
@@ -28,6 +29,8 @@ final homeNextUpProvider = Provider.autoDispose<AsyncValue<List<BaseItemDto>>>((
 /// while the settings load; none when they cannot be had (every library
 /// then gets its row).
 final latestExcludedProvider = Provider.autoDispose<Set<String>?>((ref) {
+  // Not the server's libraries: nothing to leave out, nobody to ask.
+  if (ref.watch(offlineProvider)) return const {};
   final settings = ref.watch(userConfigurationProvider);
   if (settings case AsyncError(:final error)) {
     log.warning('home', 'no home settings: every Latest row shows', error);

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,6 +38,18 @@ final Directory _downloads = Directory.systemTemp.createTempSync(
   'lighthouse-downloads-',
 );
 
+/// The app's own small files, by keyring: a restart finds what the run
+/// before left (what was watched without the server), another scenario does
+/// not.
+final _appFiles = Expando<KeyValueStore>();
+
+/// Real files; a browser has none.
+KeyValueStore _newAppFiles() {
+  if (kIsWeb) return MemoryKeyValueStore();
+  final dir = Directory.systemTemp.createTempSync('lighthouse-files-');
+  return FileKeyValueStore(() async => dir);
+}
+
 /// Nor one to float with: the player offers no floating window here
 /// (test/scenarios/player/floating.feature covers it with fakes).
 class TestFloatingWindow implements FloatingWindow {
@@ -73,6 +86,8 @@ Future<void> launch(
 }) async {
   _simulateTextInput(tester);
   final themes = await loadBuiltInThemes(rootBundle);
+  final appFiles = _appFiles[store] ??= _newAppFiles();
+  await appFiles.write('appearance', '{"chosenTheme":"$theme"}');
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
@@ -95,10 +110,7 @@ Future<void> launch(
         // off the desktop's.
         // Lanterna's plain layout for the flows (Prime's is tested in
         // test/scenarios/browse/prime.feature); [theme] to change.
-        appFilesStoreProvider.overrideWithValue(
-          MemoryKeyValueStore()
-            ..values['appearance'] = '{"chosenTheme":"$theme"}',
-        ),
+        appFilesStoreProvider.overrideWithValue(appFiles),
         builtInThemesProvider.overrideWithValue(themes),
         userThemeSourceProvider.overrideWithValue(const NoUserThemes()),
         playerOptionsProvider.overrideWithValue(

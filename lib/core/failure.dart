@@ -97,6 +97,14 @@ final class NotEnoughSpace extends Failure {
   String get detail => 'needs $needed bytes, $free free';
 }
 
+/// The server is away, and [itemId] was not downloaded.
+final class NotOnDevice extends Failure {
+  const NotOnDevice(this.itemId);
+  final String itemId;
+  @override
+  String get detail => itemId;
+}
+
 /// The server offers no way for this client to play the item.
 final class NotPlayable extends Failure {
   const NotPlayable(this.reason);

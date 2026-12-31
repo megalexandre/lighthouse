@@ -9,6 +9,7 @@ part of 'update_user_item_data_dto.dart';
 const _$UpdateUserItemDataDtoFieldMap = <String, String>{
   'playbackPositionTicks': 'PlaybackPositionTicks',
   'played': 'Played',
+  'lastPlayedDate': 'LastPlayedDate',
 };
 
 Map<String, dynamic> _$UpdateUserItemDataDtoToJson(
@@ -16,4 +17,5 @@ Map<String, dynamic> _$UpdateUserItemDataDtoToJson(
 ) => <String, dynamic>{
   'PlaybackPositionTicks': ?instance.playbackPositionTicks,
   'Played': ?instance.played,
+  'LastPlayedDate': ?instance.lastPlayedDate?.toIso8601String(),
 };

@@ -1,7 +1,7 @@
 # Downloads
 
 Keep a movie, an episode, a song or a book on your device. It then plays
-from there, without using the network.
+from there, without using the network, and also when there is no connection.
 
 ## Downloading
 
@@ -39,5 +39,20 @@ off **Download only over Wi-Fi** in **Settings**.
 
 The browser and the Samsung TV app do not download yet.
 
-Being without a connection is not covered yet either: the app still needs the
-server to open the page of what you downloaded.
+## Without a connection
+
+When the server cannot be reached, the home screen shows what you downloaded,
+with **No connection** and **Retry now** above it. Everything you see there
+opens. Search looks only through your downloads, and the next episode or song
+is the next one you downloaded. The app can also be opened this way, as long
+as you had signed in before.
+
+What needs the server is gone until it is back: similar titles, playing on
+another device and the video quality.
+
+The app keeps where you stopped and what you watched, also if you close it. It
+tells the server once the connection is back. If you went on with the same
+title on another device in the meantime, the most recent place counts.
+
+With nothing downloaded, the app only says there is no connection, and keeps
+trying.

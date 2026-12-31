@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../api/models/base_item_dto.dart';
 import '../../../api/models/media_stream.dart';
 import '../../../api/models/playback_report.dart';
+import '../../../core/failure.dart';
+import '../../library/data/library_repository.dart';
+import '../../offline/application/offline_providers.dart';
 import '../../player/data/playback_plan.dart';
 import '../../reader/data/book_source.dart';
 import '../data/download.dart';
@@ -27,6 +31,23 @@ class LocalMedia {
   }
 
   Future<bool> has(String itemId) async => await _done(itemId) != null;
+
+  /// How long the server may take to describe what is here anyway.
+  static const patience = Duration(seconds: 4);
+
+  /// The item [itemId] to play or read. The server's word for it, unless it
+  /// was downloaded and the server is away (or as good as).
+  Future<BaseItemDto> item(String itemId) async {
+    final library = _ref.read(libraryRepositoryProvider);
+    if (!await has(itemId)) return library.item(itemId);
+    try {
+      return await library.item(itemId).timeout(patience);
+    } on ServerUnreachable {
+      return _ref.read(offlineLibraryProvider).item(itemId);
+    } on TimeoutException {
+      return _ref.read(offlineLibraryProvider).item(itemId);
+    }
+  }
 
   /// How to play the file of [item] with the given tracks (server indexes;
   /// subtitle -1 = none), or the user's defaults when it was downloaded.

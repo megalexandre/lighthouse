@@ -1,17 +1,20 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lighthouse/api/client_info.dart';
-import 'package:lighthouse/api/models/playback_report.dart';
 import 'package:lighthouse/app.dart';
 import 'package:lighthouse/features/auth/application/auth_controller.dart';
 import 'package:lighthouse/features/auth/data/session_client.dart';
 import 'package:lighthouse/features/auth/data/session_store.dart';
 import 'package:lighthouse/features/library/application/library_providers.dart';
-import 'package:lighthouse/features/player/application/pending_reports.dart';
+import 'package:lighthouse/features/offline/application/watch_log_controller.dart';
+import 'package:lighthouse/features/offline/data/watch_log.dart';
 import 'package:lighthouse/features/server/application/connection_controller.dart';
+import 'package:lighthouse/features/server/application/reload.dart';
 
 import '../../support/fake_http.dart';
 import '../../support/fakes.dart';
@@ -37,7 +40,7 @@ void main() {
       return ProviderContainer.test(
         overrides: app.overrides,
         retry: noAutomaticRetry,
-      );
+      )..listen(reloadAfterOutageProvider, (_, _) {});
     }
 
     test('down: tries again, slower and slower; up: online, reloads', () {
@@ -236,6 +239,20 @@ void main() {
       });
     });
 
+    test('opened without the server: offline at once, and trying', () {
+      fakeAsync((clock) {
+        final c = start();
+        c.read(authControllerProvider.future);
+        clock.flushMicrotasks();
+        c.read(connectionProvider.notifier).startedAway();
+        expect(c.read(connectionProvider).reachable, isFalse);
+        expect(app.pings, isEmpty);
+        app.serverUp = true;
+        clock.elapse(const Duration(seconds: 1));
+        expect(c.read(connectionProvider).reachable, isTrue);
+      });
+    });
+
     test('Retry now tries at once', () {
       fakeAsync((clock) {
         final c = start();
@@ -253,43 +270,35 @@ void main() {
       });
     });
 
-    test('a stop report that failed while the server was there: sent', () {
+    test('a place not sent while the server was there: sent', () {
       fakeAsync((clock) {
         final c = start();
         c.read(authControllerProvider.future);
         clock.flushMicrotasks();
-        const kept = PlaybackStopInfo(
-          itemId: 'movie-1',
-          mediaSourceId: 'movie-1',
-          positionTicks: 42,
-        );
+        final kept = WatchChange(at: DateTime(2026, 12, 31), position: 42);
         app.serverUp = true;
         c.read(connectionProvider.notifier).report(reachable: false);
-        c.read(pendingReportsProvider.notifier).add(kept);
+        c.read(watchLogProvider.notifier).keep('movie-1', kept);
         clock.flushMicrotasks();
         expect(c.read(connectionProvider).reachable, isTrue);
-        expect(app.playback.stopped, [kept]);
-        expect(c.read(pendingReportsProvider), isEmpty);
+        expect(app.watch.sent, [('movie-1', kept)]);
+        expect(c.read(watchLogProvider).value!.changes, isEmpty);
       });
     });
 
-    test('stop reports kept while down are sent when it is back', () {
+    test('places kept while down are sent when it is back', () {
       fakeAsync((clock) {
         final c = start();
         c.read(authControllerProvider.future);
         clock.flushMicrotasks();
-        const kept = PlaybackStopInfo(
-          itemId: 'movie-1',
-          mediaSourceId: 'movie-1',
-          positionTicks: 42,
-        );
-        c.read(pendingReportsProvider.notifier).add(kept);
+        final kept = WatchChange(at: DateTime(2026, 12, 31), position: 42);
+        c.read(watchLogProvider.notifier).keep('movie-1', kept);
         c.read(connectionProvider.notifier).report(reachable: false);
         app.serverUp = true;
         clock.elapse(const Duration(seconds: 1));
         clock.flushMicrotasks();
-        expect(app.playback.stopped, [kept]);
-        expect(c.read(pendingReportsProvider), isEmpty);
+        expect(app.watch.sent, [('movie-1', kept)]);
+        expect(c.read(watchLogProvider).value!.changes, isEmpty);
       });
     });
   });
@@ -316,6 +325,28 @@ void main() {
       expect(await after(200), [true]);
       expect(await after(401), [true]);
       expect(await after(500), [true]);
+    });
+
+    test('no answer in a while: suspected away, before the call fails', () {
+      fakeAsync((clock) {
+        final seen = <bool>[];
+        final answer = Completer<ResponseBody>();
+        final client = SessionClient(
+          testSession,
+          () async => const ClientInfo(deviceId: 'd', device: 'pc'),
+          onUnauthorized: () {},
+          onReachability: ({required reachable, sentAt}) => seen.add(reachable),
+          adapter: FakeAdapter((_) => answer.future),
+        );
+        unawaited(client.call((api) => api.getJson('/x', (j) => j)));
+        clock.elapse(const Duration(seconds: 3));
+        expect(seen, isEmpty);
+        clock.elapse(const Duration(seconds: 1));
+        expect(seen, [false]);
+        answer.complete(json({}));
+        clock.elapse(const Duration(seconds: 1));
+        expect(seen, [false, true]);
+      });
     });
 
     test('nothing listening: it did not', () async {

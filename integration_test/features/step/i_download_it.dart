@@ -16,5 +16,5 @@ Future<void> iDownloadIt(WidgetTester tester) async {
     tester,
     find.descendant(of: button, matching: find.text('Downloaded')),
   );
-  expect(downloadsOf(tester).single.done, isTrue);
+  expect(downloadsOf(tester).every((d) => d.done), isTrue);
 }

@@ -16,6 +16,7 @@ import '../../../widgets/focus_traversal.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/data/library_repository.dart';
 import '../../library/presentation/item_card.dart';
+import '../../library/presentation/library_picture.dart';
 import 'hero_carousel.dart';
 
 /// The slide's text and buttons: MOVIE, SERIES or CONTINUE WATCHING, the
@@ -149,8 +150,8 @@ class _Logo extends ConsumerWidget {
       header: true,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: width, maxHeight: height),
-        child: Image.network(
-          url.toString(),
+        child: LibraryPicture(
+          url,
           key: HeroCaption.logo,
           fit: BoxFit.contain,
           alignment: Alignment.centerLeft,

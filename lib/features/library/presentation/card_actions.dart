@@ -72,7 +72,7 @@ class _CardActionsState extends ConsumerState<CardActions> {
 
   Future<void> _setWatched({required bool watched}) async {
     setState(() => _saving = true);
-    await setWatched(context, ref, widget.item.id, watched: watched);
+    await setWatched(context, ref, widget.item, watched: watched);
     if (mounted) Navigator.of(context).pop();
   }
 

@@ -44,6 +44,8 @@ sent, your password included. Prefer `https://`, above all away from home.
 - Books you opened, so they open again without downloading.
 - What you download: the files, with their pictures, subtitles and details, for
   as long as you keep them.
+- What you watch, listen to and read without a connection: where you stopped
+  and when, until the app can tell your server.
 - Your bookmarks, highlights, notes and voice notes.
 - On Android and Linux, a technical log, to investigate problems. Passwords
   and access tokens are removed from it, but it can hold the server's address

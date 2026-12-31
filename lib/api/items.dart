@@ -20,7 +20,8 @@ extension ItemsApi on JellyfinApi {
 
   /// Items under [parentId] (a library or folder), one page at a time.
   /// With [recursive], whole subtrees, usually narrowed by
-  /// [includeItemTypes] (all movies of a library, not its folders).
+  /// [includeItemTypes] (all movies of a library, not its folders). With
+  /// [ids], just those, wherever they are; one that is gone is left out.
   Future<BaseItemDtoQueryResult> items({
     required String userId,
     String? parentId,
@@ -32,6 +33,7 @@ extension ItemsApi on JellyfinApi {
     int? limit,
     List<String> fields = const [],
     String? searchTerm,
+    List<String> ids = const [],
   }) => getJson(
     '/Items',
     BaseItemDtoQueryResult.fromJson,
@@ -47,6 +49,7 @@ extension ItemsApi on JellyfinApi {
       'limit': ?limit,
       if (fields.isNotEmpty) 'fields': fields,
       'searchTerm': ?searchTerm,
+      if (ids.isNotEmpty) 'ids': ids.join(','),
     },
   );
 

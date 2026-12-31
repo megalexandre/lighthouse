@@ -1397,6 +1397,13 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get signOutRemove => 'Sair e apagar';
+
+  @override
+  String get offlineStrip => 'Sem conexão';
+
+  @override
+  String get failureNotOnDevice =>
+      'Você está sem conexão, e isto não foi baixado neste aparelho.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

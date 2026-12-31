@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lighthouse/api/models/base_item_dto.dart';
 import 'package:lighthouse/api/models/playback_report.dart';
 import 'package:lighthouse/core/failure.dart';
 import 'package:lighthouse/features/player/application/playback_reporter.dart';
@@ -113,6 +114,61 @@ void main() {
     await r.start();
     await r.progress();
     await r.stop();
+  });
+
+  group('the server is away', () {
+    late List<int> kept;
+    setUp(() => kept = []);
+
+    Future<PlaybackReporter> reporterOf(
+      FakePlaybackRepository server, {
+      bool away = false,
+      BaseItemDto item = TestItems.testMovie,
+    }) async => PlaybackReporter(
+      server,
+      await repo.prepare(item),
+      status: status,
+      keep: (position) async => kept.add(position),
+      away: () => away,
+    );
+
+    test('found out by a report: its place is kept', () async {
+      final r = await reporterOf(_FailingRepository());
+      await r.start();
+      position = const Duration(seconds: 10);
+      await r.progress();
+      position = const Duration(seconds: 12);
+      await r.stop();
+      expect(kept, [ticks(10), ticks(12)]);
+    });
+
+    test('known: nothing is sent, the place is kept', () async {
+      final r = await reporterOf(repo, away: true);
+      await r.start();
+      position = const Duration(seconds: 10);
+      await r.progress();
+      await r.stop();
+      expect(kept, [ticks(10), ticks(10)]);
+      expect([...repo.started, ...repo.progress, ...repo.stopped], isEmpty);
+    });
+
+    test('a song counts from its start', () async {
+      final r = await reporterOf(
+        repo,
+        away: true,
+        item: TestItems.tracks.first,
+      );
+      await r.start();
+      expect(kept, [0]);
+      await r.stop();
+    });
+
+    test('playback that failed leaves no place', () async {
+      final r = await reporterOf(repo, away: true);
+      await r.start();
+      await r.stop(failed: true);
+      expect(kept, isEmpty);
+    });
   });
 
   test('at the end, the stop reports the given position', () async {

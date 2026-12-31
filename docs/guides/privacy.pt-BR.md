@@ -46,6 +46,8 @@ casa.
 - Os livros que você abriu, para abrir de novo sem baixar.
 - O que você baixa: os arquivos, com imagens, legendas e detalhes, enquanto você
   os mantiver.
+- O que você assiste, ouve e lê sem conexão: onde parou e quando, até o app
+  poder informar o seu servidor.
 - Seus marcadores, destaques, notas e notas de voz.
 - No Android e no Linux, um registro técnico (log), para investigar problemas.
   Senhas e tokens de acesso são removidos dele, mas ele pode conter o endereço

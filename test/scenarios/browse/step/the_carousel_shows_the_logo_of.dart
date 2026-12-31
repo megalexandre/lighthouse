@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lighthouse/features/home/presentation/hero_caption.dart';
 import 'package:lighthouse/features/home/presentation/home_screen.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:lighthouse/features/library/presentation/library_picture.dart';
 
 import 'world.dart';
 
@@ -14,6 +14,6 @@ Future<void> theCarouselShowsTheLogoOf(WidgetTester tester, String name) async {
     matching: find.byKey(HeroCaption.logo),
   );
   expect(logo, findsOneWidget);
-  final url = (tester.widget<Image>(logo).image as NetworkImage).url;
+  final url = '${tester.widget<LibraryPicture>(logo).url}';
   expect(url, contains('/Items/${itemNamed(name).id}/Images/Logo'));
 }

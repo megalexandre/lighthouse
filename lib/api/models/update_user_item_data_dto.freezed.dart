@@ -14,7 +14,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$UpdateUserItemDataDto {
 
- int? get playbackPositionTicks; bool? get played;
+ int? get playbackPositionTicks; bool? get played;/// When that was, in UTC. Not given, the server keeps the one it has.
+ DateTime? get lastPlayedDate;
 /// Create a copy of UpdateUserItemDataDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,16 +28,16 @@ $UpdateUserItemDataDtoCopyWith<UpdateUserItemDataDto> get copyWith => _$UpdateUs
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UpdateUserItemDataDto&&(identical(other.playbackPositionTicks, playbackPositionTicks) || other.playbackPositionTicks == playbackPositionTicks)&&(identical(other.played, played) || other.played == played));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UpdateUserItemDataDto&&(identical(other.playbackPositionTicks, playbackPositionTicks) || other.playbackPositionTicks == playbackPositionTicks)&&(identical(other.played, played) || other.played == played)&&(identical(other.lastPlayedDate, lastPlayedDate) || other.lastPlayedDate == lastPlayedDate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,playbackPositionTicks,played);
+int get hashCode => Object.hash(runtimeType,playbackPositionTicks,played,lastPlayedDate);
 
 @override
 String toString() {
-  return 'UpdateUserItemDataDto(playbackPositionTicks: $playbackPositionTicks, played: $played)';
+  return 'UpdateUserItemDataDto(playbackPositionTicks: $playbackPositionTicks, played: $played, lastPlayedDate: $lastPlayedDate)';
 }
 
 
@@ -47,7 +48,7 @@ abstract mixin class $UpdateUserItemDataDtoCopyWith<$Res>  {
   factory $UpdateUserItemDataDtoCopyWith(UpdateUserItemDataDto value, $Res Function(UpdateUserItemDataDto) _then) = _$UpdateUserItemDataDtoCopyWithImpl;
 @useResult
 $Res call({
- int? playbackPositionTicks, bool? played
+ int? playbackPositionTicks, bool? played, DateTime? lastPlayedDate
 });
 
 
@@ -64,11 +65,12 @@ class _$UpdateUserItemDataDtoCopyWithImpl<$Res>
 
 /// Create a copy of UpdateUserItemDataDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? playbackPositionTicks = freezed,Object? played = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? playbackPositionTicks = freezed,Object? played = freezed,Object? lastPlayedDate = freezed,}) {
   return _then(_self.copyWith(
 playbackPositionTicks: freezed == playbackPositionTicks ? _self.playbackPositionTicks : playbackPositionTicks // ignore: cast_nullable_to_non_nullable
 as int?,played: freezed == played ? _self.played : played // ignore: cast_nullable_to_non_nullable
-as bool?,
+as bool?,lastPlayedDate: freezed == lastPlayedDate ? _self.lastPlayedDate : lastPlayedDate // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 
@@ -153,10 +155,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? playbackPositionTicks,  bool? played)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? playbackPositionTicks,  bool? played,  DateTime? lastPlayedDate)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _UpdateUserItemDataDto() when $default != null:
-return $default(_that.playbackPositionTicks,_that.played);case _:
+return $default(_that.playbackPositionTicks,_that.played,_that.lastPlayedDate);case _:
   return orElse();
 
 }
@@ -174,10 +176,10 @@ return $default(_that.playbackPositionTicks,_that.played);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? playbackPositionTicks,  bool? played)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? playbackPositionTicks,  bool? played,  DateTime? lastPlayedDate)  $default,) {final _that = this;
 switch (_that) {
 case _UpdateUserItemDataDto():
-return $default(_that.playbackPositionTicks,_that.played);case _:
+return $default(_that.playbackPositionTicks,_that.played,_that.lastPlayedDate);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -194,10 +196,10 @@ return $default(_that.playbackPositionTicks,_that.played);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? playbackPositionTicks,  bool? played)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? playbackPositionTicks,  bool? played,  DateTime? lastPlayedDate)?  $default,) {final _that = this;
 switch (_that) {
 case _UpdateUserItemDataDto() when $default != null:
-return $default(_that.playbackPositionTicks,_that.played);case _:
+return $default(_that.playbackPositionTicks,_that.played,_that.lastPlayedDate);case _:
   return null;
 
 }
@@ -209,11 +211,13 @@ return $default(_that.playbackPositionTicks,_that.played);case _:
 @JsonSerializable(createFactory: false)
 
 class _UpdateUserItemDataDto implements UpdateUserItemDataDto {
-  const _UpdateUserItemDataDto({this.playbackPositionTicks, this.played});
+  const _UpdateUserItemDataDto({this.playbackPositionTicks, this.played, this.lastPlayedDate});
   
 
 @override final  int? playbackPositionTicks;
 @override final  bool? played;
+/// When that was, in UTC. Not given, the server keeps the one it has.
+@override final  DateTime? lastPlayedDate;
 
 /// Create a copy of UpdateUserItemDataDto
 /// with the given fields replaced by the non-null parameter values.
@@ -228,16 +232,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UpdateUserItemDataDto&&(identical(other.playbackPositionTicks, playbackPositionTicks) || other.playbackPositionTicks == playbackPositionTicks)&&(identical(other.played, played) || other.played == played));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UpdateUserItemDataDto&&(identical(other.playbackPositionTicks, playbackPositionTicks) || other.playbackPositionTicks == playbackPositionTicks)&&(identical(other.played, played) || other.played == played)&&(identical(other.lastPlayedDate, lastPlayedDate) || other.lastPlayedDate == lastPlayedDate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,playbackPositionTicks,played);
+int get hashCode => Object.hash(runtimeType,playbackPositionTicks,played,lastPlayedDate);
 
 @override
 String toString() {
-  return 'UpdateUserItemDataDto(playbackPositionTicks: $playbackPositionTicks, played: $played)';
+  return 'UpdateUserItemDataDto(playbackPositionTicks: $playbackPositionTicks, played: $played, lastPlayedDate: $lastPlayedDate)';
 }
 
 
@@ -248,7 +252,7 @@ abstract mixin class _$UpdateUserItemDataDtoCopyWith<$Res> implements $UpdateUse
   factory _$UpdateUserItemDataDtoCopyWith(_UpdateUserItemDataDto value, $Res Function(_UpdateUserItemDataDto) _then) = __$UpdateUserItemDataDtoCopyWithImpl;
 @override @useResult
 $Res call({
- int? playbackPositionTicks, bool? played
+ int? playbackPositionTicks, bool? played, DateTime? lastPlayedDate
 });
 
 
@@ -265,11 +269,12 @@ class __$UpdateUserItemDataDtoCopyWithImpl<$Res>
 
 /// Create a copy of UpdateUserItemDataDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? playbackPositionTicks = freezed,Object? played = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? playbackPositionTicks = freezed,Object? played = freezed,Object? lastPlayedDate = freezed,}) {
   return _then(_UpdateUserItemDataDto(
 playbackPositionTicks: freezed == playbackPositionTicks ? _self.playbackPositionTicks : playbackPositionTicks // ignore: cast_nullable_to_non_nullable
 as int?,played: freezed == played ? _self.played : played // ignore: cast_nullable_to_non_nullable
-as bool?,
+as bool?,lastPlayedDate: freezed == lastPlayedDate ? _self.lastPlayedDate : lastPlayedDate // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 

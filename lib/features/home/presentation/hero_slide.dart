@@ -7,6 +7,7 @@ import '../../../api/models/base_item_dto.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/window_size.dart';
 import '../../library/data/library_repository.dart';
+import '../../library/presentation/library_picture.dart';
 import 'hero_caption.dart';
 import 'hero_carousel.dart';
 
@@ -119,8 +120,8 @@ class _Backdrop extends StatelessWidget {
         child: AnimatedScale(
           scale: zoomed ? 1.04 : 1,
           duration: still ? Duration.zero : const Duration(seconds: 9),
-          child: Image.network(
-            url.toString(),
+          child: LibraryPicture(
+            url,
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),

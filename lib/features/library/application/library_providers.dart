@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../api/models/base_item_dto.dart';
 import '../../../core/failure.dart';
 import '../../../core/log.dart';
+import '../../offline/application/offline_providers.dart';
+import '../../offline/data/offline_library.dart';
 import '../data/library_repository.dart';
 
 // One provider per thing a screen shows. They all watch the repository,
@@ -118,9 +120,15 @@ final continueSeasonProvider = FutureProvider.autoDispose
 
 /// Recently added, by library id.
 final latestProvider = FutureProvider.autoDispose
-    .family<List<BaseItemDto>, String>(
-      (ref, viewId) => ref.watch(libraryRepositoryProvider).latest(viewId),
-    );
+    .family<List<BaseItemDto>, String>((ref, viewId) async {
+      final repository = ref.watch(libraryRepositoryProvider);
+      // The connection just came back, and home still shows the libraries
+      // of the downloads: the server has none by that id.
+      if (OfflineView.of(viewId) != null && !ref.watch(offlineProvider)) {
+        return const [];
+      }
+      return repository.latest(viewId);
+    });
 
 final itemProvider = FutureProvider.autoDispose.family<BaseItemDto, String>(
   (ref, id) => ref.watch(libraryRepositoryProvider).item(id),

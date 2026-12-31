@@ -12,6 +12,9 @@ abstract class UpdateUserItemDataDto with _$UpdateUserItemDataDto {
   const factory UpdateUserItemDataDto({
     int? playbackPositionTicks,
     bool? played,
+
+    /// When that was, in UTC. Not given, the server keeps the one it has.
+    DateTime? lastPlayedDate,
   }) = _UpdateUserItemDataDto;
 
   static const jsonShape = JsonShape(_$UpdateUserItemDataDtoFieldMap);

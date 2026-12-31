@@ -8,6 +8,7 @@ import 'models/playback_info_dto.dart';
 import 'models/playback_info_response.dart';
 import 'models/playback_report.dart';
 import 'models/public_system_info.dart';
+import 'models/server_configuration.dart';
 import 'models/update_user_item_data_dto.dart';
 import 'models/user_configuration.dart';
 import 'models/user_dto.dart';
@@ -75,6 +76,11 @@ const apiContract = [
   ApiEndpoint('POST', '/Sessions/Logout'),
   ApiEndpoint(
     'GET',
+    '/System/Configuration',
+    response: ServerConfiguration.jsonShape,
+  ),
+  ApiEndpoint(
+    'GET',
     '/UserViews',
     query: ['userId'],
     response: BaseItemDtoQueryResult.jsonShape,
@@ -93,6 +99,7 @@ const apiContract = [
       'limit',
       'fields',
       'searchTerm',
+      'ids',
     ],
     response: BaseItemDtoQueryResult.jsonShape,
   ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../../api/models/base_item_dto.dart';
 import '../../../api/models/playback_report.dart';
 import '../../../core/failure.dart';
 import '../../../core/log.dart';
@@ -19,8 +20,8 @@ typedef PlaybackStatus = ({
 
 /// Tells the server how one playback goes: started, where it is every
 /// [interval] and at every pause / resume, and where it stopped (the
-/// resume point). A failed report is logged and dropped: it must never
-/// interrupt playback.
+/// resume point). A failed report never interrupts playback; when the
+/// server is away, the place is kept on this device instead ([keep]).
 ///
 /// Reports go one at a time: for each one the server reads the item's user
 /// data, changes it and saves all of it, so two at once can undo each other.
@@ -32,12 +33,17 @@ class PlaybackReporter {
     this._plan, {
     required this.status,
     this.interval = const Duration(seconds: 10),
-    this.onStopUnsent,
+    this.keep,
+    this.away,
   });
 
-  /// Gets a stop report that could not reach the server (it holds the
-  /// resume point, so it is kept and sent later).
-  final void Function(PlaybackStopInfo report)? onStopUnsent;
+  /// Keeps the place (ticks) on this device when the server does not hear of
+  /// it: it is sent later.
+  final Future<void> Function(int position)? keep;
+
+  /// Whether the server is known to be away: then nothing is sent, only
+  /// kept.
+  final bool Function()? away;
 
   final PlaybackRepository _repository;
   final PlaybackPlan _plan;
@@ -56,7 +62,12 @@ class PlaybackReporter {
   Future<void> start() async {
     if (_started) return;
     _started = true;
-    await _inTurn(() => _send(_repository.reportStart(_progress())));
+    await _inTurn(() async {
+      // Starting a song is hearing it, as the server sees it; a video's
+      // place is kept once there is one.
+      if (_plan.item.type == BaseItemKind.audio && _away) return _keep(0);
+      if (!_away) await _send(() => _repository.reportStart(_progress()));
+    });
     _timer = Timer.periodic(interval, (_) => unawaited(progress()));
   }
 
@@ -66,7 +77,12 @@ class PlaybackReporter {
     if (!_started || _stopped != null) return;
     await _inTurn(() async {
       if (_stopped != null) return;
-      await _send(_repository.reportProgress(_progress()));
+      final now = _progress();
+      if (_away) return _keep(now.positionTicks);
+      await _send(
+        () => _repository.reportProgress(now),
+        position: now.positionTicks,
+      );
     });
   }
 
@@ -89,14 +105,10 @@ class PlaybackReporter {
       failed: failed,
     );
     return _inTurn(() async {
-      try {
-        await _repository.reportStopped(report);
-      } on ServerUnreachable catch (e) {
-        log.warning('player', 'stop report kept until the server is back', e);
-        onStopUnsent?.call(report);
-      } on Failure catch (e) {
-        log.warning('player', 'stop report failed', e);
-      }
+      // The server takes no place from one that failed either.
+      final position = failed ? null : report.positionTicks;
+      if (_away) return _keep(position);
+      await _send(() => _repository.reportStopped(report), position: position);
     });
   }
 
@@ -127,9 +139,19 @@ class PlaybackReporter {
     );
   }
 
-  Future<void> _send(Future<void> report) async {
+  bool get _away => away?.call() ?? false;
+
+  Future<void> _keep(int? position) async {
+    if (position != null) await keep?.call(position);
+  }
+
+  /// [position]: kept if nothing answers.
+  Future<void> _send(Future<void> Function() report, {int? position}) async {
     try {
-      await report;
+      await report();
+    } on ServerUnreachable catch (e) {
+      log.warning('player', 'the server is away: the place is kept', e);
+      await _keep(position);
     } on Failure catch (e) {
       log.warning('player', 'playback report failed', e);
     }

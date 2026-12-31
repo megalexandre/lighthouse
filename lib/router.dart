@@ -42,6 +42,10 @@ abstract final class Routes {
   /// What is kept on this device.
   static const downloads = '/downloads';
 
+  /// Whether [location] shows a video or a book, over the whole screen.
+  static bool fillsScreen(String location) =>
+      location.startsWith('/play/') || location.startsWith('/read/');
+
   /// Reads a book.
   static String read(String id) => '/read/$id';
 

@@ -17,7 +17,8 @@ mixin _$UserItemDataDto {
 
  int get playbackPositionTicks; bool get played;/// 0–100; only present while partly watched.
  double? get playedPercentage;/// For series and seasons.
- int? get unplayedItemCount;
+ int? get unplayedItemCount;/// When it was last played or read; null when never.
+ DateTime? get lastPlayedDate;
 /// Create a copy of UserItemDataDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,16 +31,16 @@ $UserItemDataDtoCopyWith<UserItemDataDto> get copyWith => _$UserItemDataDtoCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserItemDataDto&&(identical(other.playbackPositionTicks, playbackPositionTicks) || other.playbackPositionTicks == playbackPositionTicks)&&(identical(other.played, played) || other.played == played)&&(identical(other.playedPercentage, playedPercentage) || other.playedPercentage == playedPercentage)&&(identical(other.unplayedItemCount, unplayedItemCount) || other.unplayedItemCount == unplayedItemCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserItemDataDto&&(identical(other.playbackPositionTicks, playbackPositionTicks) || other.playbackPositionTicks == playbackPositionTicks)&&(identical(other.played, played) || other.played == played)&&(identical(other.playedPercentage, playedPercentage) || other.playedPercentage == playedPercentage)&&(identical(other.unplayedItemCount, unplayedItemCount) || other.unplayedItemCount == unplayedItemCount)&&(identical(other.lastPlayedDate, lastPlayedDate) || other.lastPlayedDate == lastPlayedDate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,playbackPositionTicks,played,playedPercentage,unplayedItemCount);
+int get hashCode => Object.hash(runtimeType,playbackPositionTicks,played,playedPercentage,unplayedItemCount,lastPlayedDate);
 
 @override
 String toString() {
-  return 'UserItemDataDto(playbackPositionTicks: $playbackPositionTicks, played: $played, playedPercentage: $playedPercentage, unplayedItemCount: $unplayedItemCount)';
+  return 'UserItemDataDto(playbackPositionTicks: $playbackPositionTicks, played: $played, playedPercentage: $playedPercentage, unplayedItemCount: $unplayedItemCount, lastPlayedDate: $lastPlayedDate)';
 }
 
 
@@ -50,7 +51,7 @@ abstract mixin class $UserItemDataDtoCopyWith<$Res>  {
   factory $UserItemDataDtoCopyWith(UserItemDataDto value, $Res Function(UserItemDataDto) _then) = _$UserItemDataDtoCopyWithImpl;
 @useResult
 $Res call({
- int playbackPositionTicks, bool played, double? playedPercentage, int? unplayedItemCount
+ int playbackPositionTicks, bool played, double? playedPercentage, int? unplayedItemCount, DateTime? lastPlayedDate
 });
 
 
@@ -67,13 +68,14 @@ class _$UserItemDataDtoCopyWithImpl<$Res>
 
 /// Create a copy of UserItemDataDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? playbackPositionTicks = null,Object? played = null,Object? playedPercentage = freezed,Object? unplayedItemCount = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? playbackPositionTicks = null,Object? played = null,Object? playedPercentage = freezed,Object? unplayedItemCount = freezed,Object? lastPlayedDate = freezed,}) {
   return _then(_self.copyWith(
 playbackPositionTicks: null == playbackPositionTicks ? _self.playbackPositionTicks : playbackPositionTicks // ignore: cast_nullable_to_non_nullable
 as int,played: null == played ? _self.played : played // ignore: cast_nullable_to_non_nullable
 as bool,playedPercentage: freezed == playedPercentage ? _self.playedPercentage : playedPercentage // ignore: cast_nullable_to_non_nullable
 as double?,unplayedItemCount: freezed == unplayedItemCount ? _self.unplayedItemCount : unplayedItemCount // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,lastPlayedDate: freezed == lastPlayedDate ? _self.lastPlayedDate : lastPlayedDate // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 
@@ -158,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int playbackPositionTicks,  bool played,  double? playedPercentage,  int? unplayedItemCount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int playbackPositionTicks,  bool played,  double? playedPercentage,  int? unplayedItemCount,  DateTime? lastPlayedDate)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _UserItemDataDto() when $default != null:
-return $default(_that.playbackPositionTicks,_that.played,_that.playedPercentage,_that.unplayedItemCount);case _:
+return $default(_that.playbackPositionTicks,_that.played,_that.playedPercentage,_that.unplayedItemCount,_that.lastPlayedDate);case _:
   return orElse();
 
 }
@@ -179,10 +181,10 @@ return $default(_that.playbackPositionTicks,_that.played,_that.playedPercentage,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int playbackPositionTicks,  bool played,  double? playedPercentage,  int? unplayedItemCount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int playbackPositionTicks,  bool played,  double? playedPercentage,  int? unplayedItemCount,  DateTime? lastPlayedDate)  $default,) {final _that = this;
 switch (_that) {
 case _UserItemDataDto():
-return $default(_that.playbackPositionTicks,_that.played,_that.playedPercentage,_that.unplayedItemCount);case _:
+return $default(_that.playbackPositionTicks,_that.played,_that.playedPercentage,_that.unplayedItemCount,_that.lastPlayedDate);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +201,10 @@ return $default(_that.playbackPositionTicks,_that.played,_that.playedPercentage,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int playbackPositionTicks,  bool played,  double? playedPercentage,  int? unplayedItemCount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int playbackPositionTicks,  bool played,  double? playedPercentage,  int? unplayedItemCount,  DateTime? lastPlayedDate)?  $default,) {final _that = this;
 switch (_that) {
 case _UserItemDataDto() when $default != null:
-return $default(_that.playbackPositionTicks,_that.played,_that.playedPercentage,_that.unplayedItemCount);case _:
+return $default(_that.playbackPositionTicks,_that.played,_that.playedPercentage,_that.unplayedItemCount,_that.lastPlayedDate);case _:
   return null;
 
 }
@@ -214,7 +216,7 @@ return $default(_that.playbackPositionTicks,_that.played,_that.playedPercentage,
 @JsonSerializable()
 
 class _UserItemDataDto implements UserItemDataDto {
-  const _UserItemDataDto({this.playbackPositionTicks = 0, this.played = false, this.playedPercentage, this.unplayedItemCount});
+  const _UserItemDataDto({this.playbackPositionTicks = 0, this.played = false, this.playedPercentage, this.unplayedItemCount, this.lastPlayedDate});
   factory _UserItemDataDto.fromJson(Map<String, dynamic> json) => _$UserItemDataDtoFromJson(json);
 
 @override@JsonKey() final  int playbackPositionTicks;
@@ -223,6 +225,8 @@ class _UserItemDataDto implements UserItemDataDto {
 @override final  double? playedPercentage;
 /// For series and seasons.
 @override final  int? unplayedItemCount;
+/// When it was last played or read; null when never.
+@override final  DateTime? lastPlayedDate;
 
 /// Create a copy of UserItemDataDto
 /// with the given fields replaced by the non-null parameter values.
@@ -237,16 +241,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserItemDataDto&&(identical(other.playbackPositionTicks, playbackPositionTicks) || other.playbackPositionTicks == playbackPositionTicks)&&(identical(other.played, played) || other.played == played)&&(identical(other.playedPercentage, playedPercentage) || other.playedPercentage == playedPercentage)&&(identical(other.unplayedItemCount, unplayedItemCount) || other.unplayedItemCount == unplayedItemCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserItemDataDto&&(identical(other.playbackPositionTicks, playbackPositionTicks) || other.playbackPositionTicks == playbackPositionTicks)&&(identical(other.played, played) || other.played == played)&&(identical(other.playedPercentage, playedPercentage) || other.playedPercentage == playedPercentage)&&(identical(other.unplayedItemCount, unplayedItemCount) || other.unplayedItemCount == unplayedItemCount)&&(identical(other.lastPlayedDate, lastPlayedDate) || other.lastPlayedDate == lastPlayedDate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,playbackPositionTicks,played,playedPercentage,unplayedItemCount);
+int get hashCode => Object.hash(runtimeType,playbackPositionTicks,played,playedPercentage,unplayedItemCount,lastPlayedDate);
 
 @override
 String toString() {
-  return 'UserItemDataDto(playbackPositionTicks: $playbackPositionTicks, played: $played, playedPercentage: $playedPercentage, unplayedItemCount: $unplayedItemCount)';
+  return 'UserItemDataDto(playbackPositionTicks: $playbackPositionTicks, played: $played, playedPercentage: $playedPercentage, unplayedItemCount: $unplayedItemCount, lastPlayedDate: $lastPlayedDate)';
 }
 
 
@@ -257,7 +261,7 @@ abstract mixin class _$UserItemDataDtoCopyWith<$Res> implements $UserItemDataDto
   factory _$UserItemDataDtoCopyWith(_UserItemDataDto value, $Res Function(_UserItemDataDto) _then) = __$UserItemDataDtoCopyWithImpl;
 @override @useResult
 $Res call({
- int playbackPositionTicks, bool played, double? playedPercentage, int? unplayedItemCount
+ int playbackPositionTicks, bool played, double? playedPercentage, int? unplayedItemCount, DateTime? lastPlayedDate
 });
 
 
@@ -274,13 +278,14 @@ class __$UserItemDataDtoCopyWithImpl<$Res>
 
 /// Create a copy of UserItemDataDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? playbackPositionTicks = null,Object? played = null,Object? playedPercentage = freezed,Object? unplayedItemCount = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? playbackPositionTicks = null,Object? played = null,Object? playedPercentage = freezed,Object? unplayedItemCount = freezed,Object? lastPlayedDate = freezed,}) {
   return _then(_UserItemDataDto(
 playbackPositionTicks: null == playbackPositionTicks ? _self.playbackPositionTicks : playbackPositionTicks // ignore: cast_nullable_to_non_nullable
 as int,played: null == played ? _self.played : played // ignore: cast_nullable_to_non_nullable
 as bool,playedPercentage: freezed == playedPercentage ? _self.playedPercentage : playedPercentage // ignore: cast_nullable_to_non_nullable
 as double?,unplayedItemCount: freezed == unplayedItemCount ? _self.unplayedItemCount : unplayedItemCount // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,lastPlayedDate: freezed == lastPlayedDate ? _self.lastPlayedDate : lastPlayedDate // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 

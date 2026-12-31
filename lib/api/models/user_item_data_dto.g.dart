@@ -13,6 +13,9 @@ _UserItemDataDto _$UserItemDataDtoFromJson(Map<String, dynamic> json) =>
       played: json['Played'] as bool? ?? false,
       playedPercentage: (json['PlayedPercentage'] as num?)?.toDouble(),
       unplayedItemCount: (json['UnplayedItemCount'] as num?)?.toInt(),
+      lastPlayedDate: json['LastPlayedDate'] == null
+          ? null
+          : DateTime.parse(json['LastPlayedDate'] as String),
     );
 
 const _$UserItemDataDtoFieldMap = <String, String>{
@@ -20,6 +23,7 @@ const _$UserItemDataDtoFieldMap = <String, String>{
   'played': 'Played',
   'playedPercentage': 'PlayedPercentage',
   'unplayedItemCount': 'UnplayedItemCount',
+  'lastPlayedDate': 'LastPlayedDate',
 };
 
 Map<String, dynamic> _$UserItemDataDtoToJson(_UserItemDataDto instance) =>
@@ -28,4 +32,5 @@ Map<String, dynamic> _$UserItemDataDtoToJson(_UserItemDataDto instance) =>
       'Played': instance.played,
       'PlayedPercentage': ?instance.playedPercentage,
       'UnplayedItemCount': ?instance.unplayedItemCount,
+      'LastPlayedDate': ?instance.lastPlayedDate?.toIso8601String(),
     };

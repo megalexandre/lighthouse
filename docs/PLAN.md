@@ -1726,7 +1726,7 @@ Decisões:
     6 Mbps"). O menu rola quando não cabe (celular deitado). Não aparece para música.
   - Falta: conferir numa rede ruim de verdade, no celular e na TV.
 
-**O — Offline: baixar e tocar sem conexão (O1 feita; faltam O2 a O4)**
+**O — Offline: baixar e tocar sem conexão (O1 e O2 feitas; faltam O3 e O4)**
 Baixar conteúdo e reproduzir tudo sem o servidor.
 
 Decisões (com o usuário):
@@ -1757,10 +1757,29 @@ Decisões (com o usuário):
     local (a documentação do pacote diz que pode não funcionar); se o Google Play pede alguma declaração. A página dele sobre
     serviços em primeiro plano recomenda a transferência iniciada pelo usuário, mas não diz se ela precisa ser
     declarada: o Play Console mostra no envio.
-- **O2, sem conexão:** biblioteca offline lida dos downloads (home, busca, próximo episódio), imagens do aparelho e
-  fila de sincronização em disco no lugar de `PendingReports` e `PendingReading`. O envio usa
-  `POST /UserItems/{id}/UserData` com `LastPlayedDate`; se o servidor tiver algo mais recente, a posição local é
-  descartada, e "assistido" sempre vale.
+- **O2, sem conexão (feita):**
+  - Módulo `lib/features/offline/`. `OfflineLibrary` implementa `LibraryRepository` com o que está nos downloads, e
+    `libraryRepositoryProvider` escolhe entre ela e a do servidor (`offlineProvider`: servidor fora e algo baixado).
+    As telas são as mesmas: home, bibliotecas, busca, próximo episódio e próxima faixa. Sem nada baixado, as telas
+    ficam como estavam e a faixa avisa que o app continua tentando.
+  - O app abre sem o servidor: espera 5 s pela resposta da sessão guardada e segue com o que tem. Com ele aberto, um
+    pedido parado há 4 s já faz o app conferir se o servidor caiu.
+  - Imagens: `LibraryPicture` lê da rede ou da pasta do download, no lugar dos `Image.network`. Fotos do elenco não
+    são guardadas: aparecem as iniciais.
+  - `WatchLog` substitui `PendingReports` e `PendingReading`: uma entrada por item (posição, assistido, quando), em
+    disco, por servidor e usuário. Ao voltar a conexão, o app lê o estado no servidor e envia por
+    `POST /UserItems/{id}/UserData` com `LastPlayedDate`. Se lá houver algo mais recente, a posição local é
+    descartada; "assistido" sempre vale. O leitor passou a mandar a data também com conexão, senão a comparação não
+    valeria para livros.
+  - Essa rota grava o valor como veio. Por isso o app aplica as regras do servidor (posição mínima e máxima, duração
+    mínima), lidas de `GET /System/Configuration` enquanto há conexão; sem elas, os padrões (5 %, 90 %, 300 s).
+  - Quem recarrega as telas na volta é `reloadAfterOutageProvider`, ouvido pelo app: a biblioteca agora depende da
+    conexão, e a conexão não pode invalidar quem depende dela.
+  - Conferido com o app real: no Linux, filme, música e livro com a conexão cortada, o app reaberto e o servidor
+    recebendo tudo na volta (`integration_test/features/offline.feature`); no emulador Android, um filme em modo
+    avião.
+  - Limites: a comparação usa o relógio do aparelho, e um relógio errado muda quem ganha. Web e Samsung TV ainda não
+    baixam nada (O4), então nelas nada muda sem conexão.
 - **O3, grupos:** baixar temporada, série e álbum, com o progresso do conjunto e "baixar os que faltam".
 - **O4, web e Samsung TV:** medir quanto cabe, guardar em partes no IndexedDB ou oferecer o arquivo, e service worker
   em HTTPS.

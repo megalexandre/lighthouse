@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/failure.dart';
 import '../../../core/log.dart';
+import '../../server/application/connection_controller.dart';
 import '../../server/data/page_server.dart';
 import '../../server/data/server_info.dart';
 import '../../server/data/server_repository.dart';
@@ -51,6 +52,10 @@ final authControllerProvider = AsyncNotifierProvider<AuthController, AuthState>(
 class AuthController extends AsyncNotifier<AuthState> {
   SessionStore get _store => ref.read(sessionStoreProvider);
 
+  /// How long the app stays on the splash screen for a server that does not
+  /// answer: then it opens on what is on this device, and goes on trying.
+  static const patience = Duration(seconds: 5);
+
   @override
   Future<AuthState> build() async {
     final store = ref.watch(sessionStoreProvider);
@@ -58,24 +63,43 @@ class AuthController extends AsyncNotifier<AuthState> {
     var server = session?.server ?? await store.readServer();
     server ??= await _fromPage(store);
     if (server != null && server.addresses.isNotEmpty) {
-      server = await _locate(store, server, session);
+      final found = await _locate(store, server, session);
+      if (found == null && session != null) {
+        _startAway();
+        return AuthState(server: server, session: session);
+      }
+      server = found ?? server;
       session = session?.copyWith(server: server);
     }
     if (session == null) return AuthState(server: server);
 
     try {
-      await ref.read(authRepositoryProvider).check(session);
+      await ref.read(authRepositoryProvider).check(session).timeout(patience);
+    } on ServerUnreachable catch (e) {
+      log.warning('auth', 'the server is away', e);
+      _startAway();
+    } on TimeoutException {
+      log.warning('auth', 'the server takes too long to answer');
+      _startAway();
     } on Unauthorized {
       // Signed out elsewhere, or the token was revoked.
       await store.clearSession();
       return AuthState(server: server, signedOut: SignOutReason.expired);
     } on Failure catch (e) {
-      // Server unreachable or failing: stay signed in, the screens show
-      // the error and retry.
+      // Server failing: stay signed in, the screens show the error and
+      // retry.
       log.warning('auth', 'could not check the stored session', e);
     }
     return AuthState(server: server, session: session);
   }
+
+  /// Tells the rest of the app there is no server, once this start is over:
+  /// it looks at the session this one restores.
+  void _startAway() => unawaited(
+    Future(() {
+      if (ref.mounted) ref.read(connectionProvider.notifier).startedAway();
+    }),
+  );
 
   /// The server that served this page (the Jellyfin plugin), made the
   /// current one as if typed on the connect screen: the app opens on its
@@ -97,9 +121,8 @@ class AuthController extends AsyncNotifier<AuthState> {
   }
 
   /// The address [server] answers on now, the preferred one whenever it
-  /// works; the stored one when none answers (the screens then show the
-  /// server as down and retry, which looks again).
-  Future<ServerInfo> _locate(
+  /// works; null when none answers in time.
+  Future<ServerInfo?> _locate(
     SessionStore store,
     ServerInfo server,
     Session? session,
@@ -109,10 +132,13 @@ class AuthController extends AsyncNotifier<AuthState> {
       found = await locateServer(
         server,
         ref.read(serverRepositoryProvider).probe,
-      );
+      ).timeout(patience);
     } on Failure catch (e) {
       log.warning('auth', 'no address of the server answers', e);
-      return server;
+      return null;
+    } on TimeoutException {
+      log.warning('auth', 'no address of the server answers in time');
+      return null;
     }
     if (found.url != server.url) {
       log.info('auth', 'server reached at ${found.url}');

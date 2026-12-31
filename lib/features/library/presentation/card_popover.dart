@@ -12,10 +12,11 @@ import '../../../core/ticks.dart';
 import '../../../l10n/l10n.dart';
 import '../../../router.dart';
 import '../../../widgets/app_button.dart';
-import '../../player/data/playback_repository.dart';
+import '../../offline/application/watch_log_controller.dart';
 import '../application/library_providers.dart';
 import '../data/library_repository.dart';
 import 'item_card.dart';
+import 'library_picture.dart';
 
 /// The panel a card opens under the mouse when the theme asks for it
 /// (`components.cardHover: expand`, the streaming variation's card): a
@@ -108,7 +109,7 @@ class _CardPopoverState extends ConsumerState<CardPopover>
 
   Future<void> _toggleWatched(bool played) async {
     setState(() => _saving = true);
-    await setWatched(context, ref, widget.item.id, watched: !played);
+    await setWatched(context, ref, widget.item, watched: !played);
     if (mounted) setState(() => _saving = false);
   }
 
@@ -248,8 +249,8 @@ class _CardPopoverState extends ConsumerState<CardPopover>
                   color: scheme.surfaceContainer,
                   child: picture == null
                       ? ItemImage(item: item, width: width)
-                      : Image.network(
-                          picture.toString(),
+                      : LibraryPicture(
+                          picture,
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) =>
                               ItemImage(item: item, width: width),
@@ -452,20 +453,18 @@ BaseItemDto? cardNextEpisode(WidgetRef ref, BaseItemDto item) =>
     ? ref.watch(continueSeriesProvider(item.id)).value
     : null;
 
-/// Marks [itemId] watched or not on the server; a failure is said in a
+/// Marks [item] watched or not on the server; a failure is said in a
 /// snack bar.
 Future<void> setWatched(
   BuildContext context,
   WidgetRef ref,
-  String itemId, {
+  BaseItemDto item, {
   required bool watched,
 }) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final l10n = context.l10n;
   try {
-    await ref
-        .read(playbackRepositoryProvider)
-        .setPlayed(itemId, played: watched);
+    await ref.read(watchLogProvider.notifier).mark(item, played: watched);
     ref.read(watchStateProvider.notifier).changed();
   } on Failure catch (e) {
     messenger?.showSnackBar(SnackBar(content: Text(e.describe(l10n))));
@@ -484,9 +483,7 @@ Future<void> leaveResume(BuildContext context, BaseItemDto item) async {
   final place = resumePosition(item);
   Future<bool> setPlace(Duration position) async {
     try {
-      await container
-          .read(playbackRepositoryProvider)
-          .setPosition(item.id, position);
+      await container.read(watchLogProvider.notifier).setPlace(item, position);
       container.read(watchStateProvider.notifier).changed();
       return true;
     } on Failure catch (e) {

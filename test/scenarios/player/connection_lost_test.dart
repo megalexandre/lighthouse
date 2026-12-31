@@ -20,6 +20,7 @@ import './step/the_server_cannot_be_told_playback_stopped.dart';
 import './step/i_press.dart';
 import './step/the_server_has_not_been_told_where_it_stopped.dart';
 import './step/the_server_is_back.dart';
+import './step/the_server_hears_was_left_at_seconds.dart';
 
 void main() {
   setUpAll(() async {
@@ -102,12 +103,12 @@ void main() {
             '''Where it stopped while the server was away reaches it later''');
         await bddSetUp(tester);
         await iPlay(tester, 'movie-1');
-        await secondsHavePlayed(tester, 42);
+        await secondsHavePlayed(tester, 600);
         await theServerCannotBeToldPlaybackStopped(tester);
         await iPress(tester, 'Esc');
         await theServerHasNotBeenToldWhereItStopped(tester);
         await theServerIsBack(tester);
-        await theServerIsToldStoppedAtSeconds(tester, 'movie-1', 42);
+        await theServerHearsWasLeftAtSeconds(tester, 'movie-1', 600);
       } catch (_) {
         success = false;
         rethrow;

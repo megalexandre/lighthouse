@@ -1537,5 +1537,9 @@
   "signOutKeep": "Sign out and keep",
   "@signOutKeep": {"description": "Signs out; the downloads stay on the device."},
   "signOutRemove": "Sign out and remove",
-  "@signOutRemove": {"description": "Signs out and removes the downloads from the device."}
+  "@signOutRemove": {"description": "Signs out and removes the downloads from the device."},
+  "offlineStrip": "No connection",
+  "@offlineStrip": {"description": "Strip above the screens while the server is away and the app shows only what was downloaded. A button to try again follows."},
+  "failureNotOnDevice": "You are offline, and this was not downloaded to this device.",
+  "@failureNotOnDevice": {"description": "Shown in place of an item opened without a connection that is not among the downloads."}
 }
