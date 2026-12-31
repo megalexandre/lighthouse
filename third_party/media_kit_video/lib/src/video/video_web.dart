@@ -149,6 +149,9 @@ class VideoState extends State<Video> with WidgetsBindingObserver {
   late int? _width = widget.controller.player.state.width;
   late int? _height = widget.controller.player.state.height;
   late bool _visible = (_width ?? 0) > 0 && (_height ?? 0) > 0;
+
+  /// Lighthouse patch: the size last shown, kept while a new stream has none.
+  Rect? _shownRect;
   bool _pauseDueToPauseUponEnteringBackgroundMode = false;
 
   ValueKey _key = const ValueKey(true);
@@ -312,7 +315,10 @@ class VideoState extends State<Video> with WidgetsBindingObserver {
         widget.controller.player.stream.width.listen(
           (value) {
             _width = value;
-            final visible = (_width ?? 0) > 0 && (_height ?? 0) > 0;
+            // Lighthouse patch: once shown it stays. A new stream has no size
+            // at first, and a browser pauses a <video> taken off the page.
+            final visible =
+                _visible || (_width ?? 0) > 0 && (_height ?? 0) > 0;
             if (_visible != visible) {
               setState(() {
                 _visible = visible;
@@ -323,7 +329,10 @@ class VideoState extends State<Video> with WidgetsBindingObserver {
         widget.controller.player.stream.height.listen(
           (value) {
             _height = value;
-            final visible = (_width ?? 0) > 0 && (_height ?? 0) > 0;
+            // Lighthouse patch: once shown it stays. A new stream has no size
+            // at first, and a browser pauses a <video> taken off the page.
+            final visible =
+                _visible || (_width ?? 0) > 0 && (_height ?? 0) > 0;
             if (_visible != visible) {
               setState(() {
                 _visible = visible;
@@ -405,7 +414,12 @@ class VideoState extends State<Video> with WidgetsBindingObserver {
                               builder: (context, id, _) {
                                 return ValueListenableBuilder<Rect?>(
                                   valueListenable: notifier.rect,
-                                  builder: (context, rect, _) {
+                                  builder: (context, value, _) {
+                                    // Lighthouse patch: see [_shownRect].
+                                    if (value != null && !value.isEmpty) {
+                                      _shownRect = value;
+                                    }
+                                    final rect = _shownRect;
                                     if (id != null &&
                                         rect != null &&
                                         _visible) {

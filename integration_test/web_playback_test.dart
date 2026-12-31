@@ -47,6 +47,18 @@ Future<void> play(WidgetTester tester, String name, String library) async {
   if (error != null) fail('the player could not start: $error');
 }
 
+/// The <video>, once it is on the page: only when its size is known, which
+/// can be after the player shows its position.
+Future<web.HTMLVideoElement> videoOnThePage(WidgetTester tester) async {
+  web.Element? video() => web.document.querySelector('video');
+  await waitUntil(
+    tester,
+    () => video() != null,
+    reason: 'the <video> on the page',
+  );
+  return video()! as web.HTMLVideoElement;
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -121,6 +133,7 @@ void main() {
   ) async {
     await signInAsANewUser(tester);
     await play(tester, Fixtures.testMovie, 'Movies');
+    final video = await videoOnThePage(tester);
     final before = playerSession(tester);
     await before.engine.setRate(1.5);
     final other = before.plan.audioStreams.firstWhere(
@@ -133,10 +146,9 @@ void main() {
     await ProviderScope.containerOf(screen)
         .read(playerControllerProvider(request).notifier)
         .selectAudio(other.index);
-    final video = web.document.querySelector('video') as web.HTMLVideoElement?;
     expect(playerSession(tester).audioStreamIndex, other.index);
     expect(playerSession(tester).plan.url, isNot(before.plan.url));
-    expect(video?.playbackRate, 1.5);
+    expect(video.playbackRate, 1.5);
   });
 
   testWidgets('an MP3 plays as it is, the token in its URL', (tester) async {
@@ -174,13 +186,17 @@ void main() {
       () => shownPosition(tester) >= const Duration(seconds: 2),
       reason: 'the movie to play 2 s',
     );
+    final video = await videoOnThePage(tester);
     final switchedAt = shownPosition(tester);
     await iSwitchTheAudioToPortuguese(tester);
-    await waitUntil(
-      tester,
-      () => playerSession(tester).audioStreamIndex == 3,
-      reason: 'the Portuguese audio',
-    );
+    // On the page all along: the browser pauses a <video> taken off it, and
+    // when that came after the new stream had started, it stood still.
+    var leftThePage = false;
+    await waitUntil(tester, () {
+      leftThePage |= !video.isConnected;
+      return playerSession(tester).audioStreamIndex == 3;
+    }, reason: 'the Portuguese audio');
+    expect(leftThePage, isFalse);
     final plan = playerSession(tester).plan;
     expect(plan.method, PlayMethod.transcode);
     expect(

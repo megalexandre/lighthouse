@@ -44,10 +44,11 @@ upstream handles it.
 ## media_kit_video 2.0.1 (patched)
 
 [media_kit_video](https://github.com/media-kit/media-kit) 2.0.1 from pub.dev
-(MIT, see `media_kit_video/LICENSE`), without its `example/`, with two patches:
-`media_kit_video-wayland-egl.patch` (`linux/video_output.cc`) and
+(MIT, see `media_kit_video/LICENSE`), without its `example/`, with three patches:
+`media_kit_video-wayland-egl.patch` (`linux/video_output.cc`),
 `media_kit_video-fixed-size.patch`
-(`lib/src/video_controller/native_video_controller/real.dart`).
+(`lib/src/video_controller/native_video_controller/real.dart`) and
+`media_kit_video-web-stays-on-page.patch` (`lib/src/video/video_web.dart`).
 `pubspec.yaml` points at this copy through `dependency_overrides`.
 
 ### Wayland EGL
@@ -84,11 +85,23 @@ stretched (a 320x180 test video in a 1280x720 window, now and then).
 **What the patch does.** Still notes the video's size (what `setSize`
 with no size goes back to), but leaves a size set by `setSize` alone.
 
+### On the page across streams (web)
+
+**Why.** In a browser `Video` shows the `<video>` only while its size is
+known. A new stream in the same player (another audio track, another
+quality) has none at first, so the `<video>` left the page and came back,
+and a browser pauses one that leaves. When that came after the new stream
+had started to play, the video stood still.
+
+**What the patch does.** Once shown, the `<video>` stays on the page, at the
+last size it had, until the new stream has one.
+
 ### Updating media_kit_video
 
-Copy the new version here (no `example/`), reapply both patches
+Copy the new version here (no `example/`), reapply the patches
 (`patch -p1 -d media_kit_video < media_kit_video-wayland-egl.patch`, the
-same with `media_kit_video-fixed-size.patch`), and check video is
+same with `media_kit_video-fixed-size.patch` and
+`media_kit_video-web-stays-on-page.patch`), run `tool/web_test.sh`, and check video is
 hardware rendered on Wayland (the line above, no `S/W rendering`) and
 `integration_test/features/player_controls.feature` ("mpv draws the
 picture at its size on screen"). Drop a patch once upstream handles it.
