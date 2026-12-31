@@ -35,6 +35,27 @@ Feature: Login
     When I type the password {'secret'}
     Then the password is hidden
 
+  Scenario: The eye shows the password, and hides it again
+    When I type the password {'secret'}
+    And I tap {'Show password'}
+    Then the password is shown
+    And the password field has the focus
+    When I tap {'Hide password'}
+    Then the password is hidden
+
+  Scenario: On a TV, the remote reaches the eye and comes back
+    Given the app runs on a {'TV'}
+    And I restart the app
+    When I type the password {'secret'}
+    And I press {'Right'} on the remote
+    And I press {'Center'} on the remote
+    Then the password is shown
+    When I press {'Left'} on the remote
+    Then the password field has the focus
+    When I press {'Down'} on the remote
+    And I press {'Center'} on the remote
+    Then I see the error {'Enter your username.'}
+
   Scenario: Once signed in, a restart opens home
     When I sign in as {'alice'} with password {'secret'}
     And I restart the app

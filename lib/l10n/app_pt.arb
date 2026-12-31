@@ -36,6 +36,8 @@
   "username": "Usuário",
   "usernameMissing": "Digite seu usuário.",
   "password": "Senha",
+  "showPassword": "Mostrar senha",
+  "hidePassword": "Ocultar senha",
   "changeServer": "Trocar de servidor",
   "connectTitle": "Conectar a um servidor",
   "connectSubtitle": "Digite o endereço do seu servidor Jellyfin.",

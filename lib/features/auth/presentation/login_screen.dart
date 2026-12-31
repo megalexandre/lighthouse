@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/failure.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/l10n.dart';
 import '../../../widgets/focus_ring.dart';
 import '../../../widgets/focus_traversal.dart';
@@ -13,6 +15,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 
   static const usernameField = Key('login.username');
   static const passwordField = Key('login.password');
+  static const showPasswordButton = Key('login.showPassword');
   static const submitButton = Key('login.submit');
   static const changeServerButton = Key('login.changeServer');
   static const notice = Key('login.notice');
@@ -91,19 +94,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        ArrowsLeaveField(
-          child: TextField(
-            key: LoginScreen.passwordField,
-            controller: _password,
-            focusNode: _passwordFocus,
-            obscureText: true,
-            textInputAction: TextInputAction.go,
-            decoration: InputDecoration(
-              labelText: context.l10n.password,
-              border: OutlineInputBorder(),
-            ),
-            onSubmitted: (_) => _submit(),
-          ),
+        _PasswordField(
+          controller: _password,
+          focusNode: _passwordFocus,
+          onSubmitted: _submit,
         ),
         const SizedBox(height: 16),
         SubmitButton(
@@ -124,6 +118,109 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ],
     );
   }
+}
+
+/// The password, as dots until its eye is pressed. With the keys, → at the
+/// end of the text goes to the eye and ← comes back: a remote has no Tab.
+class _PasswordField extends StatefulWidget {
+  const _PasswordField({
+    required this.controller,
+    required this.focusNode,
+    required this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final VoidCallback onSubmitted;
+
+  @override
+  State<_PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<_PasswordField> {
+  final _eye = FocusNode();
+  bool _shown = false;
+
+  @override
+  void dispose() {
+    _eye.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (_eye.hasFocus) {
+      if (key != LogicalKeyboardKey.arrowLeft) return KeyEventResult.ignored;
+      widget.focusNode.requestFocus();
+      return KeyEventResult.handled;
+    }
+    final keys = HardwareKeyboard.instance;
+    final caret = widget.controller.selection;
+    if (key != LogicalKeyboardKey.arrowRight ||
+        keys.isShiftPressed ||
+        keys.isControlPressed ||
+        !caret.isCollapsed ||
+        caret.end != widget.controller.text.length) {
+      return KeyEventResult.ignored;
+    }
+    _eye.requestFocus();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onKeyEvent: _onKey,
+    child: ArrowsLeaveField(
+      child: TextField(
+        key: LoginScreen.passwordField,
+        controller: widget.controller,
+        focusNode: widget.focusNode,
+        obscureText: !_shown,
+        // Also while it is shown: the keyboard must not correct it, nor
+        // learn it.
+        keyboardType: TextInputType.visiblePassword,
+        autocorrect: false,
+        enableSuggestions: false,
+        enableIMEPersonalizedLearning: false,
+        textInputAction: TextInputAction.go,
+        decoration: InputDecoration(
+          labelText: context.l10n.password,
+          border: const OutlineInputBorder(),
+          suffixIcon: Padding(
+            padding: const EdgeInsets.all(4),
+            child: FocusRing(
+              borderRadius: BorderRadius.circular(context.tokens.radiusPill),
+              gap: 0,
+              child: IconButton(
+                key: LoginScreen.showPasswordButton,
+                focusNode: _eye,
+                tooltip: _shown
+                    ? context.l10n.hidePassword
+                    : context.l10n.showPassword,
+                icon: Icon(
+                  _shown
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                ),
+                onPressed: () => setState(() => _shown = !_shown),
+                // With the room around it, as high as a field without one.
+                style: const ButtonStyle(
+                  fixedSize: WidgetStatePropertyAll(Size.square(40)),
+                  minimumSize: WidgetStatePropertyAll(Size.square(40)),
+                  visualDensity: VisualDensity.standard,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            ),
+          ),
+        ),
+        onSubmitted: (_) => widget.onSubmitted(),
+      ),
+    ),
+  );
 }
 
 /// A short line above the form, in the theme's secondary colours: news, not

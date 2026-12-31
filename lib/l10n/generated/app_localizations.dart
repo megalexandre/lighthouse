@@ -315,6 +315,18 @@ abstract class AppLocalizations {
   /// **'Password'**
   String get password;
 
+  /// Tooltip of the eye in the password field, while it shows dots.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// Tooltip of the eye in the password field, while the password can be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
   /// Login screen: back to the server choice.
   ///
   /// In en, this message translates to:

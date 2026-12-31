@@ -228,6 +228,14 @@
   "@password": {
     "description": "Login field."
   },
+  "showPassword": "Show password",
+  "@showPassword": {
+    "description": "Tooltip of the eye in the password field, while it shows dots."
+  },
+  "hidePassword": "Hide password",
+  "@hidePassword": {
+    "description": "Tooltip of the eye in the password field, while the password can be read."
+  },
   "changeServer": "Change server",
   "@changeServer": {
     "description": "Login screen: back to the server choice."

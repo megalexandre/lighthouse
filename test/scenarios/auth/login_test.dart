@@ -16,7 +16,11 @@ import './step/the_password_field_has_the_focus.dart';
 import './step/i_type_the_password_and_press_enter.dart';
 import './step/i_type_the_password.dart';
 import './step/the_password_is_hidden.dart';
+import './step/i_tap.dart';
+import './step/the_password_is_shown.dart';
+import './step/the_app_runs_on_a.dart';
 import './step/i_restart_the_app.dart';
+import './step/i_press_on_the_remote.dart';
 import './step/i_sign_out.dart';
 import './step/i_see_the_notice.dart';
 import './step/the_server_is_told_i_signed_out.dart';
@@ -152,6 +156,56 @@ void main() {
       } finally {
         await afterEach(
           '''The password is hidden''',
+          success,
+        );
+      }
+    });
+    testWidgets('''The eye shows the password, and hides it again''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach('''The eye shows the password, and hides it again''');
+        await bddSetUp(tester);
+        await iTypeThePassword(tester, 'secret');
+        await iTap(tester, 'Show password');
+        await thePasswordIsShown(tester);
+        await thePasswordFieldHasTheFocus(tester);
+        await iTap(tester, 'Hide password');
+        await thePasswordIsHidden(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''The eye shows the password, and hides it again''',
+          success,
+        );
+      }
+    });
+    testWidgets('''On a TV, the remote reaches the eye and comes back''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''On a TV, the remote reaches the eye and comes back''');
+        await bddSetUp(tester);
+        await theAppRunsOnA(tester, 'TV');
+        await iRestartTheApp(tester);
+        await iTypeThePassword(tester, 'secret');
+        await iPressOnTheRemote(tester, 'Right');
+        await iPressOnTheRemote(tester, 'Center');
+        await thePasswordIsShown(tester);
+        await iPressOnTheRemote(tester, 'Left');
+        await thePasswordFieldHasTheFocus(tester);
+        await iPressOnTheRemote(tester, 'Down');
+        await iPressOnTheRemote(tester, 'Center');
+        await iSeeTheError(tester, 'Enter your username.');
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''On a TV, the remote reaches the eye and comes back''',
           success,
         );
       }
