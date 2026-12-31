@@ -1064,12 +1064,14 @@ Achados no código, que no Android quebram sem erro visível:
     git); o `build.gradle.kts` assina com ela quando existe, senão com a de debug; `tool/build_aab.sh` gera e
     confere o AAB; `tool/build_apk.sh`, o APK arm64, com o mesmo código de versão do AAB (um atualiza o outro).
   - Release: a opção `android` do workflow (job `android`) publica o APK e o fonte das bibliotecas nativas
-    (`tool/android_sources.sh`), e deixa o AAB no artefato `google-play`, enviado à mão. A chave vem dos secrets
+    (`tool/android_sources.sh`), e deixa o AAB no artefato `google-play`. A chave vem dos secrets
     `ANDROID_RELEASE_KEYSTORE` e `ANDROID_KEY_PROPERTIES`, só num release; PRs e a `main` usam uma chave
     descartável. Os avisos das bibliotecas estão em `assets/licenses/android/`. O libmpv do media_kit é o
     "default": sem x264/x265 e sem as partes GPL (LGPL v3).
-  - Depois: enviar o AAB ao teste interno pela CI (conta de serviço do Google, de preferência com federação de
-    identidade); a promoção para o teste fechado e a produção continua à mão.
+  - Envio à Play: a opção `google_play` (job `google-play`) manda o AAB ao teste fechado depois do Release, com as
+    novidades de `store/google-play/novidades/<versão>/`. Usa uma conta de serviço que só lança em faixas de teste,
+    pela chave no secret `PLAY_SERVICE_ACCOUNT`; a produção continua à mão. Falta o primeiro envio de verdade.
+    Depois: trocar a chave por federação de identidade, sem segredo guardado.
   - Política de privacidade: `docs/guides/privacy.md` e `privacy.pt-BR.md`, publicada com o site. Quem mudar o que o
     app envia ou guarda atualiza as duas. O app abre a do seu idioma em Configurações → Sobre
     (`lib/core/links.dart`, com o `url_launcher`); na TV, ou sem navegador, mostra o endereço. Os logs ficam fora do

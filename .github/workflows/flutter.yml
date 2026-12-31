@@ -10,8 +10,9 @@
 # `gh workflow run`), on a tag vX.Y.Z (the version in
 # pubspec.yaml), saying what it carries: the AppImage, the Android app, the
 # web zip, the Jellyfin plugin. Once every check has passed, job "release"
-# below publishes it, and job "docs-deploy" the documentation site of the
-# same tag to GitHub Pages. Pushing the tag alone runs nothing.
+# below publishes it, job "google-play" sends the Android app to the closed
+# test there, and job "docs-deploy" the documentation site of the same tag to
+# GitHub Pages. Pushing the tag alone runs nothing.
 name: lighthouse
 
 on:
@@ -38,6 +39,10 @@ on:
         default: true
       android:
         description: Android (APK here, app bundle for Google Play)
+        type: boolean
+        default: true
+      google_play:
+        description: Send it to Google Play's closed test (needs Android)
         type: boolean
         default: true
       web:
@@ -185,6 +190,27 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+      # First, not in job "google-play": by then the Release is out.
+      - name: What Google Play needs
+        if: github.event_name == 'workflow_dispatch' && inputs.google_play
+        env:
+          ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+        run: |
+          [[ -n $ACCOUNT ]] || {
+            echo "The secret PLAY_SERVICE_ACCOUNT is not set." >&2
+            exit 1
+          }
+          version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
+          news=store/google-play/novidades/$version/whatsnew-pt-BR
+          [[ -s $news ]] || {
+            echo "No $news: write what is new in $version." >&2
+            exit 1
+          }
+          length=$(LC_ALL=C.UTF-8 wc -m < "$news")
+          ((length <= 500)) || {
+            echo "$news has $length characters: Google Play takes 500." >&2
+            exit 1
+          }
       - uses: ./.github/actions/setup
       - uses: actions/setup-java@v6
         with:
@@ -247,7 +273,8 @@ jobs:
             build/Lighthouse-*-android-arm64.apk
             build/Lighthouse-*-android-sources.tar
           if-no-files-found: error
-      # Apart: it goes to Google Play, by hand, not into the Release.
+      # Apart: it goes to Google Play (job "google-play", or by hand), not
+      # into the Release.
       - if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
@@ -450,6 +477,35 @@ jobs:
           printf 'Publishing %s\n' "${files[@]}"
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Lighthouse $version" --generate-notes "${notes[@]}" "${files[@]}"
+
+  # The app bundle to Google Play's closed test ("alpha" in its API), after
+  # the Release. Production stays by hand, in Play Console: the service
+  # account behind PLAY_SERVICE_ACCOUNT may release to test tracks only.
+  google-play:
+    needs: [release, android]
+    if: github.event_name == 'workflow_dispatch' && inputs.android && inputs.google_play && !cancelled() && !failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: google-play
+          path: dist
+      - id: version
+        run: echo "name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      # By commit, not by tag: it is given the key to the store.
+      - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+          packageName: io.github.megalexandre.lighthouse
+          releaseFiles: dist/Lighthouse-*.aab
+          releaseName: ${{ steps.version.outputs.name }}
+          tracks: alpha
+          status: completed
+          whatsNewDirectory: store/google-play/novidades/${{ steps.version.outputs.name }}
 
   # The documentation site on GitHub Pages, after the Release: the site
   # always describes the newest release. Needs, once, in the repository's

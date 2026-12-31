@@ -50,15 +50,18 @@ check has passed:
 
 1. Set the version in `pubspec.yaml` and `appVersion` in
    `lib/core/config.dart` (a test checks they match); commit, push. Raise
-   the number after the `+` too: Google Play takes each one once.
+   the number after the `+` too: Google Play takes each one once. Write
+   what is new for the testers, in Portuguese and up to 500 characters, in
+   `store/google-play/novidades/<version>/whatsnew-pt-BR`.
 2. `git tag -a v0.1.0 -m "What changed"` and `git push origin v0.1.0`.
    The tag's message becomes the plugin's changelog in Jellyfin. Pushing
    the tag runs nothing by itself.
 3. Actions → lighthouse → Run workflow, "Use workflow from" the tag, and
-   tick what the release carries (all four by default):
+   tick what the release carries and whether the Android app also goes to
+   Google Play's closed test (everything by default):
 
    ```sh
-   gh workflow run lighthouse --ref v0.1.0 -f appimage=true -f android=true -f web=false -f plugin=true
+   gh workflow run lighthouse --ref v0.1.0 -f appimage=true -f android=true -f google_play=true -f web=false -f plugin=true
    ```
 
    A ref that is not a tag, a tag that is not the pubspec version, or
@@ -84,9 +87,24 @@ https://github.com/megalexandre/lighthouse/releases/latest/download/manifest.jso
 "latest" follows each new release, so new versions show up as updates.
 The repository must be public: the server downloads without signing in.
 
-The app bundle for Google Play is not in the Release: download the artifact
-`google-play` from the run's page (Actions), unzip it and upload the `.aab`
-in Play Console, to the internal test first.
+The app bundle for Google Play is not in the Release. Once the Release is
+out, job `google-play` sends it to the closed test (Alpha), where Google
+reviews it as usual. Production is by hand: in Play Console, promote the
+version from the closed test. To send a bundle by hand, download the artifact
+`google-play` from the run's page (Actions), unzip it and upload the `.aab`.
+
+The job signs in as a Google Cloud service account (project `lighthouse`,
+with the Google Play Android Developer API on), invited in Play Console →
+Users and permissions to release this app to test tracks only. Its JSON key
+is a repository secret. For a new key, make one in Google Cloud, set it, and
+delete the old key there and the downloaded file:
+
+```sh
+gh secret set PLAY_SERVICE_ACCOUNT < key.json
+```
+
+If only this job fails, fix the cause and use "Re-run failed jobs": the
+Release stays as it is.
 
 Job `android` signs with the release key, from two repository secrets.
 Pull requests and `main` build the same with a key made for that run. The
