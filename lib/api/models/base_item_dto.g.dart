@@ -49,6 +49,12 @@ _BaseItemDto _$BaseItemDtoFromJson(Map<String, dynamic> json) => _BaseItemDto(
           ?.map((e) => MediaStream.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const [],
+  mediaSources:
+      (json['MediaSources'] as List<dynamic>?)
+          ?.map((e) => MediaSourceInfo.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+  canDownload: json['CanDownload'] as bool?,
   chapters:
       (json['Chapters'] as List<dynamic>?)
           ?.map((e) => ChapterInfo.fromJson(e as Map<String, dynamic>))
@@ -119,6 +125,8 @@ const _$BaseItemDtoFieldMap = <String, String>{
   'userData': 'UserData',
   'childCount': 'ChildCount',
   'mediaStreams': 'MediaStreams',
+  'mediaSources': 'MediaSources',
+  'canDownload': 'CanDownload',
   'chapters': 'Chapters',
   'trickplay': 'Trickplay',
   'genres': 'Genres',
@@ -158,6 +166,8 @@ Map<String, dynamic> _$BaseItemDtoToJson(_BaseItemDto instance) =>
       'UserData': ?instance.userData?.toJson(),
       'ChildCount': ?instance.childCount,
       'MediaStreams': instance.mediaStreams.map((e) => e.toJson()).toList(),
+      'MediaSources': instance.mediaSources.map((e) => e.toJson()).toList(),
+      'CanDownload': ?instance.canDownload,
       'Chapters': instance.chapters.map((e) => e.toJson()).toList(),
       'Trickplay': instance.trickplay.map(
         (k, e) => MapEntry(k, e.map((k, e) => MapEntry(k, e.toJson()))),

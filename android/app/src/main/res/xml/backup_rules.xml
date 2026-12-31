@@ -3,4 +3,10 @@
 <full-backup-content>
     <exclude domain="sharedpref" path="."/>
     <exclude domain="file" path="logs"/>
+    <exclude domain="file" path="downloads"/>
+    <exclude domain="file" path="backgroundDownloaderDatabase"/>
+    <exclude domain="file" path="backgroundDownloaderTaskRecords"/>
+    <exclude domain="database" path="com.bbflight.background_downloader.db"/>
+    <exclude domain="database" path="com.bbflight.background_downloader.db-wal"/>
+    <exclude domain="database" path="com.bbflight.background_downloader.db-shm"/>
 </full-backup-content>

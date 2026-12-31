@@ -211,6 +211,12 @@ const apiContract = [
     request: UserConfiguration.jsonShape,
   ),
   ApiEndpoint('GET', '/Items/{itemId}/Download', kind: ResponseKind.file),
+  // Named by the server itself (DeliveryUrl); a download keeps the file.
+  ApiEndpoint(
+    'GET',
+    '/Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/{routeStartPositionTicks}/Stream.{routeFormat}',
+    kind: ResponseKind.file,
+  ),
   ApiEndpoint(
     'GET',
     '/Videos/{itemId}/Trickplay/{width}/{index}.jpg',

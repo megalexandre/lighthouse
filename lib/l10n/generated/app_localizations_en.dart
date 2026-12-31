@@ -1256,4 +1256,142 @@ class AppLocalizationsEn extends AppLocalizations {
   String quoteImageSize(String size) {
     return 'PNG $size';
   }
+
+  @override
+  String gigabytes(String amount) {
+    return '$amount GB';
+  }
+
+  @override
+  String megabytes(String amount) {
+    return '$amount MB';
+  }
+
+  @override
+  String failureNoSpace(String needed, String free) {
+    return 'Not enough space: this needs $needed free, and there are $free.';
+  }
+
+  @override
+  String get downloads => 'Downloads';
+
+  @override
+  String get download => 'Download';
+
+  @override
+  String downloadSized(String size) {
+    return 'Download · $size';
+  }
+
+  @override
+  String get downloaded => 'Downloaded';
+
+  @override
+  String get downloadWaiting => 'In queue';
+
+  @override
+  String get downloadWaitingWifi => 'Waiting for Wi-Fi';
+
+  @override
+  String downloadPercent(int percent) {
+    return 'Downloading · $percent%';
+  }
+
+  @override
+  String get downloadRunning => 'Downloading';
+
+  @override
+  String get downloadPaused => 'Paused';
+
+  @override
+  String get downloadFailed => 'Download failed';
+
+  @override
+  String get downloadFailedNoSpace =>
+      'The device is full. Free some space and try again.';
+
+  @override
+  String get downloadFailedRefused =>
+      'The server does not let you download this.';
+
+  @override
+  String get downloadFailedGone => 'This is no longer on the server.';
+
+  @override
+  String get downloadFailedIncomplete => 'The file is not complete. Try again.';
+
+  @override
+  String get downloadFailedOther => 'Something went wrong. Try again.';
+
+  @override
+  String get downloadPause => 'Pause';
+
+  @override
+  String get downloadResume => 'Resume';
+
+  @override
+  String get downloadCancel => 'Cancel download';
+
+  @override
+  String get downloadRemove => 'Remove from this device';
+
+  @override
+  String get downloadsRemoveAll => 'Remove all';
+
+  @override
+  String get downloadsRemoveAllQuestion =>
+      'Remove every download from this device? They stay on the server.';
+
+  @override
+  String get downloadsInProgress => 'In progress';
+
+  @override
+  String get downloadsEmpty =>
+      'Nothing downloaded yet. Open a movie, an episode, a song or a book and choose Download.';
+
+  @override
+  String get downloadsNotAllowed =>
+      'The server does not let this user download. Whoever runs it can allow it in the user’s settings.';
+
+  @override
+  String downloadsSpace(String used, String free) {
+    return '$used used · $free free';
+  }
+
+  @override
+  String downloadsUsed(String used) {
+    return '$used used';
+  }
+
+  @override
+  String get downloadsMovies => 'Movies';
+
+  @override
+  String get downloadsEpisodes => 'Episodes';
+
+  @override
+  String get downloadsMusic => 'Music';
+
+  @override
+  String get downloadsBooks => 'Books';
+
+  @override
+  String get downloadsOpen => 'See downloads';
+
+  @override
+  String get downloadsWifiOnly => 'Download only over Wi-Fi';
+
+  @override
+  String get downloadsWifiOnlyHelp => 'Off, downloads use mobile data too';
+
+  @override
+  String signOutDownloads(String size) {
+    return 'You have $size of downloads on this device. Kept, they are back when you sign in again.';
+  }
+
+  @override
+  String get signOutKeep => 'Sign out and keep';
+
+  @override
+  String get signOutRemove => 'Sign out and remove';
 }

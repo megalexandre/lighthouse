@@ -28,6 +28,9 @@ abstract class TrickplayInfo with _$TrickplayInfo {
 
   int get perTile => tileWidth * tileHeight;
 
+  /// How many image files there are.
+  int get tileCount => perTile <= 0 ? 0 : (thumbnailCount / perTile).ceil();
+
   /// The thumbnail shown at [position]: its tile file, and where it sits
   /// in it (pixels). Null when there is none (no thumbnails).
   ({int tile, int x, int y})? at(Duration position) {

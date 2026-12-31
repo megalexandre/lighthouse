@@ -38,6 +38,7 @@ import 'package:lighthouse/core/window.dart';
 import 'package:lighthouse/features/auth/data/auth_repository.dart';
 import 'package:lighthouse/features/auth/data/session.dart';
 import 'package:lighthouse/features/auth/data/session_store.dart';
+import 'package:lighthouse/features/downloads/application/downloads_providers.dart';
 import 'package:lighthouse/features/library/data/library_repository.dart';
 import 'package:lighthouse/features/player/data/audio_focus.dart';
 import 'package:lighthouse/features/player/data/media_controls.dart';
@@ -71,6 +72,8 @@ import 'package:lighthouse/features/streaming/domain/quality_policy.dart';
 import 'package:lighthouse/l10n/l10n.dart';
 import 'package:lighthouse/router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'fake_downloads.dart';
 
 const testUrl = 'http://jellyfin.test:8096';
 
@@ -979,6 +982,15 @@ class FakeSettingsRepository implements SettingsRepository {
 
   @override
   Future<void> setSwipes(SwipeSettings swipes) async => swipeSettings = swipes;
+
+  bool wifiOnly = true;
+
+  @override
+  Future<bool> downloadsWifiOnly() async => wifiOnly;
+
+  @override
+  Future<void> setDownloadsWifiOnly({required bool wifiOnly}) async =>
+      this.wifiOnly = wifiOnly;
 }
 
 /// Serves the fixture files and records what the reader saves.
@@ -1500,6 +1512,11 @@ class TestApp {
   final audioFocus = FakeAudioFocus();
   final mediaControls = FakeMediaControls();
   final settings = FakeSettingsRepository();
+
+  /// What was downloaded: it stays when the app is pumped again.
+  final downloads = MemoryDownloadStore();
+  late final downloadEngine = FakeDownloadEngine(downloads);
+  final downloadSource = FakeDownloadSource();
   final books = FakeBookRepository();
   late final noteRecorder = FakeNoteRecorder(voiceNotes);
   final notePlayer = FakeNotePlayer();
@@ -1589,6 +1606,16 @@ class TestApp {
     audioFocusProvider.overrideWithValue(audioFocus),
     mediaControlsProvider.overrideWithValue(mediaControls),
     settingsRepositoryProvider.overrideWithValue(settings),
+    downloadsSupportedProvider.overrideWithValue(true),
+    wifiRuleProvider.overrideWith((ref) => device?.input == InputKind.touch),
+    downloadStoreProvider.overrideWith(
+      (ref) => ref.watch(downloadsOwnerProvider) == null ? null : downloads,
+    ),
+    downloadEngineProvider.overrideWithValue(downloadEngine),
+    downloadSourceProvider.overrideWith(
+      (ref) =>
+          ref.watch(downloadsOwnerProvider) == null ? null : downloadSource,
+    ),
     bookRepositoryProvider.overrideWithValue(books),
     bookOpenerProvider.overrideWithValue(openBookForTests),
     readerFontsProvider.overrideWithValue(LoadedReaderFonts()),

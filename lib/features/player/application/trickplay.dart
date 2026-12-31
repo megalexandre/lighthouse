@@ -1,14 +1,48 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import '../../../api/models/base_item_dto.dart';
 import '../../../api/models/trickplay_info.dart';
 import '../../../core/log.dart';
-import '../data/playback_repository.dart';
 
 /// One seek-bar thumbnail: [image] is its whole tile, [source] the part
 /// that is this picture.
 typedef Thumbnail = ({ui.Image image, ui.Rect source});
+
+/// Gets a sheet of thumbnails, an encoded image
+/// (see PlaybackRepository.trickplayTile).
+typedef TileFetcher = Future<Uint8List> Function(
+  String itemId, {
+  required String mediaSourceId,
+  required int width,
+  required int index,
+});
+
+/// The thumbnails the app shows of [item]'s [mediaSourceId]: at the width
+/// closest to what the seek bar shows, under the media source that has them.
+/// Null when the server made none.
+({String sourceId, TrickplayInfo info})? trickplayOf(
+  BaseItemDto item,
+  String mediaSourceId,
+) {
+  final widths =
+      item.trickplay[mediaSourceId] ?? item.trickplay.values.firstOrNull;
+  if (widths == null || widths.isEmpty) return null;
+  final infos = widths.values.toList()
+    ..sort((a, b) => a.width.compareTo(b.width));
+  final info = infos.firstWhere(
+    (i) => i.width >= TrickplayThumbnails.shownWidth,
+    orElse: () => infos.last,
+  );
+  if (info.thumbnailCount <= 0) return null;
+  return (
+    sourceId: item.trickplay.containsKey(mediaSourceId)
+        ? mediaSourceId
+        : item.trickplay.keys.first,
+    info: info,
+  );
+}
 
 /// The seek-bar thumbnails of what is playing: tiles fetched when first
 /// needed, a few kept decoded (a tile holds many pictures; scrubbing stays
@@ -16,31 +50,17 @@ typedef Thumbnail = ({ui.Image image, ui.Rect source});
 class TrickplayThumbnails {
   TrickplayThumbnails._(this._itemId, this._sourceId, this.info, this._fetch);
 
-  /// The thumbnails of [item]'s [mediaSourceId], at the width closest to
-  /// the 160 px the seek bar shows; null when the server made none.
+  /// The thumbnails of [item]'s [mediaSourceId] ([trickplayOf]); null when
+  /// the server made none.
   static TrickplayThumbnails? of(
     BaseItemDto item,
     String mediaSourceId,
-    PlaybackRepository repository,
+    TileFetcher fetch,
   ) {
-    final widths =
-        item.trickplay[mediaSourceId] ?? item.trickplay.values.firstOrNull;
-    if (widths == null || widths.isEmpty) return null;
-    final infos = widths.values.toList()
-      ..sort((a, b) => a.width.compareTo(b.width));
-    final info = infos.firstWhere(
-      (i) => i.width >= shownWidth,
-      orElse: () => infos.last,
-    );
-    if (info.thumbnailCount <= 0) return null;
-    return TrickplayThumbnails._(
-      item.id,
-      item.trickplay.containsKey(mediaSourceId)
-          ? mediaSourceId
-          : item.trickplay.keys.first,
-      info,
-      repository,
-    );
+    final found = trickplayOf(item, mediaSourceId);
+    return found == null
+        ? null
+        : TrickplayThumbnails._(item.id, found.sourceId, found.info, fetch);
   }
 
   /// How wide the seek bar shows a thumbnail.
@@ -52,7 +72,7 @@ class TrickplayThumbnails {
   final String _itemId;
   final String _sourceId;
   final TrickplayInfo info;
-  final PlaybackRepository _fetch;
+  final TileFetcher _fetch;
 
   final _tiles = <int, ui.Image>{};
   final _loading = <int, Future<ui.Image?>>{};
@@ -130,7 +150,7 @@ class TrickplayThumbnails {
 
   Future<ui.Image?> _decode(int tile) async {
     try {
-      final bytes = await _fetch.trickplayTile(
+      final bytes = await _fetch(
         _itemId,
         mediaSourceId: _sourceId,
         width: info.width,

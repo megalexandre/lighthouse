@@ -13,6 +13,9 @@ abstract class UserPolicy with _$UserPolicy {
     /// Off, the server still offers a converted video, and then refuses to
     /// make it (12.4).
     @Default(true) bool enableVideoPlaybackTranscoding,
+
+    /// Off, the server refuses to give the user its files (downloads).
+    @Default(true) bool enableContentDownloading,
   }) = _UserPolicy;
 
   factory UserPolicy.fromJson(Map<String, dynamic> json) =>

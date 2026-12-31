@@ -62,7 +62,11 @@ void main() {
   test('none when the server made none', () {
     final repo = FakePlaybackRepository();
     expect(
-      TrickplayThumbnails.of(TestItems.testMovie, 'source-1', repo),
+      TrickplayThumbnails.of(
+        TestItems.testMovie,
+        'source-1',
+        repo.trickplayTile,
+      ),
       isNull,
     );
   });
@@ -75,7 +79,7 @@ void main() {
         '160': info,
       }),
       'source-1',
-      repo,
+      repo.trickplayTile,
     )!;
     addTearDown(thumbs.dispose);
     expect(thumbs.info.width, 160);
@@ -96,7 +100,7 @@ void main() {
       final thumbs = TrickplayThumbnails.of(
         withTrickplay({'160': info}),
         'source-1',
-        repo,
+        repo.trickplayTile,
       )!;
       addTearDown(thumbs.dispose);
       expect(await thumbs.load(Duration.zero), isNull);
@@ -111,7 +115,7 @@ void main() {
     final thumbs = TrickplayThumbnails.of(
       withTrickplay({'120': info.copyWith(width: 120, height: 68)}),
       'source-2',
-      repo,
+      repo.trickplayTile,
     )!;
     addTearDown(thumbs.dispose);
     expect(thumbs.info.width, 120);
@@ -128,7 +132,7 @@ void main() {
       final thumbs = TrickplayThumbnails.of(
         withTrickplay({'160': info.copyWith(thumbnailCount: 60)}),
         'source-1',
-        repo,
+        repo.trickplayTile,
       )!;
       addTearDown(thumbs.dispose);
       for (var tile = 0; tile < 5; tile++) {
@@ -148,7 +152,7 @@ void main() {
       final thumbs = TrickplayThumbnails.of(
         withTrickplay({'160': info.copyWith(thumbnailCount: 60)}),
         'source-1',
-        repo,
+        repo.trickplayTile,
       )!;
       addTearDown(thumbs.dispose);
       final still = (await thumbs.still(Duration.zero))!;

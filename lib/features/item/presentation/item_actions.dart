@@ -10,6 +10,7 @@ import '../../../l10n/l10n.dart';
 import '../../../router.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/focus_traversal.dart';
+import '../../downloads/presentation/download_button.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/presentation/item_card.dart';
 import '../../player/data/playback_repository.dart';
@@ -138,6 +139,7 @@ class _PlayButtonsState extends ConsumerState<PlayButtons> {
             icon: Icons.check,
             onPressed: _saving ? null : () => _toggleWatched(played),
           ),
+          DownloadButton(item: item),
         ],
       ),
     );
@@ -202,6 +204,7 @@ class _ReadButtonsState extends ConsumerState<ReadButtons> {
             icon: Icons.check,
             onPressed: _saving ? null : () => _toggleRead(read),
           ),
+          DownloadButton(item: item),
         ],
       ),
     );

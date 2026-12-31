@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 mixin _$MediaSourceInfo {
 
  String get id; String? get container; int? get runTimeTicks;/// The file's, in bits per second, all its streams together.
- int? get bitrate; bool get supportsDirectPlay; bool get supportsDirectStream; bool get supportsTranscoding;/// Server-relative URL of a transcoded stream, when the server decided
+ int? get bitrate;/// The file's, in bytes.
+ int? get size; bool get supportsDirectPlay; bool get supportsDirectStream; bool get supportsTranscoding;/// Server-relative URL of a transcoded stream, when the server decided
 /// one is needed. It carries an access token: never log it.
  String? get transcodingUrl; List<MediaStream> get mediaStreams; int? get defaultAudioStreamIndex; int? get defaultSubtitleStreamIndex;
 /// Create a copy of MediaSourceInfo
@@ -31,16 +32,16 @@ $MediaSourceInfoCopyWith<MediaSourceInfo> get copyWith => _$MediaSourceInfoCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MediaSourceInfo&&(identical(other.id, id) || other.id == id)&&(identical(other.container, container) || other.container == container)&&(identical(other.runTimeTicks, runTimeTicks) || other.runTimeTicks == runTimeTicks)&&(identical(other.bitrate, bitrate) || other.bitrate == bitrate)&&(identical(other.supportsDirectPlay, supportsDirectPlay) || other.supportsDirectPlay == supportsDirectPlay)&&(identical(other.supportsDirectStream, supportsDirectStream) || other.supportsDirectStream == supportsDirectStream)&&(identical(other.supportsTranscoding, supportsTranscoding) || other.supportsTranscoding == supportsTranscoding)&&(identical(other.transcodingUrl, transcodingUrl) || other.transcodingUrl == transcodingUrl)&&const DeepCollectionEquality().equals(other.mediaStreams, mediaStreams)&&(identical(other.defaultAudioStreamIndex, defaultAudioStreamIndex) || other.defaultAudioStreamIndex == defaultAudioStreamIndex)&&(identical(other.defaultSubtitleStreamIndex, defaultSubtitleStreamIndex) || other.defaultSubtitleStreamIndex == defaultSubtitleStreamIndex));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MediaSourceInfo&&(identical(other.id, id) || other.id == id)&&(identical(other.container, container) || other.container == container)&&(identical(other.runTimeTicks, runTimeTicks) || other.runTimeTicks == runTimeTicks)&&(identical(other.bitrate, bitrate) || other.bitrate == bitrate)&&(identical(other.size, size) || other.size == size)&&(identical(other.supportsDirectPlay, supportsDirectPlay) || other.supportsDirectPlay == supportsDirectPlay)&&(identical(other.supportsDirectStream, supportsDirectStream) || other.supportsDirectStream == supportsDirectStream)&&(identical(other.supportsTranscoding, supportsTranscoding) || other.supportsTranscoding == supportsTranscoding)&&(identical(other.transcodingUrl, transcodingUrl) || other.transcodingUrl == transcodingUrl)&&const DeepCollectionEquality().equals(other.mediaStreams, mediaStreams)&&(identical(other.defaultAudioStreamIndex, defaultAudioStreamIndex) || other.defaultAudioStreamIndex == defaultAudioStreamIndex)&&(identical(other.defaultSubtitleStreamIndex, defaultSubtitleStreamIndex) || other.defaultSubtitleStreamIndex == defaultSubtitleStreamIndex));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,container,runTimeTicks,bitrate,supportsDirectPlay,supportsDirectStream,supportsTranscoding,transcodingUrl,const DeepCollectionEquality().hash(mediaStreams),defaultAudioStreamIndex,defaultSubtitleStreamIndex);
+int get hashCode => Object.hash(runtimeType,id,container,runTimeTicks,bitrate,size,supportsDirectPlay,supportsDirectStream,supportsTranscoding,transcodingUrl,const DeepCollectionEquality().hash(mediaStreams),defaultAudioStreamIndex,defaultSubtitleStreamIndex);
 
 @override
 String toString() {
-  return 'MediaSourceInfo(id: $id, container: $container, runTimeTicks: $runTimeTicks, bitrate: $bitrate, supportsDirectPlay: $supportsDirectPlay, supportsDirectStream: $supportsDirectStream, supportsTranscoding: $supportsTranscoding, transcodingUrl: $transcodingUrl, mediaStreams: $mediaStreams, defaultAudioStreamIndex: $defaultAudioStreamIndex, defaultSubtitleStreamIndex: $defaultSubtitleStreamIndex)';
+  return 'MediaSourceInfo(id: $id, container: $container, runTimeTicks: $runTimeTicks, bitrate: $bitrate, size: $size, supportsDirectPlay: $supportsDirectPlay, supportsDirectStream: $supportsDirectStream, supportsTranscoding: $supportsTranscoding, transcodingUrl: $transcodingUrl, mediaStreams: $mediaStreams, defaultAudioStreamIndex: $defaultAudioStreamIndex, defaultSubtitleStreamIndex: $defaultSubtitleStreamIndex)';
 }
 
 
@@ -51,7 +52,7 @@ abstract mixin class $MediaSourceInfoCopyWith<$Res>  {
   factory $MediaSourceInfoCopyWith(MediaSourceInfo value, $Res Function(MediaSourceInfo) _then) = _$MediaSourceInfoCopyWithImpl;
 @useResult
 $Res call({
- String id, String? container, int? runTimeTicks, int? bitrate, bool supportsDirectPlay, bool supportsDirectStream, bool supportsTranscoding, String? transcodingUrl, List<MediaStream> mediaStreams, int? defaultAudioStreamIndex, int? defaultSubtitleStreamIndex
+ String id, String? container, int? runTimeTicks, int? bitrate, int? size, bool supportsDirectPlay, bool supportsDirectStream, bool supportsTranscoding, String? transcodingUrl, List<MediaStream> mediaStreams, int? defaultAudioStreamIndex, int? defaultSubtitleStreamIndex
 });
 
 
@@ -68,12 +69,13 @@ class _$MediaSourceInfoCopyWithImpl<$Res>
 
 /// Create a copy of MediaSourceInfo
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? container = freezed,Object? runTimeTicks = freezed,Object? bitrate = freezed,Object? supportsDirectPlay = null,Object? supportsDirectStream = null,Object? supportsTranscoding = null,Object? transcodingUrl = freezed,Object? mediaStreams = null,Object? defaultAudioStreamIndex = freezed,Object? defaultSubtitleStreamIndex = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? container = freezed,Object? runTimeTicks = freezed,Object? bitrate = freezed,Object? size = freezed,Object? supportsDirectPlay = null,Object? supportsDirectStream = null,Object? supportsTranscoding = null,Object? transcodingUrl = freezed,Object? mediaStreams = null,Object? defaultAudioStreamIndex = freezed,Object? defaultSubtitleStreamIndex = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,container: freezed == container ? _self.container : container // ignore: cast_nullable_to_non_nullable
 as String?,runTimeTicks: freezed == runTimeTicks ? _self.runTimeTicks : runTimeTicks // ignore: cast_nullable_to_non_nullable
 as int?,bitrate: freezed == bitrate ? _self.bitrate : bitrate // ignore: cast_nullable_to_non_nullable
+as int?,size: freezed == size ? _self.size : size // ignore: cast_nullable_to_non_nullable
 as int?,supportsDirectPlay: null == supportsDirectPlay ? _self.supportsDirectPlay : supportsDirectPlay // ignore: cast_nullable_to_non_nullable
 as bool,supportsDirectStream: null == supportsDirectStream ? _self.supportsDirectStream : supportsDirectStream // ignore: cast_nullable_to_non_nullable
 as bool,supportsTranscoding: null == supportsTranscoding ? _self.supportsTranscoding : supportsTranscoding // ignore: cast_nullable_to_non_nullable
@@ -166,10 +168,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? container,  int? runTimeTicks,  int? bitrate,  bool supportsDirectPlay,  bool supportsDirectStream,  bool supportsTranscoding,  String? transcodingUrl,  List<MediaStream> mediaStreams,  int? defaultAudioStreamIndex,  int? defaultSubtitleStreamIndex)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? container,  int? runTimeTicks,  int? bitrate,  int? size,  bool supportsDirectPlay,  bool supportsDirectStream,  bool supportsTranscoding,  String? transcodingUrl,  List<MediaStream> mediaStreams,  int? defaultAudioStreamIndex,  int? defaultSubtitleStreamIndex)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MediaSourceInfo() when $default != null:
-return $default(_that.id,_that.container,_that.runTimeTicks,_that.bitrate,_that.supportsDirectPlay,_that.supportsDirectStream,_that.supportsTranscoding,_that.transcodingUrl,_that.mediaStreams,_that.defaultAudioStreamIndex,_that.defaultSubtitleStreamIndex);case _:
+return $default(_that.id,_that.container,_that.runTimeTicks,_that.bitrate,_that.size,_that.supportsDirectPlay,_that.supportsDirectStream,_that.supportsTranscoding,_that.transcodingUrl,_that.mediaStreams,_that.defaultAudioStreamIndex,_that.defaultSubtitleStreamIndex);case _:
   return orElse();
 
 }
@@ -187,10 +189,10 @@ return $default(_that.id,_that.container,_that.runTimeTicks,_that.bitrate,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? container,  int? runTimeTicks,  int? bitrate,  bool supportsDirectPlay,  bool supportsDirectStream,  bool supportsTranscoding,  String? transcodingUrl,  List<MediaStream> mediaStreams,  int? defaultAudioStreamIndex,  int? defaultSubtitleStreamIndex)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? container,  int? runTimeTicks,  int? bitrate,  int? size,  bool supportsDirectPlay,  bool supportsDirectStream,  bool supportsTranscoding,  String? transcodingUrl,  List<MediaStream> mediaStreams,  int? defaultAudioStreamIndex,  int? defaultSubtitleStreamIndex)  $default,) {final _that = this;
 switch (_that) {
 case _MediaSourceInfo():
-return $default(_that.id,_that.container,_that.runTimeTicks,_that.bitrate,_that.supportsDirectPlay,_that.supportsDirectStream,_that.supportsTranscoding,_that.transcodingUrl,_that.mediaStreams,_that.defaultAudioStreamIndex,_that.defaultSubtitleStreamIndex);case _:
+return $default(_that.id,_that.container,_that.runTimeTicks,_that.bitrate,_that.size,_that.supportsDirectPlay,_that.supportsDirectStream,_that.supportsTranscoding,_that.transcodingUrl,_that.mediaStreams,_that.defaultAudioStreamIndex,_that.defaultSubtitleStreamIndex);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -207,10 +209,10 @@ return $default(_that.id,_that.container,_that.runTimeTicks,_that.bitrate,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? container,  int? runTimeTicks,  int? bitrate,  bool supportsDirectPlay,  bool supportsDirectStream,  bool supportsTranscoding,  String? transcodingUrl,  List<MediaStream> mediaStreams,  int? defaultAudioStreamIndex,  int? defaultSubtitleStreamIndex)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? container,  int? runTimeTicks,  int? bitrate,  int? size,  bool supportsDirectPlay,  bool supportsDirectStream,  bool supportsTranscoding,  String? transcodingUrl,  List<MediaStream> mediaStreams,  int? defaultAudioStreamIndex,  int? defaultSubtitleStreamIndex)?  $default,) {final _that = this;
 switch (_that) {
 case _MediaSourceInfo() when $default != null:
-return $default(_that.id,_that.container,_that.runTimeTicks,_that.bitrate,_that.supportsDirectPlay,_that.supportsDirectStream,_that.supportsTranscoding,_that.transcodingUrl,_that.mediaStreams,_that.defaultAudioStreamIndex,_that.defaultSubtitleStreamIndex);case _:
+return $default(_that.id,_that.container,_that.runTimeTicks,_that.bitrate,_that.size,_that.supportsDirectPlay,_that.supportsDirectStream,_that.supportsTranscoding,_that.transcodingUrl,_that.mediaStreams,_that.defaultAudioStreamIndex,_that.defaultSubtitleStreamIndex);case _:
   return null;
 
 }
@@ -222,7 +224,7 @@ return $default(_that.id,_that.container,_that.runTimeTicks,_that.bitrate,_that.
 @JsonSerializable()
 
 class _MediaSourceInfo implements MediaSourceInfo {
-  const _MediaSourceInfo({required this.id, this.container, this.runTimeTicks, this.bitrate, this.supportsDirectPlay = false, this.supportsDirectStream = false, this.supportsTranscoding = false, this.transcodingUrl, this.mediaStreams = const [], this.defaultAudioStreamIndex, this.defaultSubtitleStreamIndex});
+  const _MediaSourceInfo({required this.id, this.container, this.runTimeTicks, this.bitrate, this.size, this.supportsDirectPlay = false, this.supportsDirectStream = false, this.supportsTranscoding = false, this.transcodingUrl, this.mediaStreams = const [], this.defaultAudioStreamIndex, this.defaultSubtitleStreamIndex});
   factory _MediaSourceInfo.fromJson(Map<String, dynamic> json) => _$MediaSourceInfoFromJson(json);
 
 @override final  String id;
@@ -230,6 +232,8 @@ class _MediaSourceInfo implements MediaSourceInfo {
 @override final  int? runTimeTicks;
 /// The file's, in bits per second, all its streams together.
 @override final  int? bitrate;
+/// The file's, in bytes.
+@override final  int? size;
 @override@JsonKey() final  bool supportsDirectPlay;
 @override@JsonKey() final  bool supportsDirectStream;
 @override@JsonKey() final  bool supportsTranscoding;
@@ -253,16 +257,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MediaSourceInfo&&(identical(other.id, id) || other.id == id)&&(identical(other.container, container) || other.container == container)&&(identical(other.runTimeTicks, runTimeTicks) || other.runTimeTicks == runTimeTicks)&&(identical(other.bitrate, bitrate) || other.bitrate == bitrate)&&(identical(other.supportsDirectPlay, supportsDirectPlay) || other.supportsDirectPlay == supportsDirectPlay)&&(identical(other.supportsDirectStream, supportsDirectStream) || other.supportsDirectStream == supportsDirectStream)&&(identical(other.supportsTranscoding, supportsTranscoding) || other.supportsTranscoding == supportsTranscoding)&&(identical(other.transcodingUrl, transcodingUrl) || other.transcodingUrl == transcodingUrl)&&const DeepCollectionEquality().equals(other.mediaStreams, mediaStreams)&&(identical(other.defaultAudioStreamIndex, defaultAudioStreamIndex) || other.defaultAudioStreamIndex == defaultAudioStreamIndex)&&(identical(other.defaultSubtitleStreamIndex, defaultSubtitleStreamIndex) || other.defaultSubtitleStreamIndex == defaultSubtitleStreamIndex));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MediaSourceInfo&&(identical(other.id, id) || other.id == id)&&(identical(other.container, container) || other.container == container)&&(identical(other.runTimeTicks, runTimeTicks) || other.runTimeTicks == runTimeTicks)&&(identical(other.bitrate, bitrate) || other.bitrate == bitrate)&&(identical(other.size, size) || other.size == size)&&(identical(other.supportsDirectPlay, supportsDirectPlay) || other.supportsDirectPlay == supportsDirectPlay)&&(identical(other.supportsDirectStream, supportsDirectStream) || other.supportsDirectStream == supportsDirectStream)&&(identical(other.supportsTranscoding, supportsTranscoding) || other.supportsTranscoding == supportsTranscoding)&&(identical(other.transcodingUrl, transcodingUrl) || other.transcodingUrl == transcodingUrl)&&const DeepCollectionEquality().equals(other.mediaStreams, mediaStreams)&&(identical(other.defaultAudioStreamIndex, defaultAudioStreamIndex) || other.defaultAudioStreamIndex == defaultAudioStreamIndex)&&(identical(other.defaultSubtitleStreamIndex, defaultSubtitleStreamIndex) || other.defaultSubtitleStreamIndex == defaultSubtitleStreamIndex));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,container,runTimeTicks,bitrate,supportsDirectPlay,supportsDirectStream,supportsTranscoding,transcodingUrl,const DeepCollectionEquality().hash(mediaStreams),defaultAudioStreamIndex,defaultSubtitleStreamIndex);
+int get hashCode => Object.hash(runtimeType,id,container,runTimeTicks,bitrate,size,supportsDirectPlay,supportsDirectStream,supportsTranscoding,transcodingUrl,const DeepCollectionEquality().hash(mediaStreams),defaultAudioStreamIndex,defaultSubtitleStreamIndex);
 
 @override
 String toString() {
-  return 'MediaSourceInfo(id: $id, container: $container, runTimeTicks: $runTimeTicks, bitrate: $bitrate, supportsDirectPlay: $supportsDirectPlay, supportsDirectStream: $supportsDirectStream, supportsTranscoding: $supportsTranscoding, transcodingUrl: $transcodingUrl, mediaStreams: $mediaStreams, defaultAudioStreamIndex: $defaultAudioStreamIndex, defaultSubtitleStreamIndex: $defaultSubtitleStreamIndex)';
+  return 'MediaSourceInfo(id: $id, container: $container, runTimeTicks: $runTimeTicks, bitrate: $bitrate, size: $size, supportsDirectPlay: $supportsDirectPlay, supportsDirectStream: $supportsDirectStream, supportsTranscoding: $supportsTranscoding, transcodingUrl: $transcodingUrl, mediaStreams: $mediaStreams, defaultAudioStreamIndex: $defaultAudioStreamIndex, defaultSubtitleStreamIndex: $defaultSubtitleStreamIndex)';
 }
 
 
@@ -273,7 +277,7 @@ abstract mixin class _$MediaSourceInfoCopyWith<$Res> implements $MediaSourceInfo
   factory _$MediaSourceInfoCopyWith(_MediaSourceInfo value, $Res Function(_MediaSourceInfo) _then) = __$MediaSourceInfoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String? container, int? runTimeTicks, int? bitrate, bool supportsDirectPlay, bool supportsDirectStream, bool supportsTranscoding, String? transcodingUrl, List<MediaStream> mediaStreams, int? defaultAudioStreamIndex, int? defaultSubtitleStreamIndex
+ String id, String? container, int? runTimeTicks, int? bitrate, int? size, bool supportsDirectPlay, bool supportsDirectStream, bool supportsTranscoding, String? transcodingUrl, List<MediaStream> mediaStreams, int? defaultAudioStreamIndex, int? defaultSubtitleStreamIndex
 });
 
 
@@ -290,12 +294,13 @@ class __$MediaSourceInfoCopyWithImpl<$Res>
 
 /// Create a copy of MediaSourceInfo
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? container = freezed,Object? runTimeTicks = freezed,Object? bitrate = freezed,Object? supportsDirectPlay = null,Object? supportsDirectStream = null,Object? supportsTranscoding = null,Object? transcodingUrl = freezed,Object? mediaStreams = null,Object? defaultAudioStreamIndex = freezed,Object? defaultSubtitleStreamIndex = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? container = freezed,Object? runTimeTicks = freezed,Object? bitrate = freezed,Object? size = freezed,Object? supportsDirectPlay = null,Object? supportsDirectStream = null,Object? supportsTranscoding = null,Object? transcodingUrl = freezed,Object? mediaStreams = null,Object? defaultAudioStreamIndex = freezed,Object? defaultSubtitleStreamIndex = freezed,}) {
   return _then(_MediaSourceInfo(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,container: freezed == container ? _self.container : container // ignore: cast_nullable_to_non_nullable
 as String?,runTimeTicks: freezed == runTimeTicks ? _self.runTimeTicks : runTimeTicks // ignore: cast_nullable_to_non_nullable
 as int?,bitrate: freezed == bitrate ? _self.bitrate : bitrate // ignore: cast_nullable_to_non_nullable
+as int?,size: freezed == size ? _self.size : size // ignore: cast_nullable_to_non_nullable
 as int?,supportsDirectPlay: null == supportsDirectPlay ? _self.supportsDirectPlay : supportsDirectPlay // ignore: cast_nullable_to_non_nullable
 as bool,supportsDirectStream: null == supportsDirectStream ? _self.supportsDirectStream : supportsDirectStream // ignore: cast_nullable_to_non_nullable
 as bool,supportsTranscoding: null == supportsTranscoding ? _self.supportsTranscoding : supportsTranscoding // ignore: cast_nullable_to_non_nullable

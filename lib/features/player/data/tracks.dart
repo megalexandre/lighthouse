@@ -89,7 +89,10 @@ TrackAction subtitleAction(
   if (stream.deliveryMethod == SubtitleDeliveryMethod.external &&
       stream.deliveryUrl != null) {
     return AddSubtitle(
-      serverUrl(baseUrl, stream.deliveryUrl!),
+      // A download's is a file on this device, with its whole address.
+      stream.deliveryUrl!.startsWith('file:')
+          ? Uri.parse(stream.deliveryUrl!)
+          : serverUrl(baseUrl, stream.deliveryUrl!),
       title: stream.displayTitle ?? stream.title,
       language: stream.language,
     );

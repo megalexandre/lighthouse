@@ -66,8 +66,17 @@ dependencies:
   # chapters are parsed leniently, as browsers do (real books are sloppy).
   xml: 7.1.0
   html: 0.15.7
-  # Where downloaded books are cached.
+  # Where downloaded books are cached, and downloads kept.
   path_provider: ^2.1.6
+  # Android: downloads that go on with the app closed (a user-initiated data
+  # transfer on Android 14+, WorkManager below), resumed after a lost
+  # network and held for Wi-Fi. Linux and the web download by themselves
+  # (features/downloads/data). Pinned: native code, and a version with a few
+  # weeks of use.
+  background_downloader: 9.7.1
+  # Android: whether a download waits for Wi-Fi. background_downloader
+  # already brings it. Pinned to the version that resolves with it.
+  connectivity_plus: 7.3.2
   # The browser's own APIs (localStorage, full screen): the web build only
   # (lib/core/browser_web.dart). Already in the tree through Flutter.
   web: 1.1.2

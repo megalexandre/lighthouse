@@ -122,6 +122,11 @@ void main() {
 
     testWidgets('on a phone: each control under its label', (tester) async {
       await TestApp().open(tester, Routes.settings, window: TestWindows.phone);
+      await tester.scrollUntilVisible(
+        find.byKey(SettingsScreen.themeField),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       final (label, control) = themeField(tester);
       expect(control.top, greaterThanOrEqualTo(label.bottom));
       await tester.pumpWidget(const SizedBox.shrink());

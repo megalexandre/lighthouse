@@ -13,7 +13,7 @@ import '../../../../widgets/player_glyph.dart';
 import '../../../library/presentation/item_card.dart';
 import '../../application/play_queue.dart';
 import '../../application/trickplay.dart';
-import '../../data/playback_repository.dart';
+import '../../application/trickplay_tiles.dart';
 import '../../data/player_engine.dart';
 import '../player_screen.dart';
 import 'seek_bar.dart';
@@ -310,7 +310,7 @@ class _ComingChaptersState extends ConsumerState<_ComingChapters> {
     _thumbnails = TrickplayThumbnails.of(
       widget.item,
       widget.mediaSourceId,
-      ref.read(playbackRepositoryProvider),
+      ref.read(trickplayTilesProvider),
     );
   }
 

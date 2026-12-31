@@ -79,8 +79,9 @@ class TrackMenu extends ConsumerWidget {
         context.l10n.trackChangeFailed,
       ),
       qualities: [
-        // A song takes little: Settings is enough.
-        if (session.item.type != BaseItemKind.audio)
+        // A song takes little: Settings is enough. A download is the file
+        // as it is.
+        if (session.item.type != BaseItemKind.audio && !plan.local)
           for (final choice in qualityChoices)
             (
               value: choice,
@@ -101,6 +102,7 @@ class TrackMenu extends ConsumerWidget {
       rate: engine.rate,
       onRate: (r) => unawaited(engine.setRate(r)),
       playMethod: switch (session.plan.method) {
+        _ when plan.local => context.l10n.downloaded,
         PlayMethod.directPlay => context.l10n.directPlay,
         PlayMethod.directStream => context.l10n.directStream,
         PlayMethod.transcode => context.l10n.transcoding,

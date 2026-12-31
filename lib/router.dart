@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'features/auth/application/auth_controller.dart';
 import 'features/auth/presentation/login_screen.dart';
+import 'features/downloads/presentation/downloads_screen.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/item/presentation/item_screen.dart';
 import 'features/library/presentation/libraries_screen.dart';
@@ -37,6 +38,9 @@ abstract final class Routes {
   static String searchFor(String term) =>
       Uri(path: search, queryParameters: {'q': term}).toString();
   static const settings = '/settings';
+
+  /// What is kept on this device.
+  static const downloads = '/downloads';
 
   /// Reads a book.
   static String read(String id) => '/read/$id';
@@ -101,6 +105,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(path: 'settings', builder: (_, _) => const SettingsScreen()),
+          GoRoute(
+            path: 'downloads',
+            builder: (_, _) => const DownloadsScreen(),
+          ),
           GoRoute(
             path: 'libraries',
             builder: (_, _) => const LibrariesScreen(),

@@ -20,7 +20,7 @@ import '../../library/presentation/item_card.dart';
 import '../application/player_carry_over.dart';
 import '../application/player_controller.dart';
 import '../application/trickplay.dart';
-import '../data/playback_repository.dart';
+import '../application/trickplay_tiles.dart';
 import '../data/player_engine.dart';
 import 'osd/floating_controls.dart';
 import 'osd/lock.dart';
@@ -176,7 +176,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     _thumbnails = TrickplayThumbnails.of(
       widget.session.item,
       widget.session.plan.source.id,
-      ref.read(playbackRepositoryProvider),
+      ref.read(trickplayTilesProvider),
     );
     // Paused: keep the OSD up. Playing: hide it after a while.
     _playing = engine.playingStream.listen((playing) {

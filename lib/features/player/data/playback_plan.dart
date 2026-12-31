@@ -47,6 +47,9 @@ class PlaybackPlan {
   /// The most the server was asked to send; null: no limit.
   final Bitrate? limit;
 
+  /// Whether it plays a file on this device (a download).
+  bool get local => url.isScheme('file');
+
   /// Whether the server makes the stream itself, as it is played.
   bool get converted => method == PlayMethod.transcode;
 

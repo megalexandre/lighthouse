@@ -1,4 +1,5 @@
 import '../core/failure.dart';
+import 'file_size.dart';
 import 'generated/app_localizations.dart';
 
 extension FailureText on Failure {
@@ -15,6 +16,10 @@ extension FailureText on Failure {
     ServerError() => l10n.failureServerUnexpected,
     StorageFailure(target: StorageTarget.keyring) => l10n.failureStorageKeyring,
     StorageFailure(target: StorageTarget.disk) => l10n.failureStorageDisk,
+    NotEnoughSpace(:final needed, :final free) => l10n.failureNoSpace(
+      fileSize(needed, l10n),
+      fileSize(free, l10n),
+    ),
     NotPlayable(:final reason) => l10n.failureNotPlayable(reason),
     PlayerError() => l10n.failurePlayer,
     NotReadable() => l10n.failureNotReadable,

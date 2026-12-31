@@ -9,6 +9,8 @@ import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
 import '../../../router.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../downloads/application/downloads_providers.dart';
+import '../../downloads/presentation/sign_out.dart';
 import 'floating_top_bar.dart';
 
 /// The browsing page a [BrowseFrame] is on.
@@ -126,7 +128,7 @@ class BrowseFrame extends ConsumerWidget {
 }
 
 /// The profile menu of the top bar, as a sheet from below: who is signed
-/// in, the theme mode, Settings, Sign out.
+/// in, the theme mode, Downloads, Settings, Sign out.
 Future<void> showProfileSheet(BuildContext context) =>
     showModalBottomSheet<void>(
       context: context,
@@ -162,6 +164,17 @@ class ProfileSheet extends ConsumerWidget {
               title: Text(light ? l10n.darkTheme : l10n.lightTheme),
               onTap: () => switchThemeMode(ref, toLight: !light),
             ),
+          if (ref.watch(downloadsSupportedProvider))
+            ListTile(
+              key: FloatingTopBar.downloadsItem,
+              leading: const Icon(Icons.download_outlined),
+              title: Text(l10n.downloads),
+              onTap: () {
+                final router = GoRouter.of(context);
+                Navigator.of(context).pop();
+                unawaited(router.push(Routes.downloads));
+              },
+            ),
           ListTile(
             key: FloatingTopBar.settingsItem,
             leading: const Icon(Icons.settings_outlined),
@@ -178,8 +191,10 @@ class ProfileSheet extends ConsumerWidget {
             leading: const Icon(Icons.logout),
             title: Text(l10n.signOut),
             onTap: () {
-              Navigator.of(context).pop();
-              unawaited(ref.read(authControllerProvider.notifier).logout());
+              // The question about the downloads opens on the page, as the
+              // sheet is gone by then.
+              final page = Navigator.of(context)..pop();
+              unawaited(signOut(page.context, ref));
             },
           ),
         ],

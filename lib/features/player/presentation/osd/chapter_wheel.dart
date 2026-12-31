@@ -9,7 +9,7 @@ import '../../../../core/ticks.dart';
 import '../../../../l10n/l10n.dart';
 import '../../application/player_controller.dart';
 import '../../application/trickplay.dart';
-import '../../data/playback_repository.dart';
+import '../../application/trickplay_tiles.dart';
 import '../player_screen.dart';
 import 'panel_wheel.dart';
 import 'seek_bar.dart';
@@ -41,7 +41,7 @@ class _ChapterWheelState extends ConsumerState<ChapterWheel> {
   late final TrickplayThumbnails? _thumbnails = TrickplayThumbnails.of(
     widget.session.item,
     widget.session.plan.source.id,
-    ref.read(playbackRepositoryProvider),
+    ref.read(trickplayTilesProvider),
   );
   final _stills = <int, ui.Image>{};
 

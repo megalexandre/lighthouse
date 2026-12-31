@@ -17,7 +17,8 @@ mixin _$UserPolicy {
 
 /// Off, the server still offers a converted video, and then refuses to
 /// make it (12.4).
- bool get enableVideoPlaybackTranscoding;
+ bool get enableVideoPlaybackTranscoding;/// Off, the server refuses to give the user its files (downloads).
+ bool get enableContentDownloading;
 /// Create a copy of UserPolicy
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,16 +31,16 @@ $UserPolicyCopyWith<UserPolicy> get copyWith => _$UserPolicyCopyWithImpl<UserPol
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserPolicy&&(identical(other.enableVideoPlaybackTranscoding, enableVideoPlaybackTranscoding) || other.enableVideoPlaybackTranscoding == enableVideoPlaybackTranscoding));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserPolicy&&(identical(other.enableVideoPlaybackTranscoding, enableVideoPlaybackTranscoding) || other.enableVideoPlaybackTranscoding == enableVideoPlaybackTranscoding)&&(identical(other.enableContentDownloading, enableContentDownloading) || other.enableContentDownloading == enableContentDownloading));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,enableVideoPlaybackTranscoding);
+int get hashCode => Object.hash(runtimeType,enableVideoPlaybackTranscoding,enableContentDownloading);
 
 @override
 String toString() {
-  return 'UserPolicy(enableVideoPlaybackTranscoding: $enableVideoPlaybackTranscoding)';
+  return 'UserPolicy(enableVideoPlaybackTranscoding: $enableVideoPlaybackTranscoding, enableContentDownloading: $enableContentDownloading)';
 }
 
 
@@ -50,7 +51,7 @@ abstract mixin class $UserPolicyCopyWith<$Res>  {
   factory $UserPolicyCopyWith(UserPolicy value, $Res Function(UserPolicy) _then) = _$UserPolicyCopyWithImpl;
 @useResult
 $Res call({
- bool enableVideoPlaybackTranscoding
+ bool enableVideoPlaybackTranscoding, bool enableContentDownloading
 });
 
 
@@ -67,9 +68,10 @@ class _$UserPolicyCopyWithImpl<$Res>
 
 /// Create a copy of UserPolicy
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? enableVideoPlaybackTranscoding = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? enableVideoPlaybackTranscoding = null,Object? enableContentDownloading = null,}) {
   return _then(_self.copyWith(
 enableVideoPlaybackTranscoding: null == enableVideoPlaybackTranscoding ? _self.enableVideoPlaybackTranscoding : enableVideoPlaybackTranscoding // ignore: cast_nullable_to_non_nullable
+as bool,enableContentDownloading: null == enableContentDownloading ? _self.enableContentDownloading : enableContentDownloading // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -155,10 +157,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enableVideoPlaybackTranscoding)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enableVideoPlaybackTranscoding,  bool enableContentDownloading)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _UserPolicy() when $default != null:
-return $default(_that.enableVideoPlaybackTranscoding);case _:
+return $default(_that.enableVideoPlaybackTranscoding,_that.enableContentDownloading);case _:
   return orElse();
 
 }
@@ -176,10 +178,10 @@ return $default(_that.enableVideoPlaybackTranscoding);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enableVideoPlaybackTranscoding)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enableVideoPlaybackTranscoding,  bool enableContentDownloading)  $default,) {final _that = this;
 switch (_that) {
 case _UserPolicy():
-return $default(_that.enableVideoPlaybackTranscoding);case _:
+return $default(_that.enableVideoPlaybackTranscoding,_that.enableContentDownloading);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -196,10 +198,10 @@ return $default(_that.enableVideoPlaybackTranscoding);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enableVideoPlaybackTranscoding)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enableVideoPlaybackTranscoding,  bool enableContentDownloading)?  $default,) {final _that = this;
 switch (_that) {
 case _UserPolicy() when $default != null:
-return $default(_that.enableVideoPlaybackTranscoding);case _:
+return $default(_that.enableVideoPlaybackTranscoding,_that.enableContentDownloading);case _:
   return null;
 
 }
@@ -211,12 +213,14 @@ return $default(_that.enableVideoPlaybackTranscoding);case _:
 @JsonSerializable()
 
 class _UserPolicy implements UserPolicy {
-  const _UserPolicy({this.enableVideoPlaybackTranscoding = true});
+  const _UserPolicy({this.enableVideoPlaybackTranscoding = true, this.enableContentDownloading = true});
   factory _UserPolicy.fromJson(Map<String, dynamic> json) => _$UserPolicyFromJson(json);
 
 /// Off, the server still offers a converted video, and then refuses to
 /// make it (12.4).
 @override@JsonKey() final  bool enableVideoPlaybackTranscoding;
+/// Off, the server refuses to give the user its files (downloads).
+@override@JsonKey() final  bool enableContentDownloading;
 
 /// Create a copy of UserPolicy
 /// with the given fields replaced by the non-null parameter values.
@@ -231,16 +235,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserPolicy&&(identical(other.enableVideoPlaybackTranscoding, enableVideoPlaybackTranscoding) || other.enableVideoPlaybackTranscoding == enableVideoPlaybackTranscoding));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserPolicy&&(identical(other.enableVideoPlaybackTranscoding, enableVideoPlaybackTranscoding) || other.enableVideoPlaybackTranscoding == enableVideoPlaybackTranscoding)&&(identical(other.enableContentDownloading, enableContentDownloading) || other.enableContentDownloading == enableContentDownloading));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,enableVideoPlaybackTranscoding);
+int get hashCode => Object.hash(runtimeType,enableVideoPlaybackTranscoding,enableContentDownloading);
 
 @override
 String toString() {
-  return 'UserPolicy(enableVideoPlaybackTranscoding: $enableVideoPlaybackTranscoding)';
+  return 'UserPolicy(enableVideoPlaybackTranscoding: $enableVideoPlaybackTranscoding, enableContentDownloading: $enableContentDownloading)';
 }
 
 
@@ -251,7 +255,7 @@ abstract mixin class _$UserPolicyCopyWith<$Res> implements $UserPolicyCopyWith<$
   factory _$UserPolicyCopyWith(_UserPolicy value, $Res Function(_UserPolicy) _then) = __$UserPolicyCopyWithImpl;
 @override @useResult
 $Res call({
- bool enableVideoPlaybackTranscoding
+ bool enableVideoPlaybackTranscoding, bool enableContentDownloading
 });
 
 
@@ -268,9 +272,10 @@ class __$UserPolicyCopyWithImpl<$Res>
 
 /// Create a copy of UserPolicy
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? enableVideoPlaybackTranscoding = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? enableVideoPlaybackTranscoding = null,Object? enableContentDownloading = null,}) {
   return _then(_UserPolicy(
 enableVideoPlaybackTranscoding: null == enableVideoPlaybackTranscoding ? _self.enableVideoPlaybackTranscoding : enableVideoPlaybackTranscoding // ignore: cast_nullable_to_non_nullable
+as bool,enableContentDownloading: null == enableContentDownloading ? _self.enableContentDownloading : enableContentDownloading // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

@@ -87,6 +87,16 @@ final class StorageFailure extends Failure {
   final StorageTarget target;
 }
 
+/// The device has no room for a download: it takes [needed] bytes, and
+/// [free] are left.
+final class NotEnoughSpace extends Failure {
+  const NotEnoughSpace({required this.needed, required this.free});
+  final int needed;
+  final int free;
+  @override
+  String get detail => 'needs $needed bytes, $free free';
+}
+
 /// The server offers no way for this client to play the item.
 final class NotPlayable extends Failure {
   const NotPlayable(this.reason);

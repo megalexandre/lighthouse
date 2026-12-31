@@ -42,6 +42,10 @@ abstract interface class SettingsRepository {
   /// Which swipes the player answers on touch (this device's).
   Future<SwipeSettings> swipes();
   Future<void> setSwipes(SwipeSettings swipes);
+
+  /// Whether downloads wait for Wi-Fi (this device's; a phone's).
+  Future<bool> downloadsWifiOnly();
+  Future<void> setDownloadsWifiOnly({required bool wifiOnly});
 }
 
 /// The player's swipes on touch, both on unless turned off: up and down
@@ -157,6 +161,16 @@ mixin _LocalSettings {
     final settings = await _read()
       ..['swipeLevels'] = swipes.levels
       ..['swipeSeek'] = swipes.seek;
+    await store.write(key, jsonEncode(settings));
+  }
+
+  /// On unless turned off: films take gigabytes, and mobile data costs.
+  Future<bool> downloadsWifiOnly() async =>
+      (await _read())['downloadsWifiOnly'] != false;
+
+  Future<void> setDownloadsWifiOnly({required bool wifiOnly}) async {
+    final settings = await _read()
+      ..['downloadsWifiOnly'] = wifiOnly;
     await store.write(key, jsonEncode(settings));
   }
 }

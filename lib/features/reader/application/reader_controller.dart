@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../api/models/base_item_dto.dart';
 import '../../../core/failure.dart';
 import '../../../core/log.dart';
+import '../../downloads/application/local_media.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/data/library_repository.dart';
 import '../data/book_document.dart';
@@ -131,6 +132,7 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
     final pending = _pending;
     final unsent = ref.read(pendingReadingProvider)[itemId];
     final open = ref.read(bookOpenerProvider);
+    final local = ref.read(localMediaProvider);
     // Read while the book downloads: a manga opens turning the right way,
     // not the other for a frame.
     final directions = ref
@@ -141,7 +143,9 @@ class ReaderController extends AsyncNotifier<ReaderSession> {
               log.warning('reader', 'reading directions not read', e),
         );
     final item = await ref.read(libraryRepositoryProvider).item(itemId);
-    final document = await open(await books.source(item));
+    final document = await open(
+      await local.book(itemId) ?? await books.source(item),
+    );
     if (!ref.mounted) {
       await document.dispose();
       throw const NotReadable('a book closed while opening');

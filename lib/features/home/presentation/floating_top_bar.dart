@@ -17,6 +17,8 @@ import '../../../router.dart';
 import '../../../widgets/focus_ring.dart';
 import '../../../widgets/focus_traversal.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../downloads/application/downloads_providers.dart';
+import '../../downloads/presentation/sign_out.dart';
 import '../../library/application/library_providers.dart';
 
 /// The top of the browsing screens when the theme asks for it
@@ -67,6 +69,7 @@ class FloatingTopBar extends ConsumerStatefulWidget
   static const searchField = Key('topBar.searchField');
   static const profileButton = Key('topBar.profile');
   static const themeItem = Key('topBar.theme');
+  static const downloadsItem = Key('topBar.downloads');
   static const settingsItem = Key('topBar.settings');
   static const signOutItem = Key('topBar.signOut');
 
@@ -148,7 +151,7 @@ class _FloatingTopBarState extends ConsumerState<FloatingTopBar> {
           ),
           _searchBox(context),
           SizedBox(width: tokens.space(2)),
-          _Profile(onSignOut: ref.read(authControllerProvider.notifier).logout),
+          _Profile(onSignOut: () => signOut(context, ref)),
         ],
       ),
     );
@@ -611,7 +614,7 @@ class _Tab extends StatelessWidget {
 }
 
 /// The user's initial in a disc; its menu: name and server, the theme
-/// mode, Settings, Sign out.
+/// mode, Downloads, Settings, Sign out.
 class _Profile extends ConsumerWidget {
   const _Profile({required this.onSignOut});
 
@@ -643,6 +646,13 @@ class _Profile extends ConsumerWidget {
             child: Text(
               light ? context.l10n.darkTheme : context.l10n.lightTheme,
             ),
+          ),
+        if (ref.watch(downloadsSupportedProvider))
+          MenuItemButton(
+            key: FloatingTopBar.downloadsItem,
+            leadingIcon: const Icon(Icons.download_outlined),
+            onPressed: () => context.push(Routes.downloads),
+            child: Text(context.l10n.downloads),
           ),
         MenuItemButton(
           key: FloatingTopBar.settingsItem,

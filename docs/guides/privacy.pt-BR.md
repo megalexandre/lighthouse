@@ -2,7 +2,7 @@
 
 [Read in English](privacy.md)
 
-*Aplicativo Lighthouse para Android, Linux e navegador. Última atualização: 30
+*Aplicativo Lighthouse para Android, Linux e navegador. Última atualização: 31
 de dezembro de 2026.*
 
 O Lighthouse é um cliente gratuito e de código aberto para servidores
@@ -44,6 +44,8 @@ casa.
   Android, eles ficam criptografados.
 - Suas preferências e a última velocidade medida da rede até o servidor.
 - Os livros que você abriu, para abrir de novo sem baixar.
+- O que você baixa: os arquivos, com imagens, legendas e detalhes, enquanto você
+  os mantiver.
 - Seus marcadores, destaques, notas e notas de voz.
 - No Android e no Linux, um registro técnico (log), para investigar problemas.
   Senhas e tokens de acesso são removidos dele, mas ele pode conter o endereço
@@ -53,8 +55,8 @@ casa.
 **Backup do Android:** se o backup estiver ativado nas configurações do
 Android, o Google pode guardar uma cópia dos arquivos do app na sua conta
 Google. Isso inclui preferências, marcadores, destaques, notas e notas de voz.
-O token de acesso, o identificador da instalação e o log ficam de fora. Você
-pode desativar o backup nas configurações do Android.
+O token de acesso, o identificador da instalação, o log e os seus downloads
+ficam de fora. Você pode desativar o backup nas configurações do Android.
 
 ## Microfone
 
@@ -62,6 +64,11 @@ O app usa o microfone somente enquanto você grava uma nota de voz em um livro,
 e pede permissão na primeira vez. As gravações não são enviadas a nós nem ao
 seu servidor Jellyfin. Você pode retirar a permissão nas configurações do
 sistema; todo o resto continua funcionando.
+
+## Notificações
+
+No Android, uma notificação mostra o andamento de um download. O app pede
+permissão no primeiro download. Sem ela, os downloads funcionam do mesmo jeito.
 
 ## Compartilhamento
 
@@ -86,7 +93,8 @@ Não vendemos dados nem os compartilhamos com terceiros.
 - **No aparelho:** limpe os dados do app nas configurações do sistema ou
   desinstale-o. No Linux, apague também as pastas do app. No navegador, limpe
   os dados do site. Sair da conta apaga o token de acesso, mas mantém
-  preferências, notas e livros baixados.
+  preferências, notas e os livros que você abriu; o app pergunta se você quer
+  manter os downloads. Você também pode apagá-los quando quiser, em Downloads.
 - **No servidor:** peça a quem o administra. O app não cria contas.
 - **No backup do Android:** apague-o nas configurações da sua conta Google.
 

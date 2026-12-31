@@ -27,6 +27,7 @@ export default {
           'docs/guides/pause-screen',
         ]),
         'docs/guides/books',
+        'docs/guides/downloads',
       ],
     },
     {

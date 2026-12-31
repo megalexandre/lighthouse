@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../api/models/culture_dto.dart';
@@ -17,11 +18,13 @@ import '../../../core/theme/appearance.dart';
 import '../../../core/theme/theme_catalog.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
+import '../../../router.dart';
 import '../../../widgets/error_retry.dart';
 import '../../../widgets/focus_ring.dart';
 import '../../../widgets/picker_button.dart';
 import '../../../widgets/skeleton.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../downloads/application/downloads_providers.dart';
 import '../../streaming/domain/quality_choice.dart';
 import '../../streaming/presentation/quality_labels.dart';
 import '../application/settings_providers.dart';
@@ -29,7 +32,7 @@ import '../data/settings_repository.dart';
 
 /// Playback settings: quality (this device), audio and subtitle languages,
 /// when subtitles show, next episode autoplay (the user's, on the server);
-/// on touch, the player's swipes (this device);
+/// on touch, the player's swipes (this device); downloads;
 /// the app's look (theme and mode, this device; docs/THEMES.md); the
 /// app's version, licenses and privacy policy.
 class SettingsScreen extends ConsumerWidget {
@@ -42,6 +45,8 @@ class SettingsScreen extends ConsumerWidget {
   static const autoplaySwitch = Key('settings.autoplay');
   static const swipeLevelsSwitch = Key('settings.swipeLevels');
   static const swipeSeekSwitch = Key('settings.swipeSeek');
+  static const wifiOnlySwitch = Key('settings.wifiOnly');
+  static const downloadsButton = Key('settings.downloads');
   static const themeField = Key('settings.theme');
   static const languageField = Key('settings.language');
   static Key modeChoice(ThemeMode mode) => Key('settings.mode.${mode.name}');
@@ -91,6 +96,17 @@ class SettingsScreen extends ConsumerWidget {
               _ => const _UserSettingsSkeleton(),
             },
             if (isTouch(context)) const _SwipeSettings(),
+            if (ref.watch(downloadsSupportedProvider)) ...[
+              _Heading(context.l10n.downloads),
+              if (ref.watch(wifiRuleProvider)) const _WifiOnly(),
+              ListTile(
+                key: downloadsButton,
+                leading: const Icon(Icons.download_outlined),
+                title: Text(context.l10n.downloadsOpen),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(Routes.downloads),
+              ),
+            ],
             _Heading(context.l10n.appearance),
             const _AppearanceSettings(),
             if (session != null) ...[
@@ -127,6 +143,20 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Whether downloads wait for Wi-Fi: a phone's.
+class _WifiOnly extends ConsumerWidget {
+  const _WifiOnly();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SwitchListTile(
+    key: SettingsScreen.wifiOnlySwitch,
+    title: Text(context.l10n.downloadsWifiOnly),
+    subtitle: Text(context.l10n.downloadsWifiOnlyHelp),
+    value: ref.watch(wifiOnlyProvider).value ?? true,
+    onChanged: (v) => ref.read(wifiOnlyProvider.notifier).set(wifiOnly: v),
+  );
 }
 
 /// Opens the privacy policy in the browser. On a TV (few have one), or where

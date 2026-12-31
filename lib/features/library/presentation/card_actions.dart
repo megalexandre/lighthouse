@@ -8,14 +8,15 @@ import '../../../api/models/base_item_dto.dart';
 import '../../../core/input_kind.dart';
 import '../../../l10n/l10n.dart';
 import '../../../router.dart';
+import '../../downloads/presentation/download_button.dart';
 import '../application/library_providers.dart';
 import 'card_popover.dart';
 import 'item_card.dart';
 
 /// What a long press on a card offers on touch, where there is no hover
 /// panel (CardPopover): the main action (play, resume, read, episodes),
-/// watched or not, off Continue watching (from that row), and the details
-/// page. Also on a remote (the center held, the menu key) and a right
+/// watched or not, off Continue watching (from that row), its download, and
+/// the details page. Also on a remote (the center held, the menu key) and a right
 /// click.
 class CardActions extends ConsumerStatefulWidget {
   const CardActions({super.key, required this.item, this.leavesResume = false});
@@ -125,6 +126,7 @@ class _CardActionsState extends ConsumerState<CardActions> {
                 Navigator.of(context).pop();
               },
             ),
+          DownloadTile(item: item),
           ListTile(
             key: CardActions.detailsButton,
             leading: const Icon(Icons.info_outline),

@@ -16,6 +16,8 @@ import '../../../widgets/row_arrows.dart';
 import '../../../widgets/skeleton.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/data/session.dart';
+import '../../downloads/application/downloads_providers.dart';
+import '../../downloads/presentation/sign_out.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/presentation/item_card.dart';
 import '../../settings/application/settings_providers.dart';
@@ -34,6 +36,7 @@ import 'hero_carousel.dart';
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
+  static const downloadsButton = Key('home.downloads');
   static const signOutButton = Key('home.signOut');
   static const searchButton = Key('home.search');
   static const settingsButton = Key('home.settings');
@@ -248,6 +251,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Center(child: Text(session.userName)),
             ),
+          if (ref.watch(downloadsSupportedProvider))
+            IconButton(
+              key: HomeScreen.downloadsButton,
+              tooltip: context.l10n.downloads,
+              icon: const Icon(Icons.download_outlined),
+              onPressed: () => context.push(Routes.downloads),
+            ),
           IconButton(
             key: HomeScreen.settingsButton,
             tooltip: context.l10n.settings,
@@ -258,7 +268,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             key: HomeScreen.signOutButton,
             tooltip: context.l10n.signOut,
             icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(authControllerProvider.notifier).logout(),
+            onPressed: () => signOut(context, ref),
           ),
         ],
       ),

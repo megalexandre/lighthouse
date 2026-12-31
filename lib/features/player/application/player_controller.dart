@@ -7,6 +7,7 @@ import '../../../api/models/base_item_dto.dart';
 import '../../../core/failure.dart';
 import '../../../core/log.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../downloads/application/local_media.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/data/library_repository.dart';
 import '../../settings/application/settings_providers.dart';
@@ -138,6 +139,8 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
 
   StreamingAdvisor get _advisor => ref.read(streamingAdvisorProvider);
 
+  LocalMedia get _local => ref.read(localMediaProvider);
+
   PlaybackRepository get _repository => ref.read(playbackRepositoryProvider);
 
   String get _baseUrl =>
@@ -148,8 +151,11 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
     ref.onDispose(_release);
     final item = await ref.read(libraryRepositoryProvider).item(request.itemId);
     // Known by now when the item's page was open. Not for a song: it needs
-    // little, and should start at once.
-    if (item.type != BaseItemKind.audio) _advisor.lookAtNetwork();
+    // little, and should start at once; nor for a download.
+    if (item.type != BaseItemKind.audio && !await _local.has(item.id)) {
+      if (!ref.mounted) throw const PlayerError('closed while starting');
+      _advisor.lookAtNetwork();
+    }
     final plan = await _prepare(item, start: request.start);
     if (!ref.mounted) throw const PlayerError('closed while starting');
 
@@ -274,7 +280,8 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
         : playInstead(previous));
   }
 
-  /// Asks the server for a stream of the quality the advisor says.
+  /// The file on this device when [item] was downloaded; else asks the
+  /// server for a stream of the quality the advisor says.
   Future<PlaybackPlan> _prepare(
     BaseItemDto item, {
     Duration start = Duration.zero,
@@ -284,7 +291,19 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
   }) async {
     // Read before the wait: the player may be closed meanwhile.
     final repository = _repository;
-    final limit = await _advisor.qualityLimit(
+    final advisor = _advisor;
+    final local = await _local.plan(
+      item,
+      start: start,
+      audioStreamIndex: audioStreamIndex,
+      subtitleStreamIndex: subtitleStreamIndex,
+    );
+    // Asked for by its source, another version of it is not this file.
+    if (local != null &&
+        (mediaSourceId == null || mediaSourceId == local.source.id)) {
+      return local;
+    }
+    final limit = await advisor.qualityLimit(
       song: item.type == BaseItemKind.audio,
     );
     return repository.prepare(
@@ -316,11 +335,14 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
     );
     unawaited(_loading?.cancel());
     unawaited(_watching?.cancel());
-    _loading = advisor.follow(
-      engine.networkSamples,
-      converted: plan.converted,
-      plan: buffer,
-    );
+    // A file on this device says nothing of the network.
+    _loading = plan.local
+        ? null
+        : advisor.follow(
+            engine.networkSamples,
+            converted: plan.converted,
+            plan: buffer,
+          );
     try {
       await engine.open(
         plan.url,
@@ -333,7 +355,9 @@ class PlayerController extends AsyncNotifier<PlayerSession> {
       log.error('player', 'could not open the stream', e);
       throw PlayerError('$e');
     }
-    if (!ref.mounted || plan.item.type == BaseItemKind.audio) return;
+    if (!ref.mounted || plan.local || plan.item.type == BaseItemKind.audio) {
+      return;
+    }
     _watching = advisor.watch(
       Stream.periodic(
         const Duration(seconds: 1),

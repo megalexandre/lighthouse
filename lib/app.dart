@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/input_kind.dart';
 import 'core/theme/appearance.dart';
 import 'core/tizen.dart';
+import 'features/downloads/application/downloads_controller.dart';
 import 'features/server/presentation/connection_banner.dart';
 import 'l10n/l10n.dart';
 import 'router.dart';
@@ -24,6 +25,9 @@ class LighthouseApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // The look comes from a design system's tokens (docs/THEMES.md).
     final theme = ref.watch(appThemeProvider);
+    // Alive on any screen: what was on its way goes on as soon as the app
+    // opens, and stops at a sign-out.
+    ref.listen(downloadsProvider, (_, _) {});
     return MaterialApp.router(
       onGenerateTitle: (context) => context.l10n.appTitle,
       locale: ref.watch(appLanguageProvider).locale,

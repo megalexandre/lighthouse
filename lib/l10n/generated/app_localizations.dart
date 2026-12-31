@@ -2162,6 +2162,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'PNG {size}'**
   String quoteImageSize(String size);
+
+  /// A file size, already formatted, e.g. 1.4 GB.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} GB'**
+  String gigabytes(String amount);
+
+  /// A file size, already formatted, e.g. 730 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} MB'**
+  String megabytes(String amount);
+
+  /// A download does not fit on the device. Both are sizes, e.g. 1.4 GB.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough space: this needs {needed} free, and there are {free}.'**
+  String failureNoSpace(String needed, String free);
+
+  /// The screen of what is kept on the device, and its entry in the profile menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get downloads;
+
+  /// Button: keeps the item on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get download;
+
+  /// Button: keeps the item on this device, with the size of its file.
+  ///
+  /// In en, this message translates to:
+  /// **'Download · {size}'**
+  String downloadSized(String size);
+
+  /// The item is on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get downloaded;
+
+  /// A download waiting for its turn.
+  ///
+  /// In en, this message translates to:
+  /// **'In queue'**
+  String get downloadWaiting;
+
+  /// A download held until the phone is on Wi-Fi.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Wi-Fi'**
+  String get downloadWaitingWifi;
+
+  /// A download under way, with how much of it is here.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading · {percent}%'**
+  String downloadPercent(int percent);
+
+  /// A download under way whose size is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get downloadRunning;
+
+  /// A download the user stopped for now.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get downloadPaused;
+
+  /// A download that cannot go on by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed'**
+  String get downloadFailed;
+
+  /// Why a download failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The device is full. Free some space and try again.'**
+  String get downloadFailedNoSpace;
+
+  /// Why a download failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server does not let you download this.'**
+  String get downloadFailedRefused;
+
+  /// Why a download failed.
+  ///
+  /// In en, this message translates to:
+  /// **'This is no longer on the server.'**
+  String get downloadFailedGone;
+
+  /// Why a download failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is not complete. Try again.'**
+  String get downloadFailedIncomplete;
+
+  /// Why a download failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get downloadFailedOther;
+
+  /// Stops a download for now, keeping what came.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get downloadPause;
+
+  /// Goes on with a paused download.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get downloadResume;
+
+  /// Stops a download and drops what came of it.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get downloadCancel;
+
+  /// Removes a finished download; the server keeps its file.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from this device'**
+  String get downloadRemove;
+
+  /// Downloads screen: removes every download.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove all'**
+  String get downloadsRemoveAll;
+
+  /// Asked before every download is removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove every download from this device? They stay on the server.'**
+  String get downloadsRemoveAllQuestion;
+
+  /// Downloads screen: heading of what is not here yet.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get downloadsInProgress;
+
+  /// Downloads screen with no downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing downloaded yet. Open a movie, an episode, a song or a book and choose Download.'**
+  String get downloadsEmpty;
+
+  /// Downloads screen when the user has no permission.
+  ///
+  /// In en, this message translates to:
+  /// **'The server does not let this user download. Whoever runs it can allow it in the user’s settings.'**
+  String get downloadsNotAllowed;
+
+  /// Downloads screen: what the downloads take and what is left on the device. Both are sizes, e.g. 1.4 GB.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} used · {free} free'**
+  String downloadsSpace(String used, String free);
+
+  /// Downloads screen: what the downloads take, when the free space is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} used'**
+  String downloadsUsed(String used);
+
+  /// Downloads screen: heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies'**
+  String get downloadsMovies;
+
+  /// Downloads screen: heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes'**
+  String get downloadsEpisodes;
+
+  /// Downloads screen: heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get downloadsMusic;
+
+  /// Downloads screen: heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Books'**
+  String get downloadsBooks;
+
+  /// In Settings, opens the Downloads screen
+  ///
+  /// In en, this message translates to:
+  /// **'See downloads'**
+  String get downloadsOpen;
+
+  /// Settings, a phone: a switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Download only over Wi-Fi'**
+  String get downloadsWifiOnly;
+
+  /// Settings: under the Wi-Fi switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Off, downloads use mobile data too'**
+  String get downloadsWifiOnlyHelp;
+
+  /// Asked on signing out with downloads on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {size} of downloads on this device. Kept, they are back when you sign in again.'**
+  String signOutDownloads(String size);
+
+  /// Signs out; the downloads stay on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out and keep'**
+  String get signOutKeep;
+
+  /// Signs out and removes the downloads from the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out and remove'**
+  String get signOutRemove;
 }
 
 class _AppLocalizationsDelegate

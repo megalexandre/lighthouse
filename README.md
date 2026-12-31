@@ -50,6 +50,7 @@ Coming soon:
   - [Episode wheel](docs/guides/episode-wheel.md)
   - [Pause screen](docs/guides/pause-screen.md)
 - [Books](docs/guides/books.md)
+- [Downloads](docs/guides/downloads.md)
 
 ## Development
 

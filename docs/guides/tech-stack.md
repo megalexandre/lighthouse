@@ -101,9 +101,22 @@ All three are pinned exactly, because they carry native code.
   sheet, and to the browser's (Web Share API, or a download where the
   browser takes no files). Linux has no share sheet: the app saves the
   image itself. Pinned exactly: native code.
-- **path_provider** 2.1.6 finds where downloaded books are kept.
+- **path_provider** 2.1.6 finds where books and downloads are kept.
 
 The page curl is a shader of our own, `shaders/page_curl.frag`.
+
+## Downloads
+
+- **background_downloader** 9.7.1 brings the files on Android, also with the
+  app closed: a transfer started by the user on Android 14 and later, a
+  WorkManager job before that. Pinned exactly: native code. It does not
+  compile for the web, so only Android's engine imports it.
+- **connectivity_plus** 7.3.2 tells whether an Android download is waiting
+  for Wi-Fi.
+
+On Linux the app downloads by itself, with dio, the package its API client
+uses. It asks the server for the rest of a file that stopped halfway
+(`Range`), as Android's does.
 
 ## The desktop window
 

@@ -3,6 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import '../json_shape.dart';
 import 'base_item_person.dart';
 import 'chapter_info.dart';
+import 'media_source_info.dart';
 import 'media_stream.dart';
 import 'trickplay_info.dart';
 import 'user_item_data_dto.dart';
@@ -84,6 +85,14 @@ abstract class BaseItemDto with _$BaseItemDto {
     /// (`GET /Items/{id}`), for its technical badges.
     @Default([]) List<MediaStream> mediaStreams,
 
+    /// The files it can be played from, the item's own first among those
+    /// with its id (full item only; a book has none).
+    @Default([]) List<MediaSourceInfo> mediaSources,
+
+    /// Whether this user may have the file (full item only). False for what
+    /// is no file of its own: a series, an album.
+    bool? canDownload,
+
     /// A video's chapters, in order (full item only).
     @Default([]) List<ChapterInfo> chapters,
 
@@ -119,6 +128,7 @@ abstract class BaseItemDto with _$BaseItemDto {
     nested: {
       'UserData': UserItemDataDto.jsonShape,
       'MediaStreams': MediaStream.jsonShape,
+      'MediaSources': MediaSourceInfo.jsonShape,
       'Chapters': ChapterInfo.jsonShape,
       'Trickplay': TrickplayInfo.jsonShape,
       'Studios': NameGuidPair.jsonShape,

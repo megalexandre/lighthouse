@@ -17,6 +17,9 @@ abstract class MediaSourceInfo with _$MediaSourceInfo {
 
     /// The file's, in bits per second, all its streams together.
     int? bitrate,
+
+    /// The file's, in bytes.
+    int? size,
     @Default(false) bool supportsDirectPlay,
     @Default(false) bool supportsDirectStream,
     @Default(false) bool supportsTranscoding,

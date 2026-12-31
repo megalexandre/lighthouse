@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.StatFs
 import android.provider.Settings
 import android.util.Base64
 import android.util.Rational
@@ -48,7 +49,8 @@ class MainActivity : AudioServiceActivity() {
         // from 0 to 1. "television": whether a TV's remote drives the app
         // (lib/core/input_kind.dart). "microphone": whether there is one to
         // record voice notes with (most TVs have none;
-        // lib/features/reader/data/voice_note.dart).
+        // lib/features/reader/data/voice_note.dart). "freeSpace": bytes left
+        // on the disk of a folder (lib/core/disk_space.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lighthouse/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -61,6 +63,7 @@ class MainActivity : AudioServiceActivity() {
                         packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
                     )
                     "certificates" -> writeCertificates(result)
+                    "freeSpace" -> result.success(StatFs(call.arguments as String).availableBytes)
                     "volume" -> result.success(volume())
                     "setVolume" -> {
                         setVolume(call.arguments as Double)

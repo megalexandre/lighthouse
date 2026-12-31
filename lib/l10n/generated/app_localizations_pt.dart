@@ -1257,6 +1257,146 @@ class AppLocalizationsPt extends AppLocalizations {
   String quoteImageSize(String size) {
     return 'PNG $size';
   }
+
+  @override
+  String gigabytes(String amount) {
+    return '$amount GB';
+  }
+
+  @override
+  String megabytes(String amount) {
+    return '$amount MB';
+  }
+
+  @override
+  String failureNoSpace(String needed, String free) {
+    return 'Espaço insuficiente: são necessários $needed livres, e há $free.';
+  }
+
+  @override
+  String get downloads => 'Downloads';
+
+  @override
+  String get download => 'Baixar';
+
+  @override
+  String downloadSized(String size) {
+    return 'Baixar · $size';
+  }
+
+  @override
+  String get downloaded => 'Baixado';
+
+  @override
+  String get downloadWaiting => 'Na fila';
+
+  @override
+  String get downloadWaitingWifi => 'Esperando Wi-Fi';
+
+  @override
+  String downloadPercent(int percent) {
+    return 'Baixando · $percent%';
+  }
+
+  @override
+  String get downloadRunning => 'Baixando';
+
+  @override
+  String get downloadPaused => 'Pausado';
+
+  @override
+  String get downloadFailed => 'O download falhou';
+
+  @override
+  String get downloadFailedNoSpace =>
+      'O aparelho está cheio. Libere espaço e tente de novo.';
+
+  @override
+  String get downloadFailedRefused =>
+      'O servidor não permite que você baixe isto.';
+
+  @override
+  String get downloadFailedGone => 'Isto não está mais no servidor.';
+
+  @override
+  String get downloadFailedIncomplete =>
+      'O arquivo não está completo. Tente de novo.';
+
+  @override
+  String get downloadFailedOther => 'Algo deu errado. Tente de novo.';
+
+  @override
+  String get downloadPause => 'Pausar';
+
+  @override
+  String get downloadResume => 'Continuar';
+
+  @override
+  String get downloadCancel => 'Cancelar download';
+
+  @override
+  String get downloadRemove => 'Apagar deste aparelho';
+
+  @override
+  String get downloadsRemoveAll => 'Apagar tudo';
+
+  @override
+  String get downloadsRemoveAllQuestion =>
+      'Apagar todos os downloads deste aparelho? Eles continuam no servidor.';
+
+  @override
+  String get downloadsInProgress => 'Em andamento';
+
+  @override
+  String get downloadsEmpty =>
+      'Nada baixado ainda. Abra um filme, episódio, música ou livro e escolha Baixar.';
+
+  @override
+  String get downloadsNotAllowed =>
+      'O servidor não permite que este usuário baixe. Quem administra o servidor pode liberar nas configurações do usuário.';
+
+  @override
+  String downloadsSpace(String used, String free) {
+    return '$used usados · $free livres';
+  }
+
+  @override
+  String downloadsUsed(String used) {
+    return '$used usados';
+  }
+
+  @override
+  String get downloadsMovies => 'Filmes';
+
+  @override
+  String get downloadsEpisodes => 'Episódios';
+
+  @override
+  String get downloadsMusic => 'Músicas';
+
+  @override
+  String get downloadsBooks => 'Livros';
+
+  @override
+  String get downloadsOpen => 'Ver downloads';
+
+  @override
+  String get downloadsWifiOnly => 'Baixar só no Wi-Fi';
+
+  @override
+  String get downloadsWifiOnlyHelp =>
+      'Desligado, os downloads usam também os dados móveis';
+
+  @override
+  String signOutDownloads(String size) {
+    return 'Você tem $size de downloads neste aparelho. Se ficarem, voltam a aparecer quando você entrar de novo.';
+  }
+
+  @override
+  String get signOutKeep => 'Sair e manter';
+
+  @override
+  String get signOutRemove => 'Sair e apagar';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

@@ -3,7 +3,7 @@
 [Leia em português](privacy.pt-BR.md)
 
 *Lighthouse app for Android, Linux and the browser. Last updated: December
-30, 2026.*
+31, 2026.*
 
 Lighthouse is a free, open source client for Jellyfin servers, developed by
 Alexandre Bezerra de Queiroz ("we" in this policy). **We collect no data about
@@ -42,6 +42,8 @@ sent, your password included. Prefer `https://`, above all away from home.
   are encrypted.
 - Your preferences, and the last measured speed of the network to the server.
 - Books you opened, so they open again without downloading.
+- What you download: the files, with their pictures, subtitles and details, for
+  as long as you keep them.
 - Your bookmarks, highlights, notes and voice notes.
 - On Android and Linux, a technical log, to investigate problems. Passwords
   and access tokens are removed from it, but it can hold the server's address
@@ -51,8 +53,8 @@ sent, your password included. Prefer `https://`, above all away from home.
 **Android backup:** if backup is turned on in Android's settings, Google may
 keep a copy of the app's files in your Google account. That includes your
 preferences, bookmarks, highlights, notes and voice notes. The access token,
-the installation's identifier and the log are left out. You can turn backup
-off in Android's settings.
+the installation's identifier, the log and your downloads are left out. You can
+turn backup off in Android's settings.
 
 ## Microphone
 
@@ -60,6 +62,11 @@ The app uses the microphone only while you record a voice note in a book, and
 asks for permission the first time. Recordings are not sent to us or to your
 Jellyfin server. You can take the permission back in the system's settings;
 everything else keeps working.
+
+## Notifications
+
+On Android, a notification shows how a download is going. The app asks for
+permission at the first download. Without it, downloads work all the same.
 
 ## Sharing
 
@@ -84,7 +91,8 @@ We sell no data and share none with third parties.
 - **On the device:** clear the app's data in the system's settings, or
   uninstall it. On Linux, delete the app's folders too. In the browser, clear
   the site's data. Signing out deletes the access token, but keeps your
-  preferences, notes and downloaded books.
+  preferences, notes and the books you opened; the app asks whether to keep
+  your downloads. You can also remove them at any time, in Downloads.
 - **On the server:** ask whoever runs it. The app creates no accounts.
 - **In Android's backup:** delete it in your Google account's settings.
 

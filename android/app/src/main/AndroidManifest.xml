@@ -9,6 +9,11 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <!-- Downloads (background_downloader): a transfer the user asked for goes
+         on with the app closed (Android 14+; WorkManager before that), with a
+         notification, which Android 13+ asks for at the first download. -->
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Voice notes on a book's highlights (record). Asked for when the
          first one is recorded. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>

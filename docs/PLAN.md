@@ -1726,6 +1726,45 @@ Decisões:
     6 Mbps"). O menu rola quando não cabe (celular deitado). Não aparece para música.
   - Falta: conferir numa rede ruim de verdade, no celular e na TV.
 
+**O — Offline: baixar e tocar sem conexão (O1 feita; faltam O2 a O4)**
+Baixar conteúdo e reproduzir tudo sem o servidor.
+
+Decisões (com o usuário):
+- Todas as plataformas têm a opção. Onde não der para guardar dentro do app, ele oferece o download do arquivo.
+- Só o arquivo original, sem conversão.
+- Sem conexão, o app mostra só o que foi baixado.
+- "Baixar só no Wi-Fi", ligado por padrão no celular e no tablet. Ficam de fora: apagar depois de assistir, baixar os
+  próximos episódios sozinho e escolher a pasta.
+
+- **O1, baixar e tocar no Linux e no Android (feita):**
+  - Módulo `lib/features/downloads/`. O `DownloadStore` guarda uma pasta por servidor e usuário e uma por item: o
+    arquivo, o `item.json` (a resposta crua do servidor), imagens, legendas externas e miniaturas da barra. O que o
+    usuário quer está no disco; o `DownloadEngine` só executa. Por isso um download esquecido pelo sistema continua
+    quando o app abre: `LighthouseApp` mantém o `downloadsProvider` vivo em qualquer tela.
+  - Motores: no Android, `background_downloader`; no Linux, dio com `Range`/`If-Range` sobre um `.part`. Dois por vez.
+    O download só vale como pronto se o tamanho bater com o que o servidor informou.
+  - O token nunca é gravado com o download. A pasta de downloads e os arquivos de fila do pacote, que guardam o
+    token, ficam fora do backup do Android.
+  - Player e leitor perguntam primeiro ao `localMediaProvider`. O plano local é tocado do arquivo, sem medir a rede e
+    sem oferecer qualidade.
+  - Botão na página do item e no menu do cartão, só quando o servidor diz `CanDownload`. Tela Downloads. Ao sair da
+    conta, o app pergunta se apaga os baixados.
+  - Conferido no emulador (Android 16): app em segundo plano, modo avião, troca de Wi-Fi por dados móveis e retomada
+    no byte certo, com o mesmo MD5 no fim.
+  - Limites de plataforma: no Android, o processo morto à força recomeça o arquivo do zero. No Linux, nada baixa com
+    o app fechado. "Só no Wi-Fi" não aparece na TV: a opção do pacote bloquearia a rede a cabo. Web e Samsung TV: O4.
+  - Falta: um filme de vários GB num celular de verdade; se o Android baixa num Wi-Fi sem internet, só com o servidor
+    local (a documentação do pacote diz que pode não funcionar); se o Google Play pede alguma declaração. A página dele sobre
+    serviços em primeiro plano recomenda a transferência iniciada pelo usuário, mas não diz se ela precisa ser
+    declarada: o Play Console mostra no envio.
+- **O2, sem conexão:** biblioteca offline lida dos downloads (home, busca, próximo episódio), imagens do aparelho e
+  fila de sincronização em disco no lugar de `PendingReports` e `PendingReading`. O envio usa
+  `POST /UserItems/{id}/UserData` com `LastPlayedDate`; se o servidor tiver algo mais recente, a posição local é
+  descartada, e "assistido" sempre vale.
+- **O3, grupos:** baixar temporada, série e álbum, com o progresso do conjunto e "baixar os que faltam".
+- **O4, web e Samsung TV:** medir quanto cabe, guardar em partes no IndexedDB ou oferecer o arquivo, e service worker
+  em HTTPS.
+
 **F5+ — Pós-MVP (planejar em detalhe ao chegar)**
 MPRIS (D-Bus), gamepads (demais inputmaps; o controle remoto da TV entra na TV1), WebSocket de sessão (controle
 remoto a partir de outro cliente), múltiplos servidores/perfis, troca de refresh rate e passthrough de áudio no

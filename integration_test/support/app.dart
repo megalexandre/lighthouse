@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +9,7 @@ import 'package:lighthouse/core/storage.dart';
 import 'package:lighthouse/core/theme/appearance.dart';
 import 'package:lighthouse/core/theme/theme_catalog.dart';
 import 'package:lighthouse/core/window.dart';
+import 'package:lighthouse/features/downloads/application/downloads_providers.dart';
 import 'package:lighthouse/features/player/data/player_engine.dart';
 import 'package:lighthouse/features/reader/data/book_repository.dart';
 import 'package:lighthouse/features/reader/data/page_sounds.dart';
@@ -27,6 +30,12 @@ class TestWindow implements AppWindow {
 }
 
 final window = TestWindow();
+
+/// Where downloads go, off the desktop's data; the same after a restart of
+/// the app. Each scenario's user has a folder of its own in it.
+final Directory _downloads = Directory.systemTemp.createTempSync(
+  'lighthouse-downloads-',
+);
 
 /// Nor one to float with: the player offers no floating window here
 /// (test/scenarios/player/floating.feature covers it with fakes).
@@ -97,6 +106,7 @@ Future<void> launch(
         ),
         // No paper sounds out of the test machine (as the player's audio).
         pageSoundsProvider.overrideWithValue(const SilentPageSounds()),
+        downloadsFolderProvider.overrideWithValue(() async => _downloads),
         appWindowProvider.overrideWithValue(window),
         floatingWindowProvider.overrideWithValue(TestFloatingWindow()),
       ],
