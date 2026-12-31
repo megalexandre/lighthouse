@@ -13,14 +13,33 @@ You get the file as it is on the server, in its original quality, with its
 subtitles. If it does not fit on the device, the app says so and does not
 start.
 
-No button? The server may not let you download. Whoever runs it can allow it
+## A whole series, album or folder of books
+
+The page of a series, a season or an album has **Download**, too, and so does
+a folder of books. On a phone it is also in the menu of the card. It first
+shows how many files there are and how much room they take. Then you choose:
+
+- **Download all**, or **Download what is missing** when you already have some
+  of it. Use it again when new episodes come out: the app does not download
+  them by itself.
+- **Download only the unwatched** (**unread**, for books).
+
+The files come two at a time, in order. The button shows how many are here,
+as in "Downloading · 3 of 10". Press it to pause, resume, cancel what is on
+its way or remove what is on the device.
+
+## No button?
+
+The server may not let you download. Whoever runs it can allow it
 in your user's settings.
 
 ## The Downloads screen
 
 It is in the menu under your initial, and in **Settings**. It shows what is on
 its way, what is on the device and how much room it takes. There you can pause,
-resume, cancel or remove a download, or remove all of them.
+resume, cancel or remove a download, or remove all of them. Several episodes of
+a series are one line, and so are the songs of an album and the books of a
+folder: press it to see them.
 
 If you sign out, the app asks whether to keep your downloads. Kept, they are
 back when you sign in again. Nobody else who signs in sees them.

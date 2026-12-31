@@ -1349,7 +1349,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get downloadsEmpty =>
-      'Nada baixado ainda. Abra um filme, episódio, música ou livro e escolha Baixar.';
+      'Nada baixado ainda. Abra um filme, série, álbum ou livro e escolha Baixar.';
 
   @override
   String get downloadsNotAllowed =>
@@ -1397,6 +1397,63 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get signOutRemove => 'Sair e apagar';
+
+  @override
+  String songCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count músicas',
+      one: '1 música',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get downloadGroupAll => 'Baixar tudo';
+
+  @override
+  String get downloadGroupMissing => 'Baixar o que falta';
+
+  @override
+  String get downloadGroupUnwatched => 'Baixar só os não assistidos';
+
+  @override
+  String get downloadGroupUnread => 'Baixar só os não lidos';
+
+  @override
+  String get downloadGroupNone =>
+      'Não há nada aqui que o servidor permita baixar.';
+
+  @override
+  String downloadGroupHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count baixados',
+      one: '1 baixado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String downloadGroupProgress(int here, int wanted) {
+    return '$here de $wanted';
+  }
+
+  @override
+  String get downloadGroupCancel => 'Cancelar o que ainda não chegou';
+
+  @override
+  String downloadGroupRemoveQuestion(String what) {
+    return '$what. Continuam no servidor.';
+  }
+
+  @override
+  String get downloadGroupOptions => 'Opções do download';
+
+  @override
+  String get downloadsRemove => 'Apagar';
 
   @override
   String get offlineStrip => 'Sem conexão';

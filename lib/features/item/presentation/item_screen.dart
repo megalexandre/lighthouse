@@ -5,6 +5,8 @@ import '../../../api/models/base_item_dto.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
 import '../../../widgets/error_retry.dart';
+import '../../../widgets/focus_traversal.dart';
+import '../../downloads/presentation/download_button.dart';
 import '../../home/presentation/home_screen.dart';
 import '../../library/application/library_providers.dart';
 import 'cast_row.dart';
@@ -95,11 +97,12 @@ class ItemScreen extends ConsumerWidget {
     );
   }
 
-  /// Play, Read, watched: whichever [item] has.
+  /// Play, Read, watched, Download: whichever [item] has.
   static Widget? _actions(BaseItemDto item) => switch (item.type) {
     BaseItemKind.series => PlayButtons(item: item),
     BaseItemKind.season when item.seriesId != null => PlayButtons(item: item),
     BaseItemKind.book => ReadButtons(item: item),
+    BaseItemKind.musicAlbum => FocusLane(child: DownloadButton(item: item)),
     _ when isPlayable(item) => PlayButtons(item: item),
     _ => null,
   };

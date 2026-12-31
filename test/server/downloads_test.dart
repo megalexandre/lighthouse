@@ -116,4 +116,58 @@ void main() {
     await end;
     expect(await target.readAsBytes(), whole);
   });
+
+  group('several at once', () {
+    Future<List<Download>> filesOf(BaseItemDto item) =>
+        source.filesIn(groupOf(item)!);
+    List<String> names(List<Download> files) => [
+      for (final d in files) d.item.name,
+    ];
+
+    test('a series and its season: every episode, with its size', () async {
+      final show = await named(Fixtures.testShow);
+      final files = await filesOf(show);
+      expect(names(files), [
+        for (final e in await library.seriesEpisodes(show.id)) e.name,
+      ]);
+      expect(files, hasLength(Fixtures.episodeCount));
+      for (final d in files) {
+        // What the list says is what the file is.
+        expect(d.size, (await source.describe(d.id)).size);
+        expect(d.group?.id, show.id);
+        expect(d.isOf(show.id), isTrue);
+      }
+      final season = (await library.seasons(show.id)).first;
+      expect(names(await filesOf(season)), names(files));
+      expect(files.first.isOf(season.id), isTrue);
+      expect(jsonEncode(files.first.toJson()), isNot(contains(session.token)));
+    });
+
+    test('an album: its songs, in order', () async {
+      final files = await filesOf(await named(Fixtures.testAlbum));
+      expect(names(files), ['Track 1', 'Track 2']);
+      expect(files.first.size, greaterThan(0));
+      expect(files.first.group?.name, Fixtures.testAlbum);
+    });
+
+    test('a folder of books: its books, which know it', () async {
+      final views = await library.views();
+      final books = views.firstWhere((v) => v.collectionType == 'books');
+      final author = (await library.children(
+        books,
+        startIndex: 0,
+        limit: 9,
+      )).items.firstWhere((i) => i.name == Fixtures.testAuthor);
+      final files = await filesOf(author);
+      expect(names(files), [
+        Fixtures.testBook,
+        Fixtures.testComic,
+        Fixtures.testNovel,
+      ]);
+      // The same group from the list as from the book itself.
+      final full = await source.describe(files.first.id);
+      expect(files.first.group?.id, author.id);
+      expect(full.group, files.first.group);
+    });
+  });
 }

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../api/models/base_item_dto.dart';
 import '../../../core/failure.dart';
 import '../../../core/input_kind.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -11,6 +12,8 @@ import '../../../l10n/l10n.dart';
 import '../../../router.dart';
 import '../../../widgets/error_retry.dart';
 import '../../../widgets/skeleton.dart';
+import '../../downloads/data/download.dart';
+import '../../downloads/presentation/group_download.dart';
 import '../../home/presentation/browse_navigation.dart';
 import '../../home/presentation/floating_top_bar.dart';
 import '../../offline/application/offline_providers.dart';
@@ -76,7 +79,16 @@ class LibraryScreen extends ConsumerWidget {
     };
     if (!isTab) {
       return Scaffold(
-        appBar: AppBar(title: Text(page.value?.parent.name ?? '')),
+        appBar: AppBar(
+          title: Text(page.value?.parent.name ?? ''),
+          actions: [
+            if (page.value case LibraryPage(:final parent, :final items)
+                when items.any((i) => i.type == BaseItemKind.book))
+              if (groupOf(parent) case final DownloadGroup group)
+                GroupDownloadButton(group: group, iconOnly: true),
+            const SizedBox(width: 8),
+          ],
+        ),
         body: body,
       );
     }

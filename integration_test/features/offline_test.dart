@@ -28,6 +28,7 @@ import './step/i_turn_the_page_with_the_right_arrow_key.dart';
 import './step/the_reader_shows.dart';
 import './step/i_close_the_book.dart';
 import './step/the_server_comes_to_keep_page_of.dart';
+import './step/i_download_all_of_it_files.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -136,6 +137,30 @@ void main() {
       } finally {
         await afterEach(
           '''A book read without the server keeps its page there later''',
+          success,
+        );
+      }
+    });
+    testWidgets('''A series downloaded whole is there without the server''',
+        (tester) async {
+      var success = true;
+      try {
+        await beforeEach(
+            '''A series downloaded whole is there without the server''');
+        await bddSetUp(tester);
+        await iOpenFrom(tester, 'Test Show', 'Shows');
+        await iDownloadAllOfItFiles(tester, 3);
+        await theServerGoesAway(tester);
+        await iRestartTheApp(tester);
+        await iOpenTheDownload(tester, 'Test Show');
+        await iPlayWhatIDownloaded(tester);
+        await mpvPlaysTheFileOnThisDevice(tester);
+      } catch (_) {
+        success = false;
+        rethrow;
+      } finally {
+        await afterEach(
+          '''A series downloaded whole is there without the server''',
           success,
         );
       }

@@ -131,12 +131,7 @@ class WatchLogController extends AsyncNotifier<WatchLog> {
   /// season or an album.
   List<Download> _downloadsOf(BaseItemDto item) => [
     for (final d in (ref.read(downloadsProvider).value ?? const {}).values)
-      if (d.done &&
-          (d.id == item.id ||
-              d.item.seriesId == item.id ||
-              d.item.seasonId == item.id ||
-              d.item.albumId == item.id))
-        d,
+      if (d.done && d.isOf(item.id)) d,
   ];
 
   /// Marks [item] watched (or read) or not. While the server is away, what

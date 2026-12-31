@@ -38,7 +38,20 @@ class DownloadsController extends AsyncNotifier<Map<String, Download>> {
   late DownloadEngine _engine;
   DownloadStore? _store;
   Future<void>? _started;
-  final _timers = <String, Timer>{};
+
+  /// What is still to be made ready for the engine, in the order asked for:
+  /// one at a time, or a whole series would ask the server for everything
+  /// at once.
+  final _line = <String>[];
+  bool _working = false;
+
+  /// What the engine gave up on, and the front of [_line] when the server
+  /// does not answer: asked for again when [_retry] is due.
+  final _resting = <String>{};
+  Timer? _retry;
+
+  /// Those just described: not asked about again.
+  final _described = <String>{};
 
   Map<String, Download> get _all => state.value ?? const {};
   DownloadSource? get _source => ref.read(downloadSourceProvider);
@@ -49,10 +62,11 @@ class DownloadsController extends AsyncNotifier<Map<String, Download>> {
     _store = ref.watch(downloadStoreProvider);
     _engine = ref.watch(downloadEngineProvider);
     ref.onDispose(() {
-      for (final timer in _timers.values) {
-        timer.cancel();
-      }
-      _timers.clear();
+      _retry?.cancel();
+      _retry = null;
+      _line.clear();
+      _resting.clear();
+      _described.clear();
     });
     final store = _store;
     if (store == null) {
@@ -92,7 +106,10 @@ class DownloadsController extends AsyncNotifier<Map<String, Download>> {
     await _applyWifiRule();
     await _start();
     final active = await _engine.active();
-    for (final d in _all.values.toList()) {
+    final wanted = <String>[];
+    // In the order they were asked for: the disk has none.
+    for (final d
+        in _all.values.toList()..sort((a, b) => a.added.compareTo(b.added))) {
       if (!ref.mounted) return;
       final size = await store.sizeOf(d.id, d.fileName);
       switch (d.stage) {
@@ -104,13 +121,14 @@ class DownloadsController extends AsyncNotifier<Map<String, Download>> {
         case DownloadStage.queued when size != null && d.prepared:
           await _finish(d.id);
         case DownloadStage.queued when !active.contains(d.id):
-          unawaited(_bring(d.id));
+          wanted.add(d.id);
         case DownloadStage.queued ||
             DownloadStage.paused ||
             DownloadStage.failed:
           break;
       }
     }
+    _bring(wanted);
   }
 
   Future<void> _applyWifiRule([bool? chosen]) async {
@@ -140,7 +158,40 @@ class DownloadsController extends AsyncNotifier<Map<String, Download>> {
     final described = await source.describe(item.id);
     if (!ref.mounted || _all.containsKey(item.id)) return;
     await _keep(described);
-    unawaited(_bring(item.id));
+    _described.add(item.id);
+    _bring([item.id]);
+  }
+
+  /// Downloads [files] (`DownloadSource.filesIn`), in that order, but for
+  /// what is here or on its way. Throws a [Failure] when they do not fit.
+  Future<void> addAll(List<Download> files) async {
+    final store = _store;
+    if (store == null) return;
+    final missing = [
+      for (final d in files)
+        if (!_all.containsKey(d.id)) d,
+    ];
+    if (missing.isEmpty) return;
+    await _checkSpace(store, missing.fold(0, (sum, d) => sum! + (d.size ?? 0)));
+    unawaited(_askToNotify());
+    final now = DateTime.now();
+    final kept = <String, Download>{};
+    try {
+      for (final (at, file) in missing.indexed) {
+        final wanted = file.copyWith(
+          added: now.add(Duration(milliseconds: at)),
+        );
+        await store.save(wanted);
+        kept[wanted.id] = wanted;
+      }
+    } finally {
+      // Those the disk took are wanted, also when it filled up halfway. Not
+      // signed out meanwhile: then they wait for the same user.
+      if (ref.mounted && identical(store, _store)) {
+        state = AsyncData({...kept, ..._all});
+        _bring(kept.keys);
+      }
+    }
   }
 
   Future<void> _askToNotify() async {
@@ -173,22 +224,60 @@ class DownloadsController extends AsyncNotifier<Map<String, Download>> {
     if (needed > free) throw NotEnoughSpace(needed: needed, free: free);
   }
 
+  /// Makes [ids] ready and has the engine bring them, after those in line.
+  void _bring(Iterable<String> ids) {
+    _retry?.cancel();
+    _retry = null;
+    for (final id in [..._resting, ...ids]) {
+      if (!_line.contains(id)) _line.add(id);
+    }
+    _resting.clear();
+    unawaited(_work());
+  }
+
+  Future<void> _work() async {
+    if (_working) return;
+    _working = true;
+    try {
+      while (ref.mounted && _line.isNotEmpty) {
+        final id = _line.removeAt(0);
+        if (await _prepare(id)) continue;
+        // The server is away: the others would find the same.
+        if (_wants(id)) _line.insert(0, id);
+        return _askLater();
+      }
+    } finally {
+      _working = false;
+    }
+  }
+
+  void _askLater() {
+    if (ref.mounted) _retry ??= Timer(askAgain, () => _bring(const []));
+  }
+
   /// Gets what goes beside the file, if that is still to be done, then has
-  /// the engine bring the file.
-  Future<void> _bring(String id) async {
+  /// the engine bring the file. False when the server does not answer.
+  Future<bool> _prepare(String id) async {
     final store = _store;
     final source = _source;
-    final found = _all[id];
-    if (store == null || source == null || found == null) return;
+    if (store == null || source == null || !_wants(id)) return true;
     try {
-      var download = found;
+      var download = _all[id]!;
       if (!download.prepared) {
+        // One of a group, of which only a list was asked for; or one a
+        // closed app left halfway.
+        if (!_described.remove(id)) {
+          final full = await source.describe(id);
+          if (!_wants(id)) return true;
+          download = _all[id]!.describedAs(full);
+          await _keep(download);
+        }
         final subtitles = <int, String>{};
         for (final extra in source.extras(download)) {
           try {
             final bytes = await extra.fetch();
             // Removed or signed out meanwhile.
-            if (!_wants(id)) return;
+            if (!_wants(id)) return true;
             await store.writeExtra(id, extra.name, bytes);
             if (extra.subtitle case final int index) {
               subtitles[index] = extra.name;
@@ -200,38 +289,49 @@ class DownloadsController extends AsyncNotifier<Map<String, Download>> {
             log.warning('downloads', 'without ${extra.name}', e);
           }
         }
-        if (!_wants(id)) return;
+        if (!_wants(id)) return true;
         download = _all[id]!.copyWith(subtitles: subtitles, prepared: true);
         await _keep(download);
       }
       final target = await store.locate(id, download.fileName);
       final request = await source.request(download, target);
-      if (!_wants(id)) return;
+      if (!_wants(id)) return true;
       await _start();
       await _engine.download(request);
     } on ServerUnreachable {
-      _later(id);
+      return false;
     } on StorageFailure catch (e) {
       log.warning('downloads', 'cannot keep a download', e);
       _fail(id, DownloadProblem.noSpace);
+    } on ServerError catch (e) {
+      log.warning('downloads', 'cannot start a download', e);
+      _fail(id, switch (e.statusCode) {
+        final int status => problemOfStatus(status) ?? DownloadProblem.other,
+        null => DownloadProblem.other,
+      });
     } on Failure catch (e) {
       log.warning('downloads', 'cannot start a download', e);
       _fail(id, DownloadProblem.other);
     }
+    return true;
   }
 
   bool _wants(String id) =>
       ref.mounted && _all[id]?.stage == DownloadStage.queued;
 
-  /// Asks for [id] again in a while: the server is away.
+  /// Asks for [id] again in a while: the engine gave up on the server.
   void _later(String id) {
     if (!_wants(id)) return;
     _show(_all[id]!.copyWith(activity: Activity.waiting));
-    _timers[id]?.cancel();
-    _timers[id] = Timer(askAgain, () {
-      _timers.remove(id);
-      if (_wants(id)) unawaited(_bring(id));
-    });
+    _resting.add(id);
+    _askLater();
+  }
+
+  /// Out of line: nothing more is asked for [id].
+  void _leaveLine(String id) {
+    _line.remove(id);
+    _resting.remove(id);
+    _described.remove(id);
   }
 
   void _fail(String id, DownloadProblem problem) {
@@ -309,7 +409,7 @@ class DownloadsController extends AsyncNotifier<Map<String, Download>> {
   Future<void> pause(String id) async {
     final download = _all[id];
     if (download == null || download.stage != DownloadStage.queued) return;
-    _timers.remove(id)?.cancel();
+    _leaveLine(id);
     await _quietly(download.copyWith(stage: .paused));
     await _engine.pause(id);
   }
@@ -323,20 +423,36 @@ class DownloadsController extends AsyncNotifier<Map<String, Download>> {
       return;
     }
     await _quietly(download.copyWith(stage: .queued, activity: .waiting));
-    await _bring(id);
+    _bring([id]);
+  }
+
+  /// [pause], for several. The last ones first: else the engine would start
+  /// each next one as the one before it stops.
+  Future<void> pauseAll(Iterable<String> ids) async {
+    for (final id in ids.toList().reversed) {
+      await pause(id);
+    }
+  }
+
+  /// [resume], for several, in that order.
+  Future<void> resumeAll(Iterable<String> ids) async {
+    for (final id in ids.toList()) {
+      await resume(id);
+    }
   }
 
   /// Removes the download [id] and its files.
   Future<void> remove(String id) async {
     if (!_all.containsKey(id)) return;
-    _timers.remove(id)?.cancel();
+    _leaveLine(id);
     state = AsyncData({..._all}..remove(id));
     await _engine.cancel(id);
     await _store?.remove(id);
   }
 
-  Future<void> removeAll() async {
-    for (final id in _all.keys.toList()) {
+  /// Removes [ids], or every download; the last ones first, as [pauseAll].
+  Future<void> removeAll([Iterable<String>? ids]) async {
+    for (final id in (ids ?? _all.keys).toList().reversed) {
       await remove(id);
     }
   }

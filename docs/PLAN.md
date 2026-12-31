@@ -1726,7 +1726,7 @@ Decisões:
     6 Mbps"). O menu rola quando não cabe (celular deitado). Não aparece para música.
   - Falta: conferir numa rede ruim de verdade, no celular e na TV.
 
-**O — Offline: baixar e tocar sem conexão (O1 e O2 feitas; faltam O3 e O4)**
+**O — Offline: baixar e tocar sem conexão (O1 a O3 feitas; falta a O4)**
 Baixar conteúdo e reproduzir tudo sem o servidor.
 
 Decisões (com o usuário):
@@ -1780,7 +1780,21 @@ Decisões (com o usuário):
     avião.
   - Limites: a comparação usa o relógio do aparelho, e um relógio errado muda quem ganha. Web e Samsung TV ainda não
     baixam nada (O4), então nelas nada muda sem conexão.
-- **O3, grupos:** baixar temporada, série e álbum, com o progresso do conjunto e "baixar os que faltam".
+- **O3, grupos (feita):**
+  - Série, temporada, álbum e pasta de livros (`DownloadGroup`) têm o botão Baixar na página e no menu do cartão; a
+    pasta de livros, na barra do topo. Ele sempre abre uma folha com quantos arquivos são e o tamanho: baixar tudo,
+    o que falta, ou só os não assistidos. A lista com os tamanhos só é pedida nessa hora, porque a de uma série longa
+    é grande. O servidor não informa o tamanho dos livros.
+  - O grupo não é gravado: é o conjunto dos downloads que têm a mesma série, álbum ou pasta. "3 de 10" conta o que foi
+    pedido, não o que existe no servidor. Por isso, com tudo aqui, o botão diz "10 baixados", e não "Baixado".
+  - Os arquivos do grupo entram na fila de uma vez, com o que a lista informa, e são gravados logo: fechar o app no meio
+    não perde nenhum. A descrição completa, as imagens e as legendas de cada um são pedidas uma por vez, em ordem.
+    Com o servidor fora, a fila para e tenta de novo a cada 30 s.
+  - O espaço é conferido para a soma: ou cabe tudo, ou nada começa.
+  - Tela Downloads: dois ou mais do mesmo grupo viram uma linha, que abre e fecha, com pausar, continuar e opções.
+  - Conferido no emulador (Android 16): uma série com um episódio já baixado, o app em segundo plano enquanto o
+    terceiro arquivo começa, e a série pausada e retomada do mesmo ponto pela tela Downloads.
+  - Limite: cada download guarda a própria cópia das imagens da série ou do álbum, para poder ser apagado sozinho.
 - **O4, web e Samsung TV:** medir quanto cabe, guardar em partes no IndexedDB ou oferecer o arquivo, e service worker
   em HTTPS.
 

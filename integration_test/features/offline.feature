@@ -47,3 +47,12 @@ Feature: Without a connection
     When I close the book
     And the server is back
     Then the server comes to keep page {2} of {'Test Comic'}
+
+  Scenario: A series downloaded whole is there without the server
+    When I open {'Test Show'} from {'Shows'}
+    And I download all of it, {3} files
+    And the server goes away
+    And I restart the app
+    And I open the download {'Test Show'}
+    And I play what I downloaded
+    Then mpv plays the file on this device

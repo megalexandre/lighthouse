@@ -2316,7 +2316,7 @@ abstract class AppLocalizations {
   /// Downloads screen with no downloads.
   ///
   /// In en, this message translates to:
-  /// **'Nothing downloaded yet. Open a movie, an episode, a song or a book and choose Download.'**
+  /// **'Nothing downloaded yet. Open a movie, a series, an album or a book and choose Download.'**
   String get downloadsEmpty;
 
   /// Downloads screen when the user has no permission.
@@ -2396,6 +2396,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign out and remove'**
   String get signOutRemove;
+
+  /// How many songs of an album.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}}'**
+  String songCount(int count);
+
+  /// Keeps a whole series, season, album or folder of books on this device. How many files and their size follow below.
+  ///
+  /// In en, this message translates to:
+  /// **'Download all'**
+  String get downloadGroupAll;
+
+  /// Keeps what is not on this device yet of a series, season, album or folder of books. How many files and their size follow below.
+  ///
+  /// In en, this message translates to:
+  /// **'Download what is missing'**
+  String get downloadGroupMissing;
+
+  /// Keeps the episodes not watched yet of a series or season. How many and their size follow below.
+  ///
+  /// In en, this message translates to:
+  /// **'Download only the unwatched'**
+  String get downloadGroupUnwatched;
+
+  /// Keeps the books not read yet of a folder. How many follow below.
+  ///
+  /// In en, this message translates to:
+  /// **'Download only the unread'**
+  String get downloadGroupUnread;
+
+  /// In place of the choices above, when the server gives none of the files.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing here the server lets you download.'**
+  String get downloadGroupNone;
+
+  /// How many episodes, songs or books of a group are on this device; the server may have more.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 downloaded} other{{count} downloaded}}'**
+  String downloadGroupHere(int count);
+
+  /// How many of the files being downloaded are here. After what they are doing: Downloading · 3 of 10.
+  ///
+  /// In en, this message translates to:
+  /// **'{here} of {wanted}'**
+  String downloadGroupProgress(int here, int wanted);
+
+  /// Stops the downloads of a group that are not here yet; those that are stay.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel what is on its way'**
+  String get downloadGroupCancel;
+
+  /// Under the title Remove from this device, before several downloads are removed. what: how many and their size, e.g. 3 episodes · 4.2 GB.
+  ///
+  /// In en, this message translates to:
+  /// **'{what}. They stay on the server.'**
+  String downloadGroupRemoveQuestion(String what);
+
+  /// Tooltip of the button that opens what can be done about the downloads of a series, an album or a folder of books.
+  ///
+  /// In en, this message translates to:
+  /// **'Download options'**
+  String get downloadGroupOptions;
+
+  /// Button that confirms removing downloads from this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get downloadsRemove;
 
   /// Strip above the screens while the server is away and the app shows only what was downloaded. A button to try again follows.
   ///

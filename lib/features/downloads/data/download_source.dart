@@ -38,6 +38,11 @@ abstract interface class DownloadSource {
   /// All the server says of the item, to keep with its file.
   Future<Download> describe(String itemId);
 
+  /// The files of [group] the user may have, in order, each as far as a list
+  /// tells: enough to say how much they take and to ask for them. The rest
+  /// comes with [describe].
+  Future<List<Download>> filesIn(DownloadGroup group);
+
   /// What goes beside the file: pictures, subtitles, thumbnails.
   List<DownloadExtra> extras(Download download);
 
@@ -90,11 +95,7 @@ class JellyfinDownloadSource implements DownloadSource {
       ])
         if (id != null) api.itemJson(_client.userId, id),
     ]);
-    // The item's own file is what the server gives (12.4, GetDownload);
-    // others are other versions of it.
-    final file =
-        item.mediaSources.where((s) => s.id == item.id).firstOrNull ??
-        item.mediaSources.firstOrNull;
+    final file = _fileOf(item);
     Map<String, dynamic>? source;
     if (file != null) {
       final info = await api.playbackInfoJson(
@@ -129,6 +130,55 @@ class JellyfinDownloadSource implements DownloadSource {
       added: DateTime.now(),
     );
   });
+
+  @override
+  Future<List<Download>> filesIn(DownloadGroup group) =>
+      _client.call((api) async {
+        final user = _client.userId;
+        final files = switch (group.type) {
+          BaseItemKind.series => await api.episodeFilesJson(user, group.id),
+          BaseItemKind.season => await api.episodeFilesJson(
+            user,
+            group.seriesId!,
+            seasonId: group.id,
+          ),
+          BaseItemKind.musicAlbum => await api.filesInJson(
+            user,
+            group.id,
+            kind: BaseItemKind.audio,
+            sortBy: const [ItemSort.parentIndex, ItemSort.index, ItemSort.name],
+          ),
+          _ => await api.filesInJson(
+            user,
+            group.id,
+            kind: BaseItemKind.book,
+            sortBy: const [ItemSort.name],
+          ),
+        };
+        // A book does not name its folder: the others name what they are of.
+        final parents = group.type == BaseItemKind.folder
+            ? [await api.itemJson(user, group.id)]
+            : const <Map<String, dynamic>>[];
+        final now = DateTime.now();
+        return [
+          for (final json in files)
+            if (BaseItemDto.fromJson(json) case final item
+                when item.canDownload ?? false)
+              Download(
+                itemJson: json,
+                parents: parents,
+                fileName: 'media.bin',
+                size: _fileOf(item)?.size,
+                added: now,
+              ),
+        ];
+      });
+
+  /// The item's own file is what the server gives (12.4, GetDownload);
+  /// others are other versions of it.
+  static MediaSourceInfo? _fileOf(BaseItemDto item) =>
+      item.mediaSources.where((s) => s.id == item.id).firstOrNull ??
+      item.mediaSources.firstOrNull;
 
   @override
   List<DownloadExtra> extras(Download download) {

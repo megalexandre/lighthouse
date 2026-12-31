@@ -144,6 +144,16 @@ class FakeDownloadSource implements DownloadSource {
   final items = <String, Map<String, dynamic>>{};
   final sizes = <String, int>{};
 
+  /// Folder id → the books in it: a book does not name its folder.
+  final folders = <String, ({String name, List<String> books})>{};
+
+  /// The items described, in order; [asked] counts the tries, too.
+  final described = <String>[];
+  int asked = 0;
+
+  /// Thrown for one item, by id.
+  final refused = <String, Failure>{};
+
   /// What goes beside every file.
   List<DownloadExtra> extraFiles = [];
 
@@ -157,12 +167,43 @@ class FakeDownloadSource implements DownloadSource {
   Future<bool> allowed() async => allows;
 
   @override
-  Future<Download> describe(String itemId) async {
+  Future<List<Download>> filesIn(DownloadGroup group) async {
     if (failure case final Failure f) throw f;
+    return [
+      for (final json in items.values)
+        if (json['CanDownload'] == true &&
+            ([
+                  json['SeriesId'],
+                  json['SeasonId'],
+                  json['AlbumId'],
+                ].contains(group.id) ||
+                (folders[group.id]?.books.contains(json['Id']) ?? false)))
+          Download(
+            itemJson: json,
+            parents: _parentsOf(json['Id'] as String),
+            fileName: 'media.bin',
+            size: sizes[json['Id']],
+            added: DateTime(2026, 12, 31),
+          ),
+    ];
+  }
+
+  List<Map<String, dynamic>> _parentsOf(String id) => [
+    for (final MapEntry(key: folder, :value) in folders.entries)
+      if (value.books.contains(id))
+        {'Id': folder, 'Name': value.name, 'Type': 'Folder'},
+  ];
+
+  @override
+  Future<Download> describe(String itemId) async {
+    asked++;
+    if (failure ?? refused[itemId] case final Failure f) throw f;
+    described.add(itemId);
     final json = items[itemId] ?? itemJson(itemId);
     final book = BaseItemDto.fromJson(json).type == BaseItemKind.book;
     return Download(
       itemJson: json,
+      parents: _parentsOf(itemId),
       fileName: book ? 'media.pdf' : 'media.mkv',
       size: sizes[itemId],
       sourceJson: book

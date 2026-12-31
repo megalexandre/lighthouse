@@ -1347,7 +1347,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get downloadsEmpty =>
-      'Nothing downloaded yet. Open a movie, an episode, a song or a book and choose Download.';
+      'Nothing downloaded yet. Open a movie, a series, an album or a book and choose Download.';
 
   @override
   String get downloadsNotAllowed =>
@@ -1394,6 +1394,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutRemove => 'Sign out and remove';
+
+  @override
+  String songCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get downloadGroupAll => 'Download all';
+
+  @override
+  String get downloadGroupMissing => 'Download what is missing';
+
+  @override
+  String get downloadGroupUnwatched => 'Download only the unwatched';
+
+  @override
+  String get downloadGroupUnread => 'Download only the unread';
+
+  @override
+  String get downloadGroupNone =>
+      'There is nothing here the server lets you download.';
+
+  @override
+  String downloadGroupHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count downloaded',
+      one: '1 downloaded',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String downloadGroupProgress(int here, int wanted) {
+    return '$here of $wanted';
+  }
+
+  @override
+  String get downloadGroupCancel => 'Cancel what is on its way';
+
+  @override
+  String downloadGroupRemoveQuestion(String what) {
+    return '$what. They stay on the server.';
+  }
+
+  @override
+  String get downloadGroupOptions => 'Download options';
+
+  @override
+  String get downloadsRemove => 'Remove';
 
   @override
   String get offlineStrip => 'No connection';

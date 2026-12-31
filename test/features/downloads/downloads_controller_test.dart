@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
@@ -9,10 +10,12 @@ import 'package:lighthouse/api/models/media_stream.dart';
 import 'package:lighthouse/core/failure.dart';
 import 'package:lighthouse/features/auth/application/auth_controller.dart';
 import 'package:lighthouse/features/downloads/application/downloads_controller.dart';
+import 'package:lighthouse/features/downloads/application/group_downloads.dart';
 import 'package:lighthouse/features/downloads/application/local_media.dart';
 import 'package:lighthouse/features/downloads/data/download.dart';
 import 'package:lighthouse/features/downloads/data/download_engine.dart';
 
+import '../../support/fake_downloads.dart';
 import '../../support/fakes.dart';
 
 void main() {
@@ -76,6 +79,7 @@ void main() {
     expect(app.downloads.files, isEmpty);
     await controller().resume('movie-1');
     expect(download()!.stage, DownloadStage.queued);
+    await pumpEventQueue();
     expect(app.downloadEngine.requests, contains('movie-1'));
   });
 
@@ -207,6 +211,136 @@ void main() {
       time.elapse(const Duration(seconds: 2));
       expect(app.downloadEngine.calls, ['download movie-1']);
       container.dispose();
+    });
+  });
+
+  group('several at once', () {
+    const ids = ['e1', 'e2', 'e3'];
+    const series = (
+      id: 'series-1',
+      name: 'Show',
+      type: BaseItemKind.series,
+      seriesId: null,
+    );
+
+    setUp(() {
+      for (final (at, id) in ids.indexed) {
+        app.downloadSource
+          ..sizes[id] = 1000
+          ..items[id] = {
+            ...FakeDownloadSource.itemJson(id, name: id, type: 'Episode'),
+            'SeriesId': 'series-1',
+            'SeriesName': 'Show',
+            'IndexNumber': at + 1,
+          };
+      }
+    });
+
+    Future<List<Download>> files() => app.downloadSource.filesIn(series);
+
+    Future<void> addAll() async {
+      await controller().addAll(await files());
+      await pumpEventQueue();
+    }
+
+    test('each is described in its turn, and all come in order', () async {
+      await controller().addAll(await files());
+      // All of them are wanted at once, before the server is asked more.
+      expect(app.downloads.saved.keys, ids);
+      await pumpEventQueue();
+      expect(app.downloadSource.described, ids);
+      expect(app.downloadEngine.calls, [for (final id in ids) 'download $id']);
+      expect(download('e2')!.fileName, 'media.mkv');
+      expect(download('e2')!.source, isNotNull);
+    });
+
+    test('what is here or on its way is not asked for again', () async {
+      await controller().add(
+        BaseItemDto.fromJson(app.downloadSource.items['e2']!),
+      );
+      await pumpEventQueue();
+      app.downloadEngine.calls.clear();
+      await addAll();
+      expect(app.downloadEngine.calls, ['download e1', 'download e3']);
+    });
+
+    test('they fit together, or none starts', () async {
+      app.downloads.free = DownloadsController.spareSpace + 2999;
+      await expectLater(addAll(), throwsA(isA<NotEnoughSpace>()));
+      expect(app.downloads.saved, isEmpty);
+      app.downloads.free = DownloadsController.spareSpace + 3000;
+      await addAll();
+      expect(app.downloads.saved, hasLength(3));
+    });
+
+    test('paused and gone on with, all of them', () async {
+      await addAll();
+      await controller().pauseAll(ids);
+      expect(app.downloadEngine.requests, isEmpty);
+      expect(groupStatusOf(ids.map((id) => download(id)!)), (
+        here: 0,
+        wanted: 3,
+        stage: DownloadStage.paused,
+        activity: Activity.waiting,
+      ));
+      app.downloadEngine.calls.clear();
+      await controller().resumeAll(ids);
+      await pumpEventQueue();
+      expect(app.downloadEngine.calls, [for (final id in ids) 'download $id']);
+    });
+
+    test('some removed: the others stay', () async {
+      await addAll();
+      await controller().removeAll(['e1', 'e3']);
+      expect(app.downloads.saved.keys, ['e2']);
+      expect(app.downloadEngine.requests.keys, ['e2']);
+    });
+
+    test('one the server no longer has does not hold the others', () async {
+      final wanted = await files();
+      app.downloadSource.refused['e1'] = const ServerError(
+        'HTTP 404',
+        statusCode: 404,
+      );
+      await controller().addAll(wanted);
+      await pumpEventQueue();
+      expect(download('e1')!.problem, DownloadProblem.gone);
+      expect(app.downloadEngine.requests.keys, ['e2', 'e3']);
+    });
+
+    test('the app closed halfway: the rest comes when it opens', () async {
+      final wanted = await files();
+      app.downloadSource.failure = const ServerUnreachable(testUrl);
+      await controller().addAll(wanted);
+      await pumpEventQueue();
+      expect(app.downloadEngine.calls, isEmpty);
+      container.dispose();
+      app.downloadSource.failure = null;
+      await open();
+      expect(app.downloadEngine.calls, [for (final id in ids) 'download $id']);
+    });
+
+    test('a server that goes away is asked again, once for all', () {
+      fakeAsync((time) {
+        container = app.container();
+        container.listen(downloadsProvider, (_, _) {});
+        time.elapse(const Duration(milliseconds: 1));
+        late List<Download> wanted;
+        unawaited(files().then((f) => wanted = f));
+        time.flushMicrotasks();
+        app.downloadSource
+          ..failure = const ServerUnreachable(testUrl)
+          ..described.clear();
+        unawaited(controller().addAll(wanted));
+        time.elapse(const Duration(seconds: 29));
+        expect(app.downloadSource.asked, 1);
+        app.downloadSource.failure = null;
+        time.elapse(const Duration(seconds: 2));
+        expect(app.downloadEngine.calls, [
+          for (final id in ids) 'download $id',
+        ]);
+        container.dispose();
+      });
     });
   });
 

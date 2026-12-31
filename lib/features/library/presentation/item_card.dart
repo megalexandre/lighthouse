@@ -119,7 +119,7 @@ class ItemImage extends ConsumerWidget {
 ///   bottom), lifts (`shadow-poster`), the picture gets the accent ring,
 ///   and a play disc shows on it: a click there plays (or reads) at once,
 ///   anywhere else opens the item.
-class ItemCard extends StatefulWidget {
+class ItemCard extends ConsumerStatefulWidget {
   const ItemCard({
     super.key,
     required this.item,
@@ -218,10 +218,10 @@ class ItemCard extends StatefulWidget {
       textHeightOf(context, titleLines: titleLinesFor(aspectRatio));
 
   @override
-  State<ItemCard> createState() => _ItemCardState();
+  ConsumerState<ItemCard> createState() => _ItemCardState();
 }
 
-class _ItemCardState extends State<ItemCard> {
+class _ItemCardState extends ConsumerState<ItemCard> {
   bool _hovered = false;
   bool _focused = false;
 
@@ -314,7 +314,7 @@ class _ItemCardState extends State<ItemCard> {
   /// a short press opens the card. Without actions for the item the keys
   /// do what they always do.
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
-    if (!CardActions.offeredFor(item)) return KeyEventResult.ignored;
+    if (!_hasActions) return KeyEventResult.ignored;
     switch (event.logicalKey) {
       case LogicalKeyboardKey.contextMenu when event is KeyDownEvent:
         _showActions();
@@ -336,6 +336,9 @@ class _ItemCardState extends State<ItemCard> {
         return KeyEventResult.ignored;
     }
   }
+
+  /// Whether the card has a sheet of actions, as of the last build.
+  bool _hasActions = false;
 
   void _showActions() => unawaited(
     CardActions.show(context, item, leavesResume: widget.leavesResume),
@@ -368,6 +371,7 @@ class _ItemCardState extends State<ItemCard> {
 
   @override
   Widget build(BuildContext context) {
+    _hasActions = CardActions.offeredOn(ref, item);
     final tokens = context.tokens;
     final still = MediaQuery.disableAnimationsOf(context);
     // Posters (tall) get the small radius, landscape cards the medium.
@@ -410,12 +414,10 @@ class _ItemCardState extends State<ItemCard> {
             onFocusChange: (f) => setState(() => _focused = f),
             onTap: _activate,
             // On touch the long press does what the hover panel does.
-            onLongPress: isTouch(context) && CardActions.offeredFor(item)
-                ? _showActions
-                : null,
+            onLongPress: isTouch(context) && _hasActions ? _showActions : null,
             // A right click: the same actions, for a mouse without the
             // hover panel (Lanterna, narrow windows).
-            onSecondaryTap: CardActions.offeredFor(item) ? _showActions : null,
+            onSecondaryTap: _hasActions ? _showActions : null,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

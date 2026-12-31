@@ -8,7 +8,9 @@ import '../../../api/models/base_item_dto.dart';
 import '../../../core/input_kind.dart';
 import '../../../l10n/l10n.dart';
 import '../../../router.dart';
+import '../../downloads/data/download.dart';
 import '../../downloads/presentation/download_button.dart';
+import '../../downloads/presentation/group_download.dart';
 import '../application/library_providers.dart';
 import 'card_popover.dart';
 import 'item_card.dart';
@@ -41,6 +43,18 @@ class CardActions extends ConsumerStatefulWidget {
     BaseItemKind.book => true,
     _ => false,
   };
+
+  /// The same with what [ref] knows: an album or a series of books has no
+  /// hover panel, but is downloaded from its card, too.
+  static bool offeredOn(WidgetRef ref, BaseItemDto item) =>
+      offeredFor(item) ||
+      switch (item.type) {
+            BaseItemKind.musicAlbum => true,
+            BaseItemKind.folder =>
+              ref.watch(bookSeriesProvider(item.id)).value != null,
+            _ => false,
+          } &&
+          groupOffered(ref, groupOf(item)!);
 
   static Future<void> show(
     BuildContext context,
@@ -100,21 +114,24 @@ class _CardActionsState extends ConsumerState<CardActions> {
             subtitle: subtitle == null ? null : Text(subtitle),
           ),
           const Divider(height: 1),
-          ListTile(
-            key: CardActions.mainButton,
-            // On a TV the sheet opens with the focus on it.
-            autofocus: focusOnOpen(context),
-            leading: Icon(main.icon),
-            title: Text(main.label),
-            onTap: () => _go(main.route),
-          ),
-          ListTile(
-            key: CardActions.watchedButton,
-            enabled: !_saving,
-            leading: Icon(played ? Icons.remove_done : Icons.check),
-            title: Text(played ? l10n.markUnwatched : l10n.markWatched),
-            onTap: () => unawaited(_setWatched(watched: !played)),
-          ),
+          // An album or a series of books opens as a page of its own.
+          if (CardActions.offeredFor(item)) ...[
+            ListTile(
+              key: CardActions.mainButton,
+              // On a TV the sheet opens with the focus on it.
+              autofocus: focusOnOpen(context),
+              leading: Icon(main.icon),
+              title: Text(main.label),
+              onTap: () => _go(main.route),
+            ),
+            ListTile(
+              key: CardActions.watchedButton,
+              enabled: !_saving,
+              leading: Icon(played ? Icons.remove_done : Icons.check),
+              title: Text(played ? l10n.markUnwatched : l10n.markWatched),
+              onTap: () => unawaited(_setWatched(watched: !played)),
+            ),
+          ],
           if (widget.leavesResume)
             ListTile(
               key: CardActions.leaveResumeButton,
@@ -131,7 +148,12 @@ class _CardActionsState extends ConsumerState<CardActions> {
             key: CardActions.detailsButton,
             leading: const Icon(Icons.info_outline),
             title: Text(l10n.details),
-            onTap: () => _go(Routes.item(item.id)),
+            autofocus: !CardActions.offeredFor(item) && focusOnOpen(context),
+            onTap: () => _go(
+              item.type.isFolder
+                  ? Routes.library(item.id)
+                  : Routes.item(item.id),
+            ),
           ),
         ],
       ),

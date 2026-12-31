@@ -15,9 +15,8 @@ late TestApp app;
 /// with it, and gets no tester of its own.
 late WidgetTester tester;
 
-/// The movie of the fake library with that name.
-BaseItemDto movieNamed(String name) =>
-    app.library.movies.firstWhere((m) => m.name == name);
+/// The item of the fake library with that name (a movie, an episode...).
+BaseItemDto movieNamed(String name) => app.library.named(name);
 
 int bytes(num gigabytes) => (gigabytes * 1e9).round();
 
@@ -52,4 +51,26 @@ void letDownload(String name, int size) {
   app.downloadSource
     ..sizes[id] = size
     ..items[id] = FakeDownloadSource.itemJson(id, name: name);
+}
+
+/// [item], of a series, an album or a folder of books, as the server lists
+/// it to who may download it.
+void letDownloadPart(BaseItemDto item, int size) {
+  app.downloadSource
+    ..sizes[item.id] = size
+    ..items[item.id] = {
+      ...FakeDownloadSource.itemJson(
+        item.id,
+        name: item.name,
+        type: item.type.jsonValue,
+      ),
+      'SeriesId': ?item.seriesId,
+      'SeriesName': ?item.seriesName,
+      'SeasonId': ?item.seasonId,
+      'IndexNumber': ?item.indexNumber,
+      'ParentIndexNumber': ?item.parentIndexNumber,
+      'AlbumId': ?item.albumId,
+      'Album': ?item.album,
+      'UserData': {'Played': item.userData?.played ?? false},
+    };
 }

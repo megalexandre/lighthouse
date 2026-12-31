@@ -49,6 +49,33 @@ enum Activity {
   running,
 }
 
+/// Things downloaded together: a series, a season, an album, or a folder of
+/// books (a manga's volumes).
+typedef DownloadGroup = ({
+  String id,
+  String name,
+  BaseItemKind type,
+
+  /// A season's.
+  String? seriesId,
+});
+
+/// [item] as a group of downloads; null for what is one file, or holds
+/// something else.
+DownloadGroup? groupOf(BaseItemDto item) => switch (item.type) {
+  BaseItemKind.season when item.seriesId == null => null,
+  BaseItemKind.series ||
+  BaseItemKind.season ||
+  BaseItemKind.musicAlbum ||
+  BaseItemKind.folder => (
+    id: item.id,
+    name: item.name,
+    type: item.type,
+    seriesId: item.type == BaseItemKind.season ? item.seriesId : null,
+  ),
+  _ => null,
+};
+
 /// One item kept on the device: what the server said of it when it was
 /// asked for, its file, and how far that is.
 ///
@@ -149,7 +176,8 @@ class Download {
   /// Set when [stage] is failed.
   final DownloadProblem? problem;
 
-  /// Everything but the file is here (pictures, subtitles, thumbnails).
+  /// Everything but the file is here (pictures, subtitles, thumbnails). Not
+  /// yet: of [itemJson] and the file there is only what a list says.
   final bool prepared;
 
   /// Bytes of the file here so far.
@@ -165,13 +193,59 @@ class Download {
   String get id => item.id;
   bool get done => stage == DownloadStage.done;
 
+  /// What it is shown with: its series, its album, its series of books.
+  late final DownloadGroup? group = switch (item) {
+    BaseItemDto(type: BaseItemKind.episode, seriesId: final String id) => (
+      id: id,
+      name: item.seriesName ?? item.name,
+      type: BaseItemKind.series,
+      seriesId: null,
+    ),
+    BaseItemDto(type: BaseItemKind.audio, albumId: final String id) => (
+      id: id,
+      name: item.album ?? item.name,
+      type: BaseItemKind.musicAlbum,
+      seriesId: null,
+    ),
+    BaseItemDto(type: BaseItemKind.book) =>
+      parents
+          .map(BaseItemDto.fromJson)
+          .where((p) => p.type == BaseItemKind.folder)
+          .map(groupOf)
+          .firstOrNull,
+    _ => null,
+  };
+
+  /// Whether it is [id], or part of it (a series, a season, an album, a
+  /// folder of books).
+  bool isOf(String id) =>
+      item.id == id ||
+      item.seriesId == id ||
+      item.seasonId == id ||
+      item.albumId == id ||
+      group?.id == id;
+
   /// From 0 to 1; null while the size is not known.
   double? get progress => switch (size) {
     final int size when size > 0 => (received / size).clamp(0.0, 1.0),
     _ => null,
   };
 
+  /// This download, with what the server says of it in full.
+  Download describedAs(Download full) => Download(
+    itemJson: full.itemJson,
+    fileName: full.fileName,
+    added: added,
+    parents: full.parents,
+    sourceJson: full.sourceJson,
+    size: full.size ?? size,
+    stage: stage,
+    received: received,
+    activity: activity,
+  );
+
   Download copyWith({
+    DateTime? added,
     List<Map<String, dynamic>>? parents,
     Map<String, dynamic>? sourceJson,
     Map<int, String>? subtitles,
@@ -186,7 +260,7 @@ class Download {
     return Download(
       itemJson: itemJson,
       fileName: fileName,
-      added: added,
+      added: added ?? this.added,
       parents: parents ?? this.parents,
       sourceJson: sourceJson ?? this.sourceJson,
       subtitles: subtitles ?? this.subtitles,

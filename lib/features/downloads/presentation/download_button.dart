@@ -10,8 +10,10 @@ import '../../../l10n/l10n.dart';
 import '../../../widgets/app_button.dart';
 import '../application/downloads_controller.dart';
 import '../application/downloads_providers.dart';
+import '../application/group_downloads.dart';
 import '../data/download.dart';
 import 'download_labels.dart';
+import 'group_download.dart';
 
 /// Whether [item]'s download is offered: it is here or on its way, or the
 /// server gives the user its file.
@@ -36,6 +38,8 @@ Future<void> _start(
 
 /// On an item's page: downloads it, then shows how that goes; a tap then
 /// opens what can be done about it ([DownloadSheet]).
+///
+/// Of a series or a season, all its episodes: see [GroupDownloadButton].
 class DownloadButton extends ConsumerStatefulWidget {
   const DownloadButton({super.key, required this.item});
 
@@ -69,6 +73,9 @@ class _DownloadButtonState extends ConsumerState<DownloadButton> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
+    if (groupOf(item) case final DownloadGroup group) {
+      return GroupDownloadButton(group: group);
+    }
     if (!_offered(ref, item)) return const SizedBox.shrink();
     final download = ref.watch(downloadProvider(item.id));
     final l10n = context.l10n;
@@ -93,6 +100,19 @@ class DownloadTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (groupOf(item) case final DownloadGroup group) {
+      if (!groupOffered(ref, group)) return const SizedBox.shrink();
+      final status = ref.watch(groupStatusProvider(group.id));
+      return ListTile(
+        key: tile,
+        leading: Icon(groupIcon(status)),
+        title: Text(groupLabel(status, context.l10n)),
+        onTap: () {
+          final page = Navigator.of(context)..pop();
+          unawaited(GroupDownloadSheet.show(page.context, group));
+        },
+      );
+    }
     if (!_offered(ref, item)) return const SizedBox.shrink();
     final download = ref.watch(downloadProvider(item.id));
     final l10n = context.l10n;
