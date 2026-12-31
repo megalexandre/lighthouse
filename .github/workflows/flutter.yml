@@ -200,6 +200,13 @@ jobs:
             echo "The secret PLAY_SERVICE_ACCOUNT is not set." >&2
             exit 1
           }
+          # Pasted by hand it can lose a brace. jq's own message could show
+          # some of it.
+          jq -e '.type == "service_account" and has("private_key")' \
+            <<< "$ACCOUNT" > /dev/null 2>&1 || {
+            echo "PLAY_SERVICE_ACCOUNT is not the service account's JSON key, whole." >&2
+            exit 1
+          }
           version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
           news=store/google-play/novidades/$version/whatsnew-pt-BR
           [[ -s $news ]] || {
