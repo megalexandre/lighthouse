@@ -8,7 +8,8 @@
     "topBar": "floating",
     "homeHero": "carousel",
     "rowArrows": true,
-    "cardHover": "expand"
+    "cardHover": "expand",
+    "primaryButton": "ink"
   },
   "color": {
     "themes": [

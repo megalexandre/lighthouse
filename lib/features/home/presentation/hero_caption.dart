@@ -11,7 +11,7 @@ import '../../../core/ticks.dart';
 import '../../../core/window_size.dart';
 import '../../../l10n/l10n.dart';
 import '../../../router.dart';
-import '../../../widgets/focus_ring.dart';
+import '../../../widgets/app_button.dart';
 import '../../../widgets/focus_traversal.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/data/library_repository.dart';
@@ -233,7 +233,8 @@ class _Actions extends ConsumerWidget {
           if (movie || next != null || asking)
             TakeFocus(
               enabled: focusOn == HeroCarousel.playButton,
-              child: _WhiteButton(
+              child: AppButton(
+                onPicture: true,
                 key: HeroCarousel.playButton,
                 // On a TV the home opens with the focus here.
                 autofocus: focusOnOpen(context),
@@ -243,30 +244,32 @@ class _Actions extends ConsumerWidget {
                     ? l10n.resume
                     : l10n.play,
                 icon: Icons.play_arrow,
-                big: !narrow,
+                size: narrow ? AppButtonSize.medium : AppButtonSize.large,
                 onPressed: () => unawaited(_play(context, ref, item, next)),
               ),
             )
           else
             TakeFocus(
               enabled: focusOn == HeroCarousel.playButton,
-              child: _WhiteButton(
+              child: AppButton(
+                onPicture: true,
                 key: HeroCarousel.playButton,
                 autofocus: focusOnOpen(context),
                 label: l10n.episodes,
                 icon: Icons.list,
-                big: !narrow,
+                size: narrow ? AppButtonSize.medium : AppButtonSize.large,
                 onPressed: () => context.push(Routes.item(item.id)),
               ),
             ),
           SizedBox(width: context.tokens.space(4)),
           TakeFocus(
             enabled: focusOn == HeroCarousel.infoButton,
-            child: _RoundButton(
+            child: AppIconButton(
+              onPicture: true,
               key: HeroCarousel.infoButton,
               tooltip: context.l10n.moreInfo,
               icon: Icons.info_outline,
-              big: !narrow,
+              size: narrow ? AppButtonSize.medium : AppButtonSize.large,
               onPressed: () => context.push(Routes.item(item.id)),
             ),
           ),
@@ -302,102 +305,4 @@ Future<void> _play(
     final BaseItemDto e => Routes.play(e.id, start: resumePosition(e)),
     null => Routes.item(item.id),
   });
-}
-
-/// The hero's main button: white, dark text (the variation's "Assistir").
-class _WhiteButton extends StatelessWidget {
-  const _WhiteButton({
-    super.key,
-    this.autofocus = false,
-    required this.label,
-    required this.icon,
-    required this.big,
-    required this.onPressed,
-  });
-
-  final bool autofocus;
-  final String label;
-  final IconData icon;
-  final bool big;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    final theme = Theme.of(context).textTheme;
-    final radius = BorderRadius.circular(tokens.radiusMd);
-    return FocusRing(
-      borderRadius: radius,
-      color: tokens.osdInk,
-      child: TextButton.icon(
-        autofocus: autofocus,
-        onPressed: onPressed,
-        icon: Icon(icon, size: big ? 32 : 26),
-        label: Text(label),
-        style: ButtonStyle(
-          fixedSize: WidgetStatePropertyAll(Size.fromHeight(big ? 60 : 52)),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.fromLTRB(20, 0, 28, 0),
-          ),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: radius),
-          ),
-          backgroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.hovered)
-                ? tokens.mediaButtonHover
-                : tokens.osdInk,
-          ),
-          foregroundColor: WidgetStatePropertyAll(tokens.mediaButtonInk),
-          iconColor: WidgetStatePropertyAll(tokens.mediaButtonInk),
-          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-          textStyle: WidgetStatePropertyAll(
-            (big ? theme.titleLarge : theme.titleMedium)?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({
-    super.key,
-    required this.tooltip,
-    required this.icon,
-    required this.big,
-    required this.onPressed,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final bool big;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final size = big ? 60.0 : 52.0;
-    final ink = context.tokens.osdInk;
-    return FocusRing(
-      borderRadius: BorderRadius.circular(size),
-      color: ink,
-      child: IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        iconSize: big ? 30 : 26,
-        icon: Icon(icon),
-        style: ButtonStyle(
-          fixedSize: WidgetStatePropertyAll(Size.square(size)),
-          foregroundColor: WidgetStatePropertyAll(ink),
-          backgroundColor: WidgetStateProperty.resolveWith(
-            (s) => ink.withValues(
-              alpha: s.contains(WidgetState.hovered) ? 0.34 : 0.22,
-            ),
-          ),
-          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-        ),
-      ),
-    );
-  }
 }

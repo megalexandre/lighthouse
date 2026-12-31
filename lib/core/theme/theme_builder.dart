@@ -68,6 +68,20 @@ ThemeData buildTheme(DesignTokens tokens, Brightness brightness) {
     surfaceTint: Colors.transparent,
   );
 
+  // The main button's fill, on hover, and its label.
+  final (
+    Color button,
+    Color buttonHover,
+    Color onButton,
+  ) = switch (tokens.components.primaryButton) {
+    PrimaryButtonStyle.accent => (accent, c('accent-hover'), accentInk),
+    PrimaryButtonStyle.ink => (
+      ink,
+      Color.alphaBlend(bg100.withValues(alpha: 0.12), ink),
+      bg100,
+    ),
+  };
+
   final sans = tokens.families['sans']!;
   TextStyle style(String name, {FontWeight? weight}) {
     final t = tokens.textStyles[name]!;
@@ -119,12 +133,25 @@ ThemeData buildTheme(DesignTokens tokens, Brightness brightness) {
       ),
   ];
 
-  // Controls are at least 44 px high: comfortable with a pointer, a
-  // finger or a remote.
+  // As high as a field, with a pointer, a finger or a remote; the density
+  // is fixed because a desktop's own takes 8 px off.
   final buttonShape = WidgetStatePropertyAll(
     RoundedRectangleBorder(borderRadius: radiusMd),
   );
-  const buttonSize = WidgetStatePropertyAll(Size(64, 44));
+  const buttonSize = WidgetStatePropertyAll(Size(64, AppTokens.buttonMedium));
+  final buttonText = WidgetStatePropertyAll(
+    title.copyWith(fontWeight: FontWeight.w700),
+  );
+  WidgetStateProperty<Color> fades(Color color) =>
+      WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.disabled)
+            ? color.withValues(alpha: color.a * 0.38)
+            : color,
+      );
+  // Links beside a main button: they do not compete with it.
+  final link = tokens.components.primaryButton == PrimaryButtonStyle.ink
+      ? ink
+      : accent;
 
   return ThemeData(
     brightness: brightness,
@@ -151,17 +178,43 @@ ThemeData buildTheme(DesignTokens tokens, Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: radiusMd),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: ButtonStyle(shape: buttonShape, minimumSize: buttonSize),
+      style: ButtonStyle(
+        shape: buttonShape,
+        minimumSize: buttonSize,
+        visualDensity: VisualDensity.standard,
+        textStyle: buttonText,
+        elevation: const WidgetStatePropertyAll(0),
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled)
+              ? button.withValues(alpha: button.a * 0.38)
+              : s.contains(WidgetState.hovered) ||
+                    s.contains(WidgetState.pressed)
+              ? buttonHover
+              : button,
+        ),
+        foregroundColor: fades(onButton),
+        iconColor: fades(onButton),
+      ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
         shape: buttonShape,
         minimumSize: buttonSize,
+        visualDensity: VisualDensity.standard,
         side: WidgetStatePropertyAll(BorderSide(color: line)),
+        foregroundColor: fades(link),
+        iconColor: fades(link),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: ButtonStyle(shape: buttonShape, minimumSize: buttonSize),
+      style: ButtonStyle(
+        shape: buttonShape,
+        minimumSize: buttonSize,
+        visualDensity: VisualDensity.standard,
+        foregroundColor: fades(link),
+        iconColor: fades(link),
+      ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ButtonStyle(shape: buttonShape, minimumSize: buttonSize),
@@ -219,6 +272,9 @@ ThemeData buildTheme(DesignTokens tokens, Brightness brightness) {
         accent2: accent2,
         success: c('success'),
         warning: c('warning'),
+        primaryButton: button,
+        primaryButtonHover: buttonHover,
+        onPrimaryButton: onButton,
         osdSurface: c('osd-surface'),
         osdHover: c('osd-hover'),
         osdScrim: c('osd-scrim'),

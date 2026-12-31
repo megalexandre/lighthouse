@@ -19,6 +19,7 @@ import '../../../router.dart';
 import '../../../widgets/error_retry.dart';
 import '../../../widgets/focus_ring.dart';
 import '../../../widgets/loading_ring.dart';
+import '../../../widgets/osd_panel.dart';
 import '../application/chapters.dart';
 import '../application/next_book.dart';
 import '../application/reader_controller.dart';
@@ -2065,12 +2066,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                             left: true,
                           ),
                           // The cover: its card beside it, on the desk.
-                          null when index == 0 => CoverCard(
-                            session: session,
-                            chapters: chapters,
-                            ink: context.tokens.osdInk,
-                            onStart: _next,
-                            onContents: _openContents,
+                          null when index == 0 => OsdTheme(
+                            child: CoverCard(
+                              session: session,
+                              chapters: chapters,
+                              ink: context.tokens.osdInk,
+                              onStart: _next,
+                              onContents: _openContents,
+                            ),
                           ),
                           null => const SizedBox.shrink(),
                         },
@@ -2309,15 +2312,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                         8,
                     child: Align(
                       alignment: Alignment.bottomRight,
-                      child: EndCard(
-                        book: session.item,
-                        next: next,
-                        onReadNext: () => unawaited(_readNext()),
-                        onClose: () => unawaited(_close()),
-                        onHide: () {
-                          setState(() => _endHidden = true);
-                          _refocus();
-                        },
+                      child: OsdTheme(
+                        child: EndCard(
+                          book: session.item,
+                          next: next,
+                          onReadNext: () => unawaited(_readNext()),
+                          onClose: () => unawaited(_close()),
+                          onHide: () {
+                            setState(() => _endHidden = true);
+                            _refocus();
+                          },
+                        ),
                       ),
                     ),
                   ),

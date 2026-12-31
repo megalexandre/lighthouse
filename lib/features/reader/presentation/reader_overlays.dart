@@ -94,21 +94,17 @@ class CoverCard extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      FilledButton.icon(
+                      AppButton(
                         key: ReaderScreen.coverStart,
                         onPressed: onStart,
-                        icon: const Icon(Icons.menu_book),
-                        label: Text(l10n.coverStart),
+                        icon: Icons.menu_book,
+                        label: l10n.coverStart,
                       ),
-                      OutlinedButton.icon(
+                      AppButton.secondary(
                         key: ReaderScreen.coverContents,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: ink,
-                          side: BorderSide(color: muted),
-                        ),
                         onPressed: onContents,
-                        icon: const Icon(Icons.toc),
-                        label: Text(l10n.contents),
+                        icon: Icons.toc,
+                        label: l10n.contents,
                       ),
                     ],
                   ),

@@ -249,7 +249,7 @@ class _SlotCard extends StatelessWidget {
   static const thumbWidth = 144.0;
   static const _compactThumbWidth = 112.0;
   static const _pad = 8.0;
-  static const _buttonHeight = 36.0;
+  static const _buttonHeight = AppTokens.buttonSmall;
   static const _overviewLines = 3;
 
   static double _thumbWidth(bool compact) =>
@@ -474,28 +474,27 @@ class _SlotCard extends StatelessWidget {
   /// the tap, and the wheel the keys).
   Widget _button(BuildContext context, String label) {
     final tokens = context.tokens;
-    final style = Theme.of(context).textTheme.labelMedium;
+    final style = Theme.of(context).textTheme.labelLarge;
+    final ink = playing ? tokens.osdInk : tokens.onPrimaryButton;
     return ExcludeSemantics(
       child: Container(
         height: _buttonHeight,
         padding: EdgeInsets.only(left: tokens.space(3), right: tokens.space(4)),
         decoration: BoxDecoration(
-          color: playing ? tokens.osdHover : tokens.osdAccent,
-          borderRadius: BorderRadius.circular(_buttonHeight / 2),
+          color: playing ? tokens.osdHover : tokens.primaryButton,
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.play_arrow,
-              size: 20,
-              color: playing ? tokens.osdInk : tokens.osdAccentInk,
-            ),
+            Icon(Icons.play_arrow, size: 20, color: ink),
             SizedBox(width: tokens.space(1)),
-            Text(
-              label,
-              style: style?.copyWith(
-                color: playing ? tokens.osdInk : tokens.osdAccentInk,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style?.copyWith(color: ink, fontWeight: FontWeight.w700),
               ),
             ),
           ],

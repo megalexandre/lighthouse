@@ -12,6 +12,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.accent2,
     required this.success,
     required this.warning,
+    required this.primaryButton,
+    required this.primaryButtonHover,
+    required this.onPrimaryButton,
     required this.osdSurface,
     required this.osdHover,
     required this.osdScrim,
@@ -36,6 +39,12 @@ class AppTokens extends ThemeExtension<AppTokens> {
   final Color accent2;
   final Color success;
   final Color warning;
+
+  /// The one main button of a screen: its fill, the same under the mouse,
+  /// and its label (see [PrimaryButtonStyle]).
+  final Color primaryButton;
+  final Color primaryButtonHover;
+  final Color onPrimaryButton;
 
   /// Over the video: always dark, whatever the mode.
   final Color osdSurface;
@@ -67,6 +76,12 @@ class AppTokens extends ThemeExtension<AppTokens> {
 
   /// `space-<step>` (4 px steps), e.g. `space(4)` = 16.
   double space(int step) => spacing['space-$step'] ?? step * 4.0;
+
+  /// The heights of labelled and round buttons: in a small panel, as the
+  /// fields are, and over the home carousel's picture.
+  static const buttonSmall = 40.0;
+  static const buttonMedium = 48.0;
+  static const buttonLarge = 56.0;
 
   double get radiusSm => radius['radius-sm'] ?? 4;
   double get radiusMd => radius['radius-md'] ?? 8;

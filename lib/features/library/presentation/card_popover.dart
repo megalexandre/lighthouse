@@ -11,6 +11,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/ticks.dart';
 import '../../../l10n/l10n.dart';
 import '../../../router.dart';
+import '../../../widgets/app_button.dart';
 import '../../player/data/playback_repository.dart';
 import '../application/library_providers.dart';
 import '../data/library_repository.dart';
@@ -18,7 +19,7 @@ import 'item_card.dart';
 
 /// The panel a card opens under the mouse when the theme asks for it
 /// (`components.cardHover: expand`, the streaming variation's card): a
-/// wide picture with the progress, the title, a white Play (or Resume)
+/// wide picture with the progress, the title, Play (or Resume), the main
 /// button, round "watched" and "details" buttons (and, in Continue
 /// watching, one that takes the video off it), the rating, year and
 /// length, and three lines of overview.
@@ -298,62 +299,28 @@ class _CardPopoverState extends ConsumerState<CardPopover>
                   Row(
                     children: [
                       Expanded(
-                        child: TextButton.icon(
+                        child: AppButton(
                           key: CardPopover.playButton,
                           onPressed: () => _go(route),
-                          icon: Icon(icon, size: 26),
-                          label: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          style: ButtonStyle(
-                            fixedSize: const WidgetStatePropertyAll(
-                              Size.fromHeight(52),
-                            ),
-                            shape: WidgetStatePropertyAll(
-                              RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                            // Prime's white button: the ink as the fill.
-                            backgroundColor: WidgetStateProperty.resolveWith(
-                              (s) => s.contains(WidgetState.hovered)
-                                  ? Color.lerp(ink, muted, 0.2)
-                                  : ink,
-                            ),
-                            foregroundColor: WidgetStatePropertyAll(
-                              scheme.surfaceContainerLowest,
-                            ),
-                            iconColor: WidgetStatePropertyAll(
-                              scheme.surfaceContainerLowest,
-                            ),
-                            overlayColor: const WidgetStatePropertyAll(
-                              Colors.transparent,
-                            ),
-                            textStyle: WidgetStatePropertyAll(
-                              theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
+                          icon: icon,
+                          label: label,
                         ),
                       ),
                       const SizedBox(width: 12),
-                      _Round(
+                      AppIconButton(
                         key: CardPopover.watchedButton,
                         tooltip: played
                             ? context.l10n.markUnwatched
                             : context.l10n.markWatched,
                         icon: Icons.check,
-                        on: played,
+                        selected: played,
                         onPressed: _saving
                             ? null
                             : () => unawaited(_toggleWatched(played)),
                       ),
                       if (widget.leavesResume) ...[
                         const SizedBox(width: 12),
-                        _Round(
+                        AppIconButton(
                           key: CardPopover.leaveResumeButton,
                           tooltip: context.l10n.removeFromResume,
                           icon: Icons.playlist_remove,
@@ -365,7 +332,7 @@ class _CardPopoverState extends ConsumerState<CardPopover>
                         ),
                       ],
                       const SizedBox(width: 12),
-                      _Round(
+                      AppIconButton(
                         key: CardPopover.infoButton,
                         tooltip: context.l10n.details,
                         icon: Icons.info_outline,
@@ -432,48 +399,6 @@ class _CardPopoverState extends ConsumerState<CardPopover>
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _Round extends StatelessWidget {
-  const _Round({
-    super.key,
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-    this.on = false,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final ink = scheme.onSurface;
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      isSelected: on,
-      iconSize: 26,
-      icon: Icon(icon),
-      style: ButtonStyle(
-        fixedSize: const WidgetStatePropertyAll(Size.square(52)),
-        foregroundColor: WidgetStatePropertyAll(
-          on ? scheme.surfaceContainerLowest : ink,
-        ),
-        backgroundColor: WidgetStateProperty.resolveWith(
-          (s) => on
-              ? ink
-              : ink.withValues(
-                  alpha: s.contains(WidgetState.hovered) ? 0.32 : 0.2,
-                ),
-        ),
-        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
     );
   }

@@ -246,6 +246,11 @@ class _Reader {
       homeHero: pick('homeHero', HomeHeroStyle.values, HomeHeroStyle.none),
       rowArrows: flag('rowArrows'),
       cardHover: pick('cardHover', CardHoverStyle.values, CardHoverStyle.lift),
+      primaryButton: pick(
+        'primaryButton',
+        PrimaryButtonStyle.values,
+        PrimaryButtonStyle.accent,
+      ),
     );
   }
 
@@ -609,6 +614,16 @@ enum CardHoverStyle {
   expand,
 }
 
+/// What fills the one main button of a screen (Play, Sign in, Save).
+enum PrimaryButtonStyle {
+  /// The accent, with `accent-ink` on it.
+  accent,
+
+  /// `ink`, with the page's background on it: white on dark, dark on
+  /// light. The accent is left to progress, selection and focus.
+  ink,
+}
+
 /// The forms of components a theme picks (its `components` section):
 /// `{"topBar": "floating", "homeHero": "carousel", "rowArrows": true}`.
 @immutable
@@ -618,9 +633,16 @@ class ThemeComponents {
     this.homeHero = HomeHeroStyle.none,
     this.rowArrows = false,
     this.cardHover = CardHoverStyle.lift,
+    this.primaryButton = PrimaryButtonStyle.accent,
   });
 
-  static const keys = {'topBar', 'homeHero', 'rowArrows', 'cardHover'};
+  static const keys = {
+    'topBar',
+    'homeHero',
+    'rowArrows',
+    'cardHover',
+    'primaryButton',
+  };
 
   final TopBarStyle topBar;
   final HomeHeroStyle homeHero;
@@ -628,4 +650,5 @@ class ThemeComponents {
   /// Arrows at the ends of the rows, to page through them.
   final bool rowArrows;
   final CardHoverStyle cardHover;
+  final PrimaryButtonStyle primaryButton;
 }

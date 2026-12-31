@@ -85,7 +85,7 @@ Além dos tokens, o tema pode escolher a forma de alguns componentes, entre as q
 programada uma vez, e qualquer tema pode usar:
 
 ```json
-"components": { "topBar": "floating", "homeHero": "carousel", "rowArrows": true, "cardHover": "expand" }
+"components": { "topBar": "floating", "homeHero": "carousel", "rowArrows": true, "cardHover": "expand", "primaryButton": "ink" }
 ```
 
 | Chave | Valores | O que muda |
@@ -93,7 +93,8 @@ programada uma vez, e qualquer tema pode usar:
 | `topBar` | `standard` (padrão), `floating` | `floating`: uma marca, as bibliotecas como abas, uma busca que se abre num campo e um menu de perfil (tema claro/escuro, Settings, Sign out). É transparente sobre o carrossel e vira uma barra flutuante, com blur, ao rolar. É sempre escura. Na home, a fileira "My media" sai, porque as abas fazem esse papel. Uma biblioteca aberta pela aba mantém a barra, com a aba dela ativa |
 | `homeHero` | `none` (padrão), `carousel` | `carousel`: os filmes e séries adicionados por último (até 6), em tela cheia, com a imagem de fundo (ou o pôster), título grande, sinopse, o botão branco e "More info". O botão branco: Play num filme; numa série, "Play T1:E2" (o próximo episódio, de onde parou) quando ela já foi começada, senão "Episodes" (abre a página dela). Troca a cada 8 s, com fade, pausa no hover e tem setas e pontos. Com "reduzir animações", troca sem fade e sem zoom |
 | `rowArrows` | `false` (padrão), `true` | Setas nas laterais das fileiras da home, só onde há mais para ver, avançando uma página por clique. Somem em janela estreita (abaixo de 760 px) |
-| `cardHover` | `lift` (padrão), `expand` | `expand`: com o mouse parado 450 ms sobre um filme, episódio, série ou livro, abre por cima um painel maior (1,55× o card, entre 380 e 520 px) que cresce a partir do card. Mostra a imagem larga com o progresso, o título, Play/Resume branco, marcar como assistido, detalhes, a classificação, o ano e a duração, e a sinopse (o item completo é buscado ao abrir). Fecha quando o mouse sai ou a página rola, e fica abaixo da top bar. Só com mouse e em janelas de 800 px ou mais; com teclado, o card continua crescendo com o anel |
+| `cardHover` | `lift` (padrão), `expand` | `expand`: com o mouse parado 450 ms sobre um filme, episódio, série ou livro, abre por cima um painel maior (1,55× o card, entre 380 e 520 px) que cresce a partir do card. Mostra a imagem larga com o progresso, o título, Play/Resume (o botão principal), marcar como assistido, detalhes, a classificação, o ano e a duração, e a sinopse (o item completo é buscado ao abrir). Fecha quando o mouse sai ou a página rola, e fica abaixo da top bar. Só com mouse e em janelas de 800 px ou mais; com teclado, o card continua crescendo com o anel |
+| `primaryButton` | `accent` (padrão), `ink` | A cor do botão principal em todo o app (Reproduzir, Ler, Entrar, Salvar, a roda de episódios). `accent`: `accent` com `accent-ink`. `ink`: `ink` com `bg-100`, ou seja, branco no escuro e escuro no claro; os links ao lado dele (Trocar de servidor, Cancelar) também ficam em `ink`, e o `accent` sobra para progresso, seleção e foco |
 
 Uma chave ou um valor desconhecido vira aviso em Settings, e vale o padrão. O Prime liga todas; o Lanterna não tem a
 seção, então fica com os padrões.
@@ -113,15 +114,15 @@ Os nomes são os do Lanterna. Um tema novo usa os mesmos nomes; os que ele não 
 | `bg-300` | Hover, snackbar, tooltip, o brilho que passa pelo skeleton (`surfaceContainerHigh`) |
 | `line` | Divisores e bordas (`outline`) |
 | `ink` / `ink-muted` | Texto principal / metadados (`onSurface` / `onSurfaceVariant`); os pontos apagados do farol de carregamento (`ink` a 12 %) |
-| `accent` / `accent-ink` | Cor de ação: botão primário, progresso, seleção, foco, o feixe, os pontos acesos e a luz do farol de carregamento (`LoadingRing`) (`primary` / `onPrimary`) |
+| `accent` / `accent-ink` | Cor de ação: botão principal (se `primaryButton` é `accent`), progresso, seleção, foco, o feixe, os pontos acesos e a luz do farol de carregamento (`LoadingRing`) (`primary` / `onPrimary`) |
 | `accent-hover` | `inversePrimary` |
 | `accent-2` | Acento secundário (`secondary`, `tertiary`) |
 | `danger` | Erros (`error`); `success`, `warning` em `context.tokens` |
 | `osd-*` | Sobre o vídeo e sobre a página do leitor: ícones (`osd-ink`), textos secundários (`osd-ink-muted`), degradê dos controles (`osd-scrim`), barras (`osd-surface`), trilho, buffer e progresso do player (`osd-track`, `osd-buffer`, `osd-accent`); o skeleton do painel lateral (`osd-surface`, brilho `osd-hover`); o farol de carregamento do vídeo, da abertura do player e do livro (feixe e pontos acesos `osd-accent`, pontos apagados `osd-track`, luz `osd-ink`) e o anel de segurar o cadeado (arco `osd-accent` sobre `osd-track`). Também sobre imagens: o carrossel da home e a top bar flutuante (texto, botões, degradês a partir de `osd-scrim` opaco, a barra sólida em `osd-surface`, o botão branco com tinta `osd-accent-ink`). Iguais nos dois modos: o player e o que fica sobre imagens são sempre escuros. |
 | `hero-title` | `headlineLarge`, `display*` |
 | `section-title` | `titleLarge`, `headlineMedium/Small`, títulos da AppBar |
-| `title` | `titleMedium/Small` |
-| `body` | `bodyLarge/Medium`; em 600, `labelLarge` (botões) |
+| `title` | `titleMedium/Small`; em 700, o rótulo dos botões |
+| `body` | `bodyLarge/Medium`; em 600, `labelLarge` |
 | `caption` | `bodySmall` (em `ink-muted`); em 600, `labelMedium` (selos) |
 | `overline` | `labelSmall` |
 | `timecode` | Tempo no player (mono) |
@@ -150,7 +151,7 @@ Ficam fora dos tokens:
 
 | Componente | No app | Onde |
 | --- | --- | --- |
-| Button | `AppButton` (primary, secondary, ghost) e `AppIconButton` (redondo, 44 px) | `lib/widgets/app_button.dart` |
+| Button | `AppButton` (primary, secondary, ghost) e `AppIconButton` (redondo): 48 px, como os campos, ou 56 no carrossel; na roda de episódios, 40. Secondary e o redondo são translúcidos (`ink` a 18 %), para aparecer sobre qualquer imagem | `lib/widgets/app_button.dart` |
 | Foco | `FocusRing`: anel de 2 px em `accent`, só na navegação por teclado ou controle | `lib/widgets/focus_ring.dart` |
 | Badge | `MediaBadge`: selos técnicos (4K, HDR10, 5.1, CC) no detalhe e a qualidade sobre o vídeo | `lib/widgets/media_badge.dart` |
 | MediaCard | `ItemCard`: no hover ou foco, escala 1.04, sombra, anel e o disco de reproduzir (que toca na hora); progresso de 4 px; disco de assistido e de não vistos | `lib/features/library/presentation/item_card.dart` |
@@ -162,6 +163,7 @@ Ficam fora dos tokens:
 
 Diferenças em relação ao Lanterna:
 - Os textos continuam em inglês. O pt-BR vira uma etapa própria, com i18n.
+- Os botões têm 48 px, e não 44, e o rótulo é `title` em 700, e não `body` em 600: a mesma altura dos campos.
 - Ficam de fora o botão Transmitir, o PiP e a Qualidade no menu, que o app ainda não tem.
 - As legendas sobem 96 px, e não 48, porque a barra do app é mais alta.
 
